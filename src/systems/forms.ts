@@ -4,11 +4,13 @@ import type { Player } from '../entities/player';
 import type { TileGrid } from '../world/tile-grid';
 import { overlapsBlocking, type Body } from './physics';
 
-export type ShiftOutcome = 'shifted' | 'blocked' | 'cooldown' | 'unchanged';
+export type ShiftOutcome = 'shifted' | 'blocked' | 'cooldown' | 'unchanged' | 'locked';
 
-export function nextForm(form: FormId): FormId {
-  const index = FORM_ORDER.indexOf(form);
-  return FORM_ORDER[(index + 1) % FORM_ORDER.length] ?? form;
+/** The next unlocked form after `form`, in the standard order. */
+export function nextForm(form: FormId, unlocked: readonly FormId[] = FORM_ORDER): FormId {
+  const cycle = FORM_ORDER.filter((f) => unlocked.includes(f));
+  const index = cycle.indexOf(form);
+  return cycle[(index + 1) % cycle.length] ?? form;
 }
 
 export function sizeFor(form: FormId, squeezed: boolean): Size {
@@ -47,6 +49,7 @@ export function tryResize(grid: TileGrid, body: Body, size: Size): boolean {
  */
 export function tryShift(player: Player, to: FormId, grid: TileGrid): ShiftOutcome {
   if (to === player.form) return 'unchanged';
+  if (!player.unlocked.includes(to)) return 'locked';
   if (player.timers.shiftCooldown > 0) return 'cooldown';
   if (!tryResize(grid, player.body, sizeFor(to, false))) return 'blocked';
 

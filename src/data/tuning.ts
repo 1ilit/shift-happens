@@ -96,3 +96,27 @@ export const ABILITIES = {
    */
   breakSpeed: { x: 8.5, y: 14 },
 } as const;
+
+export const ENERGY = {
+  max: 100,
+  /** Seconds of invulnerability after taking a hit. */
+  invulnTime: 1,
+  knockback: { x: 9, y: 11 },
+} as const;
+
+export const FOOD = { energy: 15, dna: 1, radius: 0.45 } as const;
+
+export const PLUMES = {
+  /** Full eruption cycle in seconds; phases below are offsets into it. */
+  period: 3,
+  warnAt: 1.5,
+  hotAt: 2.1,
+  maxHeight: 8,
+  width: 0.9,
+  damage: 25,
+} as const;
+
+export const SPIKER = { speed: 2.5, size: 1, damage: 20 } as const;
+
+/** How close (in tiles) the player must get to trigger pickups and memos. */
+export const TRIGGER_RADIUS = { pickup: 0.9, memo: 2.2, checkpoint: 1 } as const;

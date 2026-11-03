@@ -10,6 +10,7 @@ import type { PlayerIntent } from './player-intent';
 export type PlayerEvent =
   | { type: 'shifted'; from: FormId; to: FormId }
   | { type: 'shiftBlocked'; to: FormId }
+  | { type: 'shiftLocked'; to: FormId }
   | { type: 'ability'; ability: AbilityEvent }
   | { type: 'jumped' }
   | { type: 'landed'; impact: number }
@@ -60,6 +61,7 @@ function tickTimers(player: Player, intent: PlayerIntent, dt: number): void {
   const t = player.timers;
   t.shiftCooldown = Math.max(0, t.shiftCooldown - dt);
   t.shiftBuffer = Math.max(0, t.shiftBuffer - dt);
+  player.invuln = Math.max(0, player.invuln - dt);
   t.jumpBuffer = intent.jumpPressed ? CONTROL.jumpBuffer : Math.max(0, t.jumpBuffer - dt);
   t.coyote = player.grounded ? CONTROL.coyoteTime : Math.max(0, t.coyote - dt);
 }
@@ -70,7 +72,8 @@ function handleShift(
   grid: TileGrid,
   events: PlayerEvent[],
 ): void {
-  const pressed = intent.pickForm ?? (intent.shiftPressed ? nextForm(player.form) : null);
+  const pressed =
+    intent.pickForm ?? (intent.shiftPressed ? nextForm(player.form, player.unlocked) : null);
   if (pressed) {
     // Remember the press so one made during the cooldown fires as soon as it ends.
     player.pendingShift = pressed;
@@ -85,4 +88,5 @@ function handleShift(
   player.pendingShift = null;
   if (outcome === 'shifted') events.push({ type: 'shifted', from, to });
   else if (outcome === 'blocked') events.push({ type: 'shiftBlocked', to });
+  else if (outcome === 'locked') events.push({ type: 'shiftLocked', to });
 }

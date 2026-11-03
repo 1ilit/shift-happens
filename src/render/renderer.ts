@@ -1,20 +1,21 @@
 import {
   Color,
-  DirectionalLight,
   Fog,
-  HemisphereLight,
+  NeutralToneMapping,
   PerspectiveCamera,
   Scene,
   SRGBColorSpace,
   WebGLRenderer,
 } from 'three';
 import { PALETTE } from './palette';
+import type { PostStack } from './post';
 
-/** Owns the WebGL context, the Three.js scene graph, camera and lights. */
+/** Owns the WebGL context, the Three.js scene graph and the camera. Scenes add their own lights. */
 export class Renderer {
   readonly scene = new Scene();
   readonly camera = new PerspectiveCamera(40, 1, 0.1, 200);
-  private readonly webgl: WebGLRenderer;
+  readonly webgl: WebGLRenderer;
+  private post: PostStack | null = null;
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.webgl = new WebGLRenderer({
@@ -23,22 +24,27 @@ export class Renderer {
       powerPreference: 'high-performance',
     });
     this.webgl.outputColorSpace = SRGBColorSpace;
+    // Neutral tone mapping keeps pastels pastel instead of shifting their hue.
+    this.webgl.toneMapping = NeutralToneMapping;
     this.webgl.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
     this.scene.background = new Color(PALETTE.background);
     this.scene.fog = new Fog(PALETTE.fog, 30, 70);
 
-    this.scene.add(new HemisphereLight(0xcfefff, 0x1a2a33, 1.4));
-    const key = new DirectionalLight(0xffffff, 1.6);
-    key.position.set(-6, 10, 12);
-    this.scene.add(key);
-
     this.resize();
     window.addEventListener('resize', this.resize);
   }
 
+  /** Routes rendering through a post-processing stack, or straight to screen with `null`. */
+  setPost(post: PostStack | null): void {
+    this.post?.dispose();
+    this.post = post;
+    this.resize();
+  }
+
   render(): void {
-    this.webgl.render(this.scene, this.camera);
+    if (this.post) this.post.render();
+    else this.webgl.render(this.scene, this.camera);
   }
 
   dispose(): void {
@@ -49,6 +55,7 @@ export class Renderer {
   private readonly resize = (): void => {
     const { clientWidth: w, clientHeight: h } = this.canvas;
     this.webgl.setSize(w, h, false);
+    this.post?.setSize(w, h, this.webgl.getPixelRatio());
     this.camera.aspect = w / Math.max(1, h);
     this.camera.updateProjectionMatrix();
   };

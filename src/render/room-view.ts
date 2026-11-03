@@ -1,15 +1,12 @@
 import {
   BoxGeometry,
   Group,
-  IcosahedronGeometry,
   InstancedMesh,
   Matrix4,
-  Mesh,
   MeshStandardMaterial,
   type Material,
   type BufferGeometry,
 } from 'three';
-import type { Vec2 } from '../core/math';
 import { Tile, type TileGrid, type TileType } from '../world/tile-grid';
 import { PALETTE } from './palette';
 
@@ -18,15 +15,14 @@ const HIDDEN = new Matrix4().makeScale(0, 0, 0);
 
 const key = (tx: number, ty: number) => `${tx},${ty}`;
 
-/** Draws a room's tiles with one instanced mesh per tile type, plus the goal marker. */
+/** Draws a level's tiles with one instanced mesh per tile type. */
 export class RoomView {
   readonly root = new Group();
   private readonly brittleIndex = new Map<string, number>();
   private readonly brittle: InstancedMesh;
-  private readonly goal: Mesh;
   private readonly disposables: (BufferGeometry | Material)[] = [];
 
-  constructor(grid: TileGrid, goal: Vec2) {
+  constructor(grid: TileGrid) {
     const box = new BoxGeometry(1, 1, TILE_DEPTH);
     const fluidBox = new BoxGeometry(1, 1, TILE_DEPTH * 0.9);
     const solidMat = new MeshStandardMaterial({ color: PALETTE.solid, roughness: 0.9 });
@@ -55,18 +51,6 @@ export class RoomView {
     const fluid = this.instanced(fluidBox, fluidMat, cells[Tile.Fluid]);
     fluid.renderOrder = 1;
     this.root.add(fluid);
-
-    const goalGeo = new IcosahedronGeometry(0.45, 1);
-    const goalMat = new MeshStandardMaterial({
-      color: PALETTE.goal,
-      emissive: PALETTE.goal,
-      emissiveIntensity: 0.8,
-      flatShading: true,
-    });
-    this.disposables.push(goalGeo, goalMat);
-    this.goal = new Mesh(goalGeo, goalMat);
-    this.goal.position.set(goal.x, goal.y, 0);
-    this.root.add(this.goal);
   }
 
   breakTile(tx: number, ty: number): void {
@@ -75,11 +59,6 @@ export class RoomView {
     this.brittle.setMatrixAt(index, HIDDEN);
     this.brittle.instanceMatrix.needsUpdate = true;
     this.brittleIndex.delete(key(tx, ty));
-  }
-
-  update(time: number): void {
-    this.goal.rotation.set(time * 0.7, time * 1.1, 0);
-    this.goal.position.z = Math.sin(time * 2) * 0.15;
   }
 
   dispose(): void {

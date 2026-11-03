@@ -1,12 +1,15 @@
+import type { LevelDefinition } from '../../world/level';
+
 /**
- * Graybox test room: one puzzle per mechanic, left to right.
- * 1. Squeeze tunnel (amoeba, hold ability)   2. Brittle floor (diatom slam)
- * 3. Flooded chamber + shaft (swim, not diatom)   4. 6-tile gap (flagellate jump + dash)
- * 5. Brittle wall (dash, then shift to diatom mid-flight)
- *
- * Legend: # solid, B brittle, ~ fluid, . empty, P spawn, G goal.
+ * Graybox mechanics sandbox (open with `?test`): one puzzle per mechanic, all forms unlocked.
+ * 1. Squeeze tunnel  2. Brittle floor (diatom slam)  3. Flooded chamber + shaft
+ * 4. 6-tile gap (flagellate jump + dash)  5. Brittle wall (dash, then shift to diatom)
  */
-export const TEST_ROOM = `
+export const TEST_ROOM: LevelDefinition = {
+  id: 'test-room',
+  title: 'Test room',
+  startForms: ['amoeba', 'flagellate', 'diatom'],
+  map: `
 ################################################################
 #..........########...........##........................#......#
 #..........########...........##........................#......#
@@ -31,4 +34,5 @@ export const TEST_ROOM = `
 ###################~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~###########
 ################################################################
 ################################################################
-`;
+`,
+};

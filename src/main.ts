@@ -2,10 +2,12 @@ import { EventBus } from './core/events';
 import { GameLoop } from './core/loop';
 import { SceneManager } from './core/scene';
 import { DEFAULT_BINDINGS } from './data/bindings';
-import { TEST_ROOM } from './data/rooms/test-room';
+import { ACT1_VENT } from './data/levels/act1-vent';
+import { TEST_ROOM } from './data/levels/test-room';
 import type { GameContext, GameEvents } from './game-context';
 import { Renderer } from './render/renderer';
-import { BiomeScene } from './scenes/biome-scene';
+import { LevelScene } from './scenes/level-scene';
+import { LookdevScene } from './scenes/lookdev-scene';
 import { Input } from './systems/input';
 import { Hud } from './ui/hud';
 
@@ -19,16 +21,24 @@ function boot(): void {
   input.attach(window);
   const ctx: GameContext = { events, input, renderer: new Renderer(canvas) };
 
-  // The HUD subscribes before the first scene starts, so it sees `room:started`.
-  new Hud(hudRoot, events);
-
   const scenes = new SceneManager();
-  const biome = new BiomeScene(ctx, TEST_ROOM);
-  scenes.switchTo(biome);
+  const params = new URLSearchParams(window.location.search);
+  if (params.has('lookdev')) {
+    // Art-direction test scene: http://localhost:5180/?lookdev
+    scenes.switchTo(new LookdevScene(ctx, hudRoot));
+    if (import.meta.env.DEV) Object.assign(window, { __three: ctx.renderer });
+  } else {
+    // The HUD subscribes before the first scene starts, so it sees `room:started`.
+    new Hud(hudRoot, events);
+    // `?test` opens the mechanics sandbox; otherwise start at Act 1.
+    const definition = params.has('test') ? TEST_ROOM : ACT1_VENT;
+    const level = new LevelScene(ctx, definition);
+    scenes.switchTo(level);
 
-  // Dev-only console hook; Vite strips this branch from production builds.
-  if (import.meta.env.DEV) {
-    Object.assign(window, { __shift: { player: () => biome.debugPlayer() } });
+    // Dev-only console hook; Vite strips this branch from production builds.
+    if (import.meta.env.DEV) {
+      Object.assign(window, { __shift: { player: () => level.debugPlayer() } });
+    }
   }
 
   new GameLoop({
