@@ -1,4 +1,4 @@
-import type { Layout } from './scenes/vent';
+import type { Layout } from './scenes/kit';
 
 /** A standing object cut out of the finished drawing, ready to be layered with the player. */
 export interface DepthSprite {

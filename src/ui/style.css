@@ -476,19 +476,23 @@ body {
 
 /* ---- Opening crawl ---- */
 
+/* The hand-drawn typeface used for story text. */
+:root {
+  --font-hand: 'Gaegu', 'Comic Sans MS', 'Chalkboard SE', cursive;
+}
+
 .crawl {
   position: absolute;
   inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 18px;
-  padding: 16px;
+  display: grid;
+  place-items: center;
+  padding: 24px;
   background: #000;
   color: #efe6f5;
-  font-family: ui-serif, Georgia, 'Times New Roman', serif;
-  font-size: clamp(20px, 3.4vw, 34px);
+  font-family: var(--font-hand);
+  font-weight: 700;
+  font-size: clamp(34px, 6.4vw, 84px);
+  line-height: 1.15;
   text-align: center;
   cursor: pointer;
   transition: opacity 1.2s ease;
@@ -498,18 +502,33 @@ body {
   opacity: 0;
 }
 
+/* One sentence at a time, typed out, then faded before the next. */
 .crawl-line {
+  max-width: 18ch;
   margin: 0;
-  opacity: 0;
-  transform: translateY(6px);
-  transition:
-    opacity 1.4s ease,
-    transform 1.4s ease;
+  text-wrap: balance;
+  transition: opacity 0.6s ease;
 }
 
-.crawl-line.visible {
-  opacity: 1;
-  transform: none;
+.crawl-line.leaving {
+  opacity: 0;
+}
+
+/* The typing caret: a soft blinking bar after the last letter. */
+.crawl-caret {
+  display: inline-block;
+  width: 0.08em;
+  height: 0.9em;
+  margin-left: 0.08em;
+  vertical-align: -0.08em;
+  background: currentcolor;
+  animation: crawl-blink 0.9s steps(1) infinite;
+}
+
+@keyframes crawl-blink {
+  50% {
+    opacity: 0;
+  }
 }
 
 /* A quiet card shown when the playable part runs out. */
@@ -522,8 +541,8 @@ body {
   border-radius: 14px;
   background: rgb(10 8 18 / 75%);
   color: #efe6f5;
-  font-family: ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
-  font-size: 17px;
+  font-family: var(--font-hand);
+  font-size: 24px;
   text-align: center;
 }
 
@@ -531,5 +550,251 @@ body {
   .crawl,
   .crawl-line {
     transition: none;
+  }
+
+  .crawl-caret {
+    animation: none;
+  }
+}
+
+/* ---- Painted scenes: dialogue, checklist, hover labels ---- */
+
+:root {
+  --paper: #f2ede2;
+  --graphite: #241d2c;
+  --graphite-soft: #5b5163;
+}
+
+/* The bottom dialogue box: a paper card with the speaker's pencil portrait. */
+.talk {
+  position: absolute;
+  left: 50%;
+  bottom: max(20px, env(safe-area-inset-bottom, 0px));
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  width: min(920px, calc(100vw - 32px));
+  min-height: 150px;
+  padding: 16px 28px 16px 16px;
+  transform: translateX(-50%);
+  border: 3px solid var(--graphite);
+  border-radius: 18px 22px 16px 20px;
+  background: var(--paper);
+  box-shadow:
+    2px 3px 0 rgb(36 29 44 / 35%),
+    0 12px 30px rgb(0 0 0 / 35%);
+  color: var(--graphite);
+  font-family: var(--font-hand);
+  cursor: pointer;
+  user-select: none;
+}
+
+.talk.pop {
+  animation: talk-pop 160ms ease-out;
+}
+
+@keyframes talk-pop {
+  from {
+    transform: translateX(-50%) translateY(6px) scale(0.98);
+  }
+}
+
+.talk-portrait {
+  flex: none;
+  width: 124px;
+  height: 124px;
+  border: 2.5px solid var(--graphite);
+  border-radius: 12px;
+  background: #d9ccd4;
+  overflow: hidden;
+  rotate: -2deg;
+}
+
+.talk-portrait canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.talk.narration .talk-portrait {
+  display: none;
+}
+
+.talk-body {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.talk-name {
+  display: inline-block;
+  margin-bottom: 4px;
+  padding: 0 14px;
+  border: 2px solid var(--graphite);
+  border-radius: 999px;
+  background: var(--speaker);
+  font-size: 24px;
+  font-weight: 700;
+  rotate: -1deg;
+}
+
+.talk.narration .talk-name {
+  display: none;
+}
+
+.talk-text {
+  margin: 0;
+  font-size: clamp(22px, 2.6vw, 31px);
+  line-height: 1.25;
+}
+
+.talk.narration .talk-text {
+  color: var(--graphite-soft);
+}
+
+.talk-rest {
+  visibility: hidden;
+}
+
+/* A little bobbing arrow once the line is fully typed. */
+.talk-next {
+  position: absolute;
+  right: -8px;
+  bottom: -6px;
+  width: 0;
+  height: 0;
+  border: 9px solid transparent;
+  border-top: 12px solid var(--graphite);
+  opacity: 0;
+}
+
+.talk.done .talk-next {
+  opacity: 1;
+  animation: talk-bob 0.9s ease-in-out infinite;
+}
+
+@keyframes talk-bob {
+  50% {
+    translate: 0 4px;
+  }
+}
+
+/* HR's checklist: a paper note pinned in the corner. */
+.checklist {
+  position: absolute;
+  top: max(18px, env(safe-area-inset-top, 0px));
+  right: max(18px, env(safe-area-inset-right, 0px));
+  width: 230px;
+  padding: 12px 18px 14px;
+  border: 2.5px solid var(--graphite);
+  border-radius: 6px 10px 8px 12px;
+  background: var(--paper);
+  box-shadow: 2px 3px 0 rgb(36 29 44 / 35%);
+  color: var(--graphite);
+  font-family: var(--font-hand);
+  rotate: 1.5deg;
+  animation: talk-pop 220ms ease-out;
+}
+
+.checklist h2 {
+  margin: 0 0 6px;
+  font-size: 22px;
+  letter-spacing: 0.02em;
+}
+
+.checklist ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 22px;
+}
+
+.checklist li {
+  position: relative;
+  padding-left: 30px;
+}
+
+.checklist li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 6px;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--graphite);
+  border-radius: 3px;
+}
+
+.checklist li.ticked {
+  color: var(--graphite-soft);
+  text-decoration: line-through 2px;
+}
+
+.checklist li.ticked::after {
+  content: '✓';
+  position: absolute;
+  left: 2px;
+  top: -8px;
+  color: #c0404a;
+  font-size: 30px;
+  font-weight: 700;
+  animation: tick-stamp 260ms ease-out;
+}
+
+@keyframes tick-stamp {
+  from {
+    scale: 2;
+    opacity: 0;
+  }
+}
+
+/* The name of whatever's under the cursor. */
+#overlay > .hotspot-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 2px 12px;
+  border: 2px solid var(--graphite);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--graphite);
+  font-family: var(--font-hand);
+  font-size: 22px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* A camera flash for the ID photo. */
+#overlay > .camera-flash {
+  position: absolute;
+  inset: 0;
+  background: #fffdf6;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.camera-flash.on {
+  animation: camera-flash 700ms ease-out;
+}
+
+@keyframes camera-flash {
+  from {
+    opacity: 0.95;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .talk.pop,
+  .talk.done .talk-next,
+  .checklist,
+  .checklist li.ticked::after {
+    animation: none;
+  }
+
+  .camera-flash.on {
+    animation-duration: 200ms;
   }
 }

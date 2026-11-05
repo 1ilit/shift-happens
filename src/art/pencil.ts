@@ -1,4 +1,4 @@
-import type { Layout } from './scenes/vent';
+import type { Layout } from './scenes/kit';
 
 /**
  * Coloured-pencil (crayon) rendering, like a drawing where the artist outlines every shape

@@ -1,13 +1,14 @@
 import { paint } from './painter';
 import { pencilDraw } from './pencil';
 import { seeded } from './rng';
-import { drawVentLayout, VENT_SIZE } from './scenes/vent';
+import { drawOnboardingLayout } from './scenes/onboarding';
+import { drawVentLayout } from './scenes/vent';
 
 /**
  * Background preview (`?paint`, or `?paint&layout` for the unpainted shapes).
- * Paints Scene 1 and shows it fitted to the window, with marine snow and paper grain.
+ * Draws a scene's background (1 = the Vent, 2 = Onboarding) fitted to the window.
  */
-export function showPaintingPreview(showLayout: boolean, brush = false): void {
+export function showPaintingPreview(scene: number, showLayout: boolean, brush = false): void {
   document.body.replaceChildren();
   document.body.style.margin = '0';
   document.body.style.background = '#06040e';
@@ -21,7 +22,7 @@ export function showPaintingPreview(showLayout: boolean, brush = false): void {
   // Let the status message render before the heavy painting work.
   window.setTimeout(() => {
     const started = performance.now();
-    const layout = drawVentLayout();
+    const layout = scene === 2 ? drawOnboardingLayout() : drawVentLayout();
     let result: HTMLCanvasElement;
     if (showLayout) {
       // Fills with the line art laid over them.
@@ -37,7 +38,7 @@ export function showPaintingPreview(showLayout: boolean, brush = false): void {
     result.style.cssText = 'display:block;height:100vh;width:auto;';
     document.body.style.overflowX = 'auto';
     const info = document.createElement('div');
-    info.textContent = `${showLayout ? 'Layout' : brush ? 'Painted' : 'Pencil'} · ${VENT_SIZE.width}×${VENT_SIZE.height} · ${ms} ms`;
+    info.textContent = `${showLayout ? 'Layout' : brush ? 'Painted' : 'Pencil'} · ${result.width}×${result.height} · ${ms} ms`;
     info.style.cssText = 'position:fixed;left:12px;bottom:10px;color:#d8cde680;font:12px system-ui';
     document.body.replaceChildren(result, info);
   }, 30);

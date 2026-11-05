@@ -1,0 +1,57 @@
+export interface ChecklistItem {
+  id: string;
+  label: string;
+}
+
+/**
+ * A paper note pinned in the corner: HR's onboarding checklist. Items get a pencil tick
+ * (with a little stamp) as they're done.
+ */
+export class Checklist {
+  private readonly element: HTMLElement;
+  private readonly list: HTMLElement;
+  private readonly rows = new Map<string, HTMLElement>();
+  private readonly done = new Set<string>();
+
+  constructor(overlay: HTMLElement) {
+    this.element = document.createElement('aside');
+    this.element.className = 'checklist';
+    this.element.hidden = true;
+    this.list = document.createElement('ul');
+    this.element.append(this.list);
+    overlay.append(this.element);
+  }
+
+  show(title: string, items: readonly ChecklistItem[]): void {
+    const heading = document.createElement('h2');
+    heading.textContent = title;
+    this.list.replaceChildren();
+    this.rows.clear();
+    for (const item of items) {
+      const row = document.createElement('li');
+      row.textContent = item.label;
+      this.rows.set(item.id, row);
+      this.list.append(row);
+    }
+    this.element.replaceChildren(heading, this.list);
+    this.element.hidden = false;
+  }
+
+  tick(id: string): void {
+    if (this.done.has(id)) return;
+    this.done.add(id);
+    this.rows.get(id)?.classList.add('ticked');
+  }
+
+  isDone(id: string): boolean {
+    return this.done.has(id);
+  }
+
+  get allDone(): boolean {
+    return this.rows.size > 0 && [...this.rows.keys()].every((id) => this.done.has(id));
+  }
+
+  dispose(): void {
+    this.element.remove();
+  }
+}

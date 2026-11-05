@@ -1,3 +1,6 @@
+// The game's hand-drawn typeface (Latin only, to keep the download small).
+import '@fontsource/gaegu/latin-400.css';
+import '@fontsource/gaegu/latin-700.css';
 import { EventBus } from './core/events';
 import { GameLoop } from './core/loop';
 import { SceneManager } from './core/scene';
@@ -8,8 +11,7 @@ import type { GameContext, GameEvents } from './game-context';
 import { Renderer } from './render/renderer';
 import { Input } from './systems/input';
 import { Pointer } from './systems/pointer';
-import { IntroCrawl } from './painted/intro-crawl';
-import { PaintedScene } from './painted/painted-scene';
+import { Story } from './painted/story';
 
 function element<T extends HTMLElement>(selector: string): T {
   const node = document.querySelector<T>(selector);
@@ -18,17 +20,28 @@ function element<T extends HTMLElement>(selector: string): T {
 }
 
 /**
- * Entry point. Default: the fresh start (opening crawl, then Scene 1).
+ * Entry point. Default: the fresh start (opening crawl, then the scenes in order).
  * Development options:
- *   ?paint    background painting preview (?paint&layout for the unpainted shapes)
+ *   ?scene=N  straight into scene N (1 = the Vent, 2 = Onboarding)
+ *   ?map      map of all scenes with paths and key spots labelled
+ *   ?paint    background painting preview (&layout for the unpainted shapes, &scene=N)
  *   ?old      the previous version (title, campaign); ?step=N jumps into it
  */
 function boot(): void {
   const params = new URLSearchParams(window.location.search);
+  if (params.has('map')) {
+    // Map of the scenes so far; doesn't start the game.
+    void import('./art/map').then((m) => m.showSceneMap());
+    return;
+  }
   if (params.has('paint')) {
     // Background painting preview; doesn't start the game.
     void import('./art/preview').then((m) =>
-      m.showPaintingPreview(params.has('layout'), params.has('brush')),
+      m.showPaintingPreview(
+        Number(params.get('scene') ?? 1),
+        params.has('layout'),
+        params.has('brush'),
+      ),
     );
     return;
   }
@@ -41,18 +54,12 @@ function boot(): void {
   const scenes = new SceneManager();
   const overlay = element('#overlay');
 
-  // The fresh start: opening crawl → Scene 1 (the Vent). `?old` opens the previous version.
+  // The fresh start: opening crawl, then the scenes. `?old` opens the previous version.
   if (!params.has('old') && !params.has('step')) {
-    const vent = new PaintedScene(ctx, {
-      pointer,
-      onExit: () => {
-        const card = document.createElement('div');
-        card.className = 'end-card';
-        card.textContent = 'Next: Scene 2, where you meet HR. (Coming soon)';
-        overlay.append(card);
-      },
-    });
-    scenes.switchTo(new IntroCrawl(ctx, overlay, () => scenes.switchTo(vent)));
+    const story = new Story(ctx, scenes, { overlay, fade: element('#fade'), pointer });
+    const scene = Number(params.get('scene'));
+    if (Number.isInteger(scene) && scene >= 1) story.jumpTo(scene - 1);
+    else story.start();
     startLoop(input, pointer, scenes);
     return;
   }
