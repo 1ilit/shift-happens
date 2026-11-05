@@ -12,6 +12,7 @@ import {
   folds,
   glasses,
   glint,
+  plaster,
   smile,
   snout,
   tie,
@@ -278,6 +279,38 @@ export const DENNIS_LOOK: CellLook = {
   blush: null,
   antenna: null,
   extras: [],
+};
+
+/**
+ * The office printer: a beige cell that has been trying to divide into two for three
+ * days, straining, stuck at the waist. Drawn as two halves pressed together.
+ */
+export const PRINTER_LOOK: CellLook = {
+  light: 0xe0d4be,
+  shade: 0xa99a80,
+  width: 0.28,
+  height: 0.38,
+  flaps: 0.3,
+  eyes: beads(0.032, 0.06),
+  blush: '#e8a0a0',
+  antenna: null,
+  extras: [],
+};
+
+/**
+ * Steve: acquired by the Recruiter, then spat back out. Pale, a little crumpled, with a
+ * plaster on. He has been on his break for a week.
+ */
+export const STEVE_LOOK: CellLook = {
+  light: 0xc9d4b6,
+  shade: 0x95a383,
+  width: 0.4,
+  height: 0.4,
+  flaps: 0.7,
+  eyes: beads(0.04, 0.11, 0.96),
+  blush: null,
+  antenna: null,
+  extras: [{ drawing: plaster(), size: 0.24, at: [0.2, 1.25], rotation: 0.5 }],
 };
 
 /** The eye glint drawing for a look. */

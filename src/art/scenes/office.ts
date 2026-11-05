@@ -12,6 +12,7 @@ import {
   ellipsePath,
   GRAPHITE,
   lumpyPath,
+  clutter,
   type Art,
   type Layout,
   type RockPalette,
@@ -19,50 +20,90 @@ import {
 import { distanceOutsideLanes, lane, type Lane, type Vec } from './paths';
 
 /**
- * Scene 3, "First Shift": the office floor of Life, Inc. A busier, warmer vent field:
- * rows of little mound "cubicles", the blob's own desk (a dent in a rock), coworkers
- * standing about, and a wide plaza with three hot vents where the Recruiter prowls,
+ * Scene 3, "First Shift": the office floor of Life, Inc. A busy, warm vent field, taller
+ * than the screen: a main walkway runs left to right through the middle, with little
+ * branches off it. North to the blob's desk nook (with its posters), north
+ * to the break room door, south to the copy corner (the printer and the suggestion box).
+ * Further along the walkway, the plaza with three hot vents where the Recruiter prowls,
  * guarding a small orange bean that's exactly the shape of the blob's empty spot.
  */
 
-export const OFFICE_SIZE = { width: 3700, height: 1080 } as const;
+export const OFFICE_SIZE = { width: 4500, height: 1650 } as const;
+
+/** Motivational posters on the back wall. */
+export const POSTERS = {
+  hang: [330, 360] as Vec,
+  teamwork: [800, 360] as Vec,
+} as const;
+
+/** The doorway to the break room, in the back wall. */
+export const BREAK_DOOR: Vec = [1960, 505];
+
+/** The blob's desk: a rock with a dent in it, up in its own nook. */
+export const DESK: Vec = [560, 615];
+
+/** The copy corner, down a branch to the south: the printer and the suggestion box. */
+export const PRINTER: Vec = [1140, 1400];
+export const SUGGESTION_BOX: Vec = [1470, 1390];
+const COPY_CORNER: Vec = [1300, 1370];
 
 export const OFFICE_LANES: readonly Lane[] = [
+  // The main walkway.
   lane(
     [
-      [0, 820],
-      [560, 790],
-      [1150, 830],
-      [1700, 805],
-      [2250, 830],
-      [2800, 800],
-      [3300, 790],
-      [3700, 770],
+      [0, 1000],
+      [560, 970],
+      [1150, 1000],
+      [1700, 975],
+      [2250, 1000],
+      [2850, 975],
+      [3400, 1000],
+      [3950, 975],
+      [4500, 960],
     ],
     140,
   ),
+  // North: up into the desk nook.
+  lane(
+    [
+      [610, 975],
+      [590, 860],
+      [565, 770],
+      [560, 725],
+    ],
+    90,
+  ),
+  // North: the little path up to the break room door.
+  lane(
+    [
+      [1880, 985],
+      [1930, 820],
+      [1960, 640],
+      [BREAK_DOOR[0], BREAK_DOOR[1] + 20],
+    ],
+    72,
+  ),
+  // South: down to the copy corner.
+  lane([[1240, 1000], [1230, 1160], [1270, 1300], COPY_CORNER], 100),
 ];
 
-export const OFFICE_ENTRY: { from: Vec; to: Vec } = { from: [-40, 820], to: [240, 805] };
+export const OFFICE_ENTRY: { from: Vec; to: Vec } = { from: [-40, 1000], to: [240, 990] };
 
-/** The blob's desk: a rock with a dent in it, with a sign. */
-export const DESK: Vec = [560, 600];
-
-/** The plaza where the Recruiter prowls: from here to there along the path. */
-export const PLAZA = { from: 1350, to: 3000 } as const;
+/** The plaza where the Recruiter prowls: from here to there along the walkway. */
+export const PLAZA = { from: 2150, to: 3800 } as const;
 
 /** The three hot vents in the plaza floor, erupting in turn. */
 export const VENTS: readonly Vec[] = [
-  [1650, 808],
-  [2080, 826],
-  [2520, 815],
+  [2450, 990],
+  [2880, 978],
+  [3320, 995],
 ];
 
 /** Where Mito floats, minding its own business. */
-export const MITO_SPOT: Vec = [2860, 790];
+export const MITO_SPOT: Vec = [3660, 985];
 
-/** Coworkers: where they stand. */
-export const COWORKERS = { pam: [960, 690] as Vec, dennis: [1290, 700] as Vec } as const;
+/** Coworkers: Pam on the walkway, Dennis queueing for the printer. */
+export const COWORKERS = { pam: [980, 925] as Vec, dennis: [1275, 1235] as Vec } as const;
 
 const ROCKS: readonly RockPalette[] = [
   ['#937484', '#614856', '#2c1e28'],
@@ -70,23 +111,37 @@ const ROCKS: readonly RockPalette[] = [
   ['#a08468', '#6a5440', '#2e2219'],
 ];
 
+/** Props you can click, kept clear of rocks and clutter. */
+const KEY_SPOTS: readonly Vec[] = [
+  DESK,
+  PRINTER,
+  SUGGESTION_BOX,
+  BREAK_DOOR,
+  ...VENTS,
+  MITO_SPOT,
+  COWORKERS.pam,
+  COWORKERS.dennis,
+];
+
 export function drawOfficeLayout(): Layout {
   const art = createArt(OFFICE_SIZE, 83);
   const { fill: ctx, rand } = art;
   const { width: w, height: h } = OFFICE_SIZE;
   const offPath = (x: number, y: number): number => distanceOutsideLanes(OFFICE_LANES, x, y);
+  const nearKey = (x: number, y: number, r: number): boolean =>
+    KEY_SPOTS.some(([kx, ky]) => Math.hypot(x - kx, y - ky) < r);
 
   // A warmer, busier floor: the company is open for business.
   const floor = ctx.createLinearGradient(0, 0, 0, h);
   floor.addColorStop(0, '#120e1a');
-  floor.addColorStop(0.25, '#2e2632');
+  floor.addColorStop(0.18, '#2e2632');
   floor.addColorStop(1, '#4a3a40');
   ctx.fillStyle = floor;
   ctx.fillRect(0, 0, w, h);
 
-  drawSediment(art, ['#54404a', '#463c4e', '#5c4842', '#3c3444', '#504646'], 300, 380);
-  drawFloorPatches(art, 89, 80);
-  drawCracks(art, 24, '#1e1620', 440);
+  drawSediment(art, ['#54404a', '#463c4e', '#5c4842', '#3c3444', '#504646'], 300, 620);
+  drawFloorPatches(art, 89, 120);
+  drawCracks(art, 40, '#1e1620', 480);
   drawLanes(art, OFFICE_LANES, {
     bands: ['#665258', '#836c6a', '#a08676', '#b59a82'],
     border: '#2e222a',
@@ -95,33 +150,59 @@ export function drawOfficeLayout(): Layout {
   });
   drawVentHoles(art);
   drawBackWall(art);
+  drawBreakDoor(art);
+  drawPoster(art, POSTERS.hang, 'HANG IN THERE', drawHangingCell);
+  drawPoster(art, POSTERS.teamwork, 'TEAMWORK', drawColony);
 
   const things: { y: number; draw: () => void }[] = [
     { y: DESK[1] + 30, draw: () => drawDesk(art) },
-    { y: 1000, draw: () => drawSign(art, 640, 995, 'BREAK ROOM →') },
-    { y: 640, draw: () => drawSign(art, 1500, 630, 'OUT OF ORDER') },
+    { y: PRINTER[1] - 110, draw: () => drawSign(art, PRINTER[0], PRINTER[1] - 120, 'PRINTER') },
+    {
+      y: PRINTER[1] + 60,
+      draw: () => drawSign(art, PRINTER[0] - 40, PRINTER[1] + 70, 'OUT OF ORDER'),
+    },
+    { y: SUGGESTION_BOX[1] + 14, draw: () => drawSuggestionBox(art) },
+    {
+      y: COPY_CORNER[1] + 130,
+      draw: () => drawSign(art, COPY_CORNER[0], COPY_CORNER[1] + 140, 'COPY CORNER'),
+    },
   ];
   // Rows of little mound cubicles along the back.
-  for (let x = 160; x < w; x += 170 + rand() * 60) {
-    if (Math.abs(x - DESK[0]) < 160) continue;
+  for (let x = 160; x < w; x += 150 + rand() * 50) {
     const y = 585 + rand() * 40;
+    if (offPath(x, y) < 30 || nearKey(x, y, 170)) continue;
     things.push({ y, draw: () => drawCubicle(art, x, y, 38 + rand() * 14) });
   }
-  for (let i = 0; i < 28; i++) {
+  // A second, looser row of cubicles down the south side.
+  for (let x = 200; x < w; x += 220 + rand() * 120) {
+    const y = 1260 + rand() * 200;
+    if (offPath(x, y) < 40 || nearKey(x, y, 200)) continue;
+    things.push({ y, draw: () => drawCubicle(art, x, y, 40 + rand() * 16) });
+  }
+  for (let i = 0; i < 40; i++) {
     const x = rand() * w;
     const y = 470 + rand() * (h - 470);
     const r = 30 + rand() * 80;
-    if (offPath(x, y) < 70 + r * 0.4) continue;
-    if (Math.hypot(x - DESK[0], y - DESK[1]) < 220) continue;
+    if (offPath(x, y) < 70 + r * 0.4 || nearKey(x, y, 220)) continue;
     if (y < 680 && y > 540) continue;
     things.push({ y, draw: () => drawRock(art, x, y, r, ROCKS) });
   }
-  for (let i = 0; i < 50; i++) {
+  for (let i = 0; i < 40; i++) {
     const x = rand() * w;
     const y = 460 + rand() * (h - 460);
     if (offPath(x, y) < 20) continue;
     things.push({ y, draw: () => drawNubs(art, x, y, ['#5e4c5a', '#d0b48c']) });
   }
+  // The busy little stuff everywhere in between.
+  things.push(
+    ...clutter(art, {
+      seed: 301,
+      count: 70,
+      area: { x0: 0, x1: w, y0: 500, y1: h - 40 },
+      avoid: (x, y) => offPath(x, y) < 25 || nearKey(x, y, 150),
+      warmth: 0.6,
+    }),
+  );
   things.sort((a, b) => a.y - b.y);
   for (const t of things) art.group(t.y, t.draw);
 
@@ -129,9 +210,10 @@ export function drawOfficeLayout(): Layout {
   drawForeground(
     art,
     [
-      [60, 1120, 220],
-      [1900, 1180, 160],
-      [3620, 1110, 250],
+      [60, 1700, 220],
+      [1900, 1760, 160],
+      [2900, 1730, 190],
+      [3620, 1690, 250],
     ],
     '#150f1a',
   );
@@ -215,4 +297,93 @@ function drawSign(art: Art, x: number, y: number, text: string): void {
   line.textBaseline = 'middle';
   line.fillText(text, x, y + 2);
   line.restore();
+}
+
+/** The suggestion box: a stout stone box with a slot in the top, and a sign. */
+function drawSuggestionBox(art: Art): void {
+  const { fill: ctx } = art;
+  const [x, y] = SUGGESTION_BOX;
+  art.solid(ellipsePath(x + 14, y + 14, 70, 18), 'rgba(10, 6, 18, 0.5)', 0);
+  const side = ctx.createLinearGradient(x - 50, 0, x + 50, 0);
+  side.addColorStop(0, '#b08a5c');
+  side.addColorStop(1, '#6e5236');
+  const box = new Path2D();
+  box.rect(x - 48, y - 80, 96, 86);
+  art.solid(box, side, 3);
+  art.solid(ellipsePath(x, y - 80, 48, 14), '#c9a272', 2.4);
+  art.solid(ellipsePath(x, y - 80, 26, 4), '#2a1c14', 1.6);
+  drawSign(art, x, y - 120, 'SUGGESTIONS');
+}
+
+/** The break room doorway: a rounded arch in the back wall, warm light spilling out. */
+function drawBreakDoor(art: Art): void {
+  const { fill: ctx } = art;
+  const [x, y] = BREAK_DOOR;
+  const arch = new Path2D();
+  arch.moveTo(x - 70, y + 24);
+  arch.lineTo(x - 70, y - 90);
+  arch.quadraticCurveTo(x, y - 190, x + 70, y - 90);
+  arch.lineTo(x + 70, y + 24);
+  arch.closePath();
+  const inside = ctx.createLinearGradient(0, y - 190, 0, y + 24);
+  inside.addColorStop(0, '#3a2620');
+  inside.addColorStop(1, '#d8955a');
+  art.solid(arch, inside, 3.4);
+  drawSign(art, x, y - 220, 'BREAK ROOM');
+}
+
+/** A framed motivational poster on the wall: a little picture over a slogan. */
+function drawPoster(
+  art: Art,
+  [x, y]: Vec,
+  title: string,
+  picture: (art: Art, x: number, y: number) => void,
+): void {
+  art.solid(rectPath(x, y, 170, 150), '#3a2c34', 3);
+  art.solid(rectPath(x, y - 14, 150, 104), '#cfe0e8', 2);
+  picture(art, x, y - 14);
+  const line = art.line;
+  line.save();
+  line.fillStyle = '#f3eee2';
+  line.font = "700 20px 'Gaegu', 'Comic Sans MS', cursive";
+  line.textAlign = 'center';
+  line.textBaseline = 'middle';
+  line.fillText(title, x, y + 56);
+  line.restore();
+}
+
+/** A blob dangling from a ledge by one pseudopod. */
+function drawHangingCell(art: Art, x: number, y: number): void {
+  art.solid(rectPath(x, y - 40, 150, 22), '#8a7a6e', 2);
+  const arm = new Path2D();
+  arm.moveTo(x - 6, y - 30);
+  arm.quadraticCurveTo(x - 12, y - 6, x - 4, y + 4);
+  arm.lineTo(x + 6, y + 4);
+  arm.quadraticCurveTo(x - 2, y - 6, x + 6, y - 30);
+  arm.closePath();
+  art.solid(arm, '#a9cbe8', 1.8);
+  art.solid(ellipsePath(x, y + 22, 24, 20), '#a9cbe8', 2);
+  art.solid(ellipsePath(x - 7, y + 18, 3, 4), '#1c1b22', 0);
+  art.solid(ellipsePath(x + 7, y + 18, 3, 4), '#1c1b22', 0);
+}
+
+/** A little colony: a cluster of round cells pressed together. */
+function drawColony(art: Art, x: number, y: number): void {
+  const spots: [number, number][] = [
+    [-30, 10],
+    [0, 14],
+    [30, 10],
+    [-15, -14],
+    [15, -14],
+  ];
+  const colors = ['#b8e6c4', '#f2c8d4', '#a9cbe8', '#f6e3a0', '#d8c4ec'];
+  spots.forEach(([dx, dy], i) =>
+    art.solid(ellipsePath(x + dx, y + dy, 17, 15), colors[i] ?? '#ccc', 1.8),
+  );
+}
+
+function rectPath(cx: number, cy: number, w: number, h: number): Path2D {
+  const p = new Path2D();
+  p.rect(cx - w / 2, cy - h / 2, w, h);
+  return p;
 }

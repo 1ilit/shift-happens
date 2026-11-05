@@ -22,26 +22,36 @@ export interface DecalPen {
   line(path: Path2D, width?: number): void;
   /** Draws with the origin moved to (x, y), and optionally rotated and scaled. */
   at(x: number, y: number, draw: () => void, rotation?: number, scale?: number): void;
+  /** Hand-written graphite text, centred on (x, y), `size` model units tall. */
+  text(text: string, x: number, y: number, size: number): void;
 }
+
+/** Handwriting for text on things (mugs, notes, signs). */
+const HAND_FONT = "'Gaegu', 'Comic Sans MS', cursive";
 
 /** A drawing in model units, centred on (0, 0), y up. */
 export type Drawing = (pen: DecalPen) => void;
 
-/** Draws a square `size` model units wide, centred on (0, 0), and pencils it. */
+/**
+ * Draws an area `size` model units across (a square, or [width, height]), centred on
+ * (0, 0), and pencils it.
+ */
 export function decalCanvas(
-  size: number,
+  size: number | readonly [number, number],
   draw: Drawing,
   opacity: 'shapes' | 'strokes' = 'shapes',
   pxPerUnit = DECAL_PX,
 ): HTMLCanvasElement {
-  const px = Math.ceil(size * pxPerUnit);
+  const [sw, sh] = typeof size === 'number' ? [size, size] : size;
+  const pw = Math.ceil(sw * pxPerUnit);
+  const ph = Math.ceil(sh * pxPerUnit);
   const layer = (): CanvasRenderingContext2D => {
     const c = document.createElement('canvas');
-    c.width = px;
-    c.height = px;
+    c.width = pw;
+    c.height = ph;
     const ctx = c.getContext('2d');
     if (!ctx) throw new Error('2D canvas unavailable');
-    ctx.translate(px / 2, px / 2);
+    ctx.translate(pw / 2, ph / 2);
     ctx.scale(pxPerUnit, -pxPerUnit);
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
@@ -83,6 +93,18 @@ export function decalCanvas(
       }
       draw();
       for (const ctx of all) ctx.restore();
+    },
+    text(text, x, y, size) {
+      lines.save();
+      lines.translate(x, y);
+      // The canvas is y-up; text is drawn y-down, so flip it back for the letters.
+      lines.scale(size / 100, -size / 100);
+      lines.fillStyle = GRAPHITE;
+      lines.font = `700 100px ${HAND_FONT}`;
+      lines.textAlign = 'center';
+      lines.textBaseline = 'middle';
+      lines.fillText(text, 0, 0);
+      lines.restore();
     },
   };
   draw(pen);
@@ -342,5 +364,17 @@ export function blinkingEye(width: number): Drawing {
       lash.lineTo(x * width * 1.15, -0.03);
       pen.line(lash, 3);
     }
+  };
+}
+
+/** A sticking plaster, stuck on at an angle. */
+export function plaster(): Drawing {
+  return (pen) => {
+    const strip = new Path2D();
+    strip.roundRect(-0.09, -0.03, 0.18, 0.06, 0.025);
+    pen.solid(strip, '#f2c8a8');
+    const pad = new Path2D();
+    pad.rect(-0.03, -0.022, 0.06, 0.044);
+    pen.solid(pad, '#e8b090');
   };
 }

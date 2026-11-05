@@ -2,6 +2,7 @@ import type { CellLook } from '../render/blob/cell-look';
 import type { Actor } from './actor';
 import type { Line } from './cast';
 import type { Checklist } from './checklist';
+import type { CloseUpSpec } from './close-up';
 import type { Px } from './walk';
 
 /** A point that may move (to follow an actor). */
@@ -56,6 +57,8 @@ export interface SceneApi {
   isBusy(): boolean;
   /** A glow the script turns up and down (0..1), rising from a point. */
   addGlow(at: Px, size: readonly [number, number], color: number): { set(strength: number): void };
+  /** A close look at something, with things on it to click; resolves when closed. */
+  closeUp(spec: CloseUpSpec): Promise<void>;
   /** A big title card in the middle of the screen, for a moment. */
   card(title: string, subtitle?: string): Promise<void>;
   /** Where on-screen UI goes (for a script's own panels). */

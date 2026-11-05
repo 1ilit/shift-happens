@@ -18,6 +18,7 @@ import { Actor } from './actor';
 import { Atmosphere } from './atmosphere';
 import type { Line } from './cast';
 import type { Checklist } from './checklist';
+import { CloseUpView } from './close-up';
 import { DepthLayers } from './depth-layers';
 import { DialogueBox } from './dialogue';
 import type { Hotspot, SceneApi, Spot } from './scene-api';
@@ -27,6 +28,8 @@ import { clampToWalkable, type Px } from './walk';
 /** Character size in pixels per model unit at the back and front of the scene (depth cue). */
 const SCALE_BACK = 120;
 const SCALE_FRONT = 150;
+/** How much of the scene is visible top to bottom, in painting pixels. */
+const VIEW_HEIGHT = 1080;
 /** Seconds of being born (popping into being, then a moment to take it in). */
 const BIRTH_TIME = 2.2;
 /** How far before the exit the blob is turned back while he can't leave yet. */
@@ -77,6 +80,10 @@ export class PaintedScene implements Scene {
   private exitGuard: { canLeave: () => boolean; onBlocked: () => Promise<void> } | null = null;
   private walkingBack = false;
   private cameraX = 0;
+  /** Top of the view, in painting pixels (0 unless the scene is taller than the view). */
+  private cameraY = 0;
+  /** False until the camera has been placed once (then it glides). */
+  private cameraSettled = false;
   private time = 0;
   private stepTime = 0;
   private birth = 0;
@@ -127,6 +134,7 @@ export class PaintedScene implements Scene {
     this.flashElement.className = 'camera-flash';
     overlay.append(this.hoverLabel, this.flashElement);
     this.cameraX = this.clampCamera(this.player.pos[0]);
+    this.cameraY = this.clampCameraY(this.player.pos[1]);
   }
 
   enter(): void {
@@ -155,7 +163,7 @@ export class PaintedScene implements Scene {
     this.exited = false;
     this.arriving = true;
     this.player.pos = [...from];
-    this.cameraX = this.clampCamera(from[0]);
+    this.cameraSettled = false;
     void this.player.walkTo(to, false).then(() => (this.arriving = false));
   }
 
@@ -215,14 +223,27 @@ export class PaintedScene implements Scene {
     const canvas = webgl.domElement;
     const aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight);
 
-    // Orthographic view: the painting's full height always fills the screen.
-    const viewH = this.spec.size.height;
+    // Orthographic view, a fixed height of the painting tall; it follows the blob sideways,
+    // and up and down too in scenes taller than the view.
+    const viewH = VIEW_HEIGHT;
     const viewW = viewH * aspect;
-    this.cameraX = lerp(this.cameraX, this.clampCamera(this.player.pos[0], viewW), damp(4, dt));
+    // Glide after the blob; on the first frame (or after a jump), start in the right place.
+    const settled = this.cameraSettled;
+    this.cameraSettled = true;
+    this.cameraX = lerp(
+      this.cameraX,
+      this.clampCamera(this.player.pos[0], viewW),
+      settled ? damp(4, dt) : 1,
+    );
+    this.cameraY = lerp(
+      this.cameraY,
+      this.clampCameraY(this.player.pos[1]),
+      settled ? damp(3, dt) : 1,
+    );
     this.camera.left = this.cameraX - viewW / 2;
     this.camera.right = this.cameraX + viewW / 2;
-    this.camera.top = 0;
-    this.camera.bottom = -viewH;
+    this.camera.top = -this.cameraY;
+    this.camera.bottom = -this.cameraY - viewH;
     this.camera.updateProjectionMatrix();
 
     for (const actor of this.actors) actor.render(dt, this.time, this.scaleAt);
@@ -260,6 +281,14 @@ export class PaintedScene implements Scene {
       isBusy: () => this.busy > 0 || this.dialogue.open,
       addGlow: (at, size, color) => this.atmosphere.addControlledGlow(at, size, color),
       card: (title, subtitle) => this.card(title, subtitle),
+      closeUp: (spec) =>
+        this.cutscene(
+          () =>
+            new CloseUpView(this.options.overlay, spec, {
+              open: () => this.dialogue.open,
+              advance: () => this.dialogue.advance(),
+            }).closed,
+        ),
       overlay: this.options.overlay,
       onDispose: (cleanup) => this.cleanups.push(cleanup),
       guardExit: (canLeave, onBlocked) => (this.exitGuard = { canLeave, onBlocked }),
@@ -407,7 +436,14 @@ export class PaintedScene implements Scene {
     return lerp(SCALE_BACK, SCALE_FRONT, t);
   };
 
-  private clampCamera(x: number, viewW = this.spec.size.height * (16 / 9)): number {
+  /** The top of the view (painting pixels) for a blob at height y: him a bit below centre. */
+  private clampCameraY(y: number): number {
+    const extra = this.spec.size.height - VIEW_HEIGHT;
+    if (extra <= 0) return 0;
+    return Math.max(0, Math.min(extra, y - VIEW_HEIGHT * 0.6));
+  }
+
+  private clampCamera(x: number, viewW = VIEW_HEIGHT * (16 / 9)): number {
     const { width } = this.spec.size;
     const half = viewW / 2;
     if (width <= viewW) return width / 2;
@@ -423,7 +459,7 @@ export class PaintedScene implements Scene {
   /** Where a painting point is on screen, as fractions of the canvas (for dev tools). */
   screenFraction([x, y]: Px): [number, number] {
     const fx = (x - this.camera.left) / (this.camera.right - this.camera.left);
-    return [fx, y / this.spec.size.height];
+    return [fx, (y - this.cameraY) / VIEW_HEIGHT];
   }
 
   /** Where the player is (for dev tools). */

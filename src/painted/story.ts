@@ -16,6 +16,7 @@ const MAIN: readonly SceneId[] = ['vent', 'onboarding', 'office'];
  */
 const SIDE_AREAS: Partial<Record<SceneId, { parent: SceneId; from: Px; to: Px }>> = {
   ledge: { parent: 'onboarding', from: [2060, 440], to: [2040, 560] },
+  breakroom: { parent: 'office', from: [1960, 480], to: [1955, 600] },
 };
 
 /** How long the screen takes to fade to black (matches #fade in style.css). */

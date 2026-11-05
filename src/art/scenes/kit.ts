@@ -51,7 +51,7 @@ export class Art {
 
   constructor(
     readonly layout: Layout,
-    readonly rand: () => number,
+    public rand: () => number,
   ) {
     const f = layout.fill.getContext('2d');
     const l = layout.lines.getContext('2d');
@@ -100,6 +100,20 @@ export class Art {
     this.region.fillStyle = `rgb(${id & 255}, ${(id >> 8) & 255}, 255)`;
     this.region.strokeStyle = this.region.fillStyle;
     paint(this.region);
+  }
+
+  /**
+   * Draws with a different random sequence, so extra decoration never changes the
+   * random choices (and so the look) of anything drawn after it.
+   */
+  withRand(rand: () => number, draw: () => void): void {
+    const own = this.rand;
+    this.rand = rand;
+    try {
+      draw();
+    } finally {
+      this.rand = own;
+    }
   }
 
   /** A pencil line along a path: two passes, each nudged a pixel or so. */
@@ -393,4 +407,207 @@ export function drawVignette(art: Art, cx: number, cy: number, strength: number)
   g.addColorStop(1, `rgba(6, 4, 14, ${strength})`);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, w, h);
+}
+
+// ---- Background clutter ----
+
+export interface ClutterOptions {
+  /** Its own random sequence, so it never disturbs the rest of the scene. */
+  seed: number;
+  count: number;
+  /** Where to scatter, in painting pixels. */
+  area: { x0: number; x1: number; y0: number; y1: number };
+  /** True where nothing should go (the sand, key props, doorways). */
+  avoid: (x: number, y: number) => boolean;
+  /** Mostly cool or warm colours. */
+  warmth?: number;
+}
+
+type ClutterKind =
+  'shell' | 'tuft' | 'coral' | 'pebbles' | 'sponge' | 'bubbles' | 'crystals' | 'specks';
+
+/** What gets scattered (the fiddliest kinds, specks and bubbles, read as noise, so they're left out). */
+const CLUTTER_KINDS: readonly ClutterKind[] = [
+  'shell',
+  'tuft',
+  'tuft',
+  'coral',
+  'pebbles',
+  'sponge',
+  'crystals',
+];
+
+/**
+ * Lots of little things that make a floor feel lived in: shells, tufts of weed, coral
+ * twigs, pebble clusters, sponges, bubbles stuck to the floor, crystal spikes, and specks
+ * of microbial mat. Nothing to click; just the world being busy. Returned as depth-sorted
+ * things for the scene to draw along with everything else.
+ */
+export function clutter(art: Art, options: ClutterOptions): { y: number; draw: () => void }[] {
+  const rand = seeded(options.seed);
+  const { x0, x1, y0, y1 } = options.area;
+  const warmth = options.warmth ?? 0.5;
+  const out: { y: number; draw: () => void }[] = [];
+  for (let i = 0; i < options.count * 3 && out.length < options.count; i++) {
+    const x = x0 + rand() * (x1 - x0);
+    const y = y0 + rand() * (y1 - y0);
+    if (options.avoid(x, y)) continue;
+    const kind = CLUTTER_KINDS[Math.floor(rand() * CLUTTER_KINDS.length)] ?? 'pebbles';
+    const pieceSeed = Math.floor(rand() * 1e9);
+    const scale = 0.7 + rand() * 0.6;
+    out.push({
+      y,
+      draw: () =>
+        art.withRand(seeded(pieceSeed), () => drawClutterPiece(art, kind, x, y, scale, warmth)),
+    });
+  }
+  return out;
+}
+
+function drawClutterPiece(
+  art: Art,
+  kind: ClutterKind,
+  x: number,
+  y: number,
+  s: number,
+  warmth: number,
+): void {
+  const { rand, fill: ctx } = art;
+  const pick = (cool: readonly string[], warm: readonly string[]): string => {
+    const list = rand() < warmth ? warm : cool;
+    return list[Math.floor(rand() * list.length)] ?? '#888';
+  };
+  switch (kind) {
+    case 'shell': {
+      const color = pick(['#d8d0e4', '#c4d8dc'], ['#f0d8c4', '#f2c4c8', '#e8dcc0']);
+      art.solid(ellipsePath(x, y, 15 * s, 11 * s, (rand() - 0.5) * 0.6), color, 1.8);
+      const spiral = new Path2D();
+      for (let k = 0; k <= 20; k++) {
+        const a = (k / 20) * Math.PI * 3;
+        const r = (k / 20) * 9 * s;
+        const px = x + Math.cos(a) * r;
+        const py = y + Math.sin(a) * r * 0.7;
+        if (k === 0) spiral.moveTo(px, py);
+        else spiral.lineTo(px, py);
+      }
+      art.outline(spiral, 1.4);
+      return;
+    }
+    case 'tuft': {
+      const color = pick(['#5f8f86', '#6f9a7c', '#7a8fb0'], ['#c07a8a', '#a8a05c', '#d0906a']);
+      const blades = 4 + Math.floor(rand() * 4);
+      for (let k = 0; k < blades; k++) {
+        const bx = x + (rand() - 0.5) * 20 * s;
+        const h = (22 + rand() * 30) * s;
+        const lean = (rand() - 0.5) * 18 * s;
+        const blade = new Path2D();
+        blade.moveTo(bx - 3 * s, y);
+        blade.quadraticCurveTo(bx + lean * 0.5, y - h * 0.6, bx + lean, y - h);
+        blade.quadraticCurveTo(bx + lean * 0.5 + 3 * s, y - h * 0.6, bx + 3 * s, y);
+        blade.closePath();
+        art.solid(blade, color, 1.4);
+      }
+      return;
+    }
+    case 'coral': {
+      const color = pick(['#b07ac0', '#7aa8c8'], ['#e0806a', '#f0a070', '#e8b0a0']);
+      const branch = (bx: number, by: number, len: number, angle: number, depth: number): void => {
+        const ex = bx + Math.sin(angle) * len;
+        const ey = by - Math.cos(angle) * len;
+        const w = (3 + depth) * s;
+        const p = new Path2D();
+        p.moveTo(bx - w, by);
+        p.lineTo(ex - w * 0.6, ey);
+        p.lineTo(ex + w * 0.6, ey);
+        p.lineTo(bx + w, by);
+        p.closePath();
+        art.solid(p, color, 1.3);
+        art.solid(ellipsePath(ex, ey, w * 0.9, w * 0.9), color, 1.2);
+        if (depth > 0) {
+          branch(ex, ey, len * 0.7, angle - 0.5, depth - 1);
+          branch(ex, ey, len * 0.7, angle + 0.45, depth - 1);
+        }
+      };
+      branch(x, y, 22 * s, (rand() - 0.5) * 0.3, 2);
+      return;
+    }
+    case 'pebbles': {
+      const n = 3 + Math.floor(rand() * 4);
+      for (let k = 0; k < n; k++) {
+        const r = (4 + rand() * 8) * s;
+        art.solid(
+          ellipsePath(x + (rand() - 0.5) * 44 * s, y + (rand() - 0.5) * 14 * s, r, r * 0.7),
+          pick(['#6a6478', '#5c6a74', '#827a8c'], ['#8a7266', '#9a8a72', '#b8a48a']),
+          1.3,
+        );
+      }
+      return;
+    }
+    case 'sponge': {
+      const color = pick(['#9ab0a0', '#b0a0c8'], ['#e8c45c', '#e8a05c', '#d88a7a']);
+      art.solid(lumpyPath(x, y - 12 * s, 20 * s, 15 * s, rand, 9), color, 1.8);
+      for (let k = 0; k < 4; k++) {
+        art.solid(
+          ellipsePath(
+            x + (rand() - 0.5) * 24 * s,
+            y - 12 * s + (rand() - 0.5) * 14 * s,
+            3 * s,
+            2.4 * s,
+          ),
+          'rgba(40, 24, 20, 0.5)',
+          0.9,
+        );
+      }
+      return;
+    }
+    case 'bubbles': {
+      for (let k = 0; k < 5; k++) {
+        const r = (3 + rand() * 6) * s;
+        art.solid(
+          ellipsePath(x + (rand() - 0.5) * 30 * s, y - rand() * 16 * s, r, r),
+          'rgba(200, 228, 240, 0.55)',
+          1.1,
+        );
+      }
+      return;
+    }
+    case 'crystals': {
+      const color = pick(['#a8c8e8', '#c8b0e8'], ['#e0a45a', '#f0cf8a']);
+      const n = 2 + Math.floor(rand() * 3);
+      for (let k = 0; k < n; k++) {
+        const bx = x + (rand() - 0.5) * 26 * s;
+        const h = (16 + rand() * 26) * s;
+        const w = (5 + rand() * 4) * s;
+        const lean = (rand() - 0.5) * 10 * s;
+        const p = new Path2D();
+        p.moveTo(bx - w, y);
+        p.lineTo(bx - w * 0.8 + lean, y - h * 0.8);
+        p.lineTo(bx + lean, y - h);
+        p.lineTo(bx + w * 0.8 + lean, y - h * 0.8);
+        p.lineTo(bx + w, y);
+        p.closePath();
+        art.solid(p, color, 1.3);
+      }
+      return;
+    }
+    case 'specks': {
+      // Fill only: flat little dots of mat on the floor.
+      ctx.save();
+      ctx.fillStyle = pick(['#6f9a7c', '#7a8fb0'], ['#a8a05c', '#c08a6a']);
+      ctx.globalAlpha = 0.6;
+      for (let k = 0; k < 9; k++) {
+        ctx.beginPath();
+        ctx.arc(
+          x + (rand() - 0.5) * 50 * s,
+          y + (rand() - 0.5) * 16 * s,
+          (1.5 + rand() * 2.5) * s,
+          0,
+          7,
+        );
+        ctx.fill();
+      }
+      ctx.restore();
+      return;
+    }
+  }
 }

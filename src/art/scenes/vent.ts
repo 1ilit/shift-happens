@@ -1,4 +1,5 @@
 import {
+  clutter,
   createArt,
   drawCracks,
   drawFloorPatches,
@@ -131,6 +132,19 @@ export function drawVentLayout(): Layout {
     if (offPath(x, y) < 20) continue;
     things.push({ y, draw: () => drawNubs(art, x, y, ['#5d4a6c', '#b9a48f']) });
   }
+  // Sparse little things on the floor: lonely, but not empty.
+  things.push(
+    ...clutter(art, {
+      seed: 101,
+      count: 35,
+      area: { x0: 0, x1: w, y0: 280, y1: h - 30 },
+      avoid: (x, y) =>
+        offPath(x, y) < 25 ||
+        CHIMNEYS.some((c) => Math.hypot(x - c.x, y - c.y) < 150) ||
+        Math.hypot(x - 210, y - 835) < 180,
+      warmth: 0.3,
+    }),
+  );
   things.sort((a, b) => a.y - b.y);
   for (const t of things) art.group(t.y, t.draw);
 

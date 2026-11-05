@@ -7,14 +7,25 @@ import {
   PAM_LOOK,
   PLAYER_BLINK_LOOK,
   PLAYER_LOOK,
+  PRINTER_LOOK,
   RECRUITER_LOOK,
+  STEVE_LOOK,
   type CellLook,
 } from '../render/blob/cell-look';
 import type { Mood } from '../story/cutscene';
 
 /** Everyone who can speak in the dialogue box. */
 export type SpeakerId =
-  'you' | 'hr' | 'gary' | 'recruiter' | 'mito' | 'pam' | 'dennis' | 'narrator';
+  | 'you'
+  | 'hr'
+  | 'gary'
+  | 'recruiter'
+  | 'mito'
+  | 'pam'
+  | 'dennis'
+  | 'printer'
+  | 'steve'
+  | 'narrator';
 
 export interface Speaker {
   /** Shown on the name tag; the narrator has none. */
@@ -33,6 +44,8 @@ export const SPEAKERS: Record<SpeakerId, Speaker> = {
   mito: { name: 'Mito', look: MITO_LOOK, color: '#ffb27a' },
   pam: { name: 'Pam', look: PAM_LOOK, color: '#a8dcb6' },
   dennis: { name: 'Dennis', look: DENNIS_LOOK, color: '#c4bcb5' },
+  printer: { name: 'The Printer', look: PRINTER_LOOK, color: '#e0d4be' },
+  steve: { name: 'Steve', look: STEVE_LOOK, color: '#c9d4b6' },
   narrator: { name: null, look: null, color: '#b9ab98' },
 };
 

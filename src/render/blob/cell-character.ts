@@ -72,7 +72,8 @@ export class CellCharacter {
   private antennaSwing = 0;
   private antennaVel = 0;
   private blinkTimer = 0;
-  private nextBlink = 1.5;
+  /** First blink at a random moment, so a crowd doesn't all blink at once. */
+  private nextBlink = 1 + Math.random() * 3;
 
   constructor(
     private readonly lookSpec: CellLook = PLAYER_LOOK,

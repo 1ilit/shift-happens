@@ -1,4 +1,5 @@
 import {
+  clutter,
   createArt,
   drawCracks,
   drawFloorPatches,
@@ -95,6 +96,17 @@ export function drawLedgeLayout(): Layout {
     if (distanceOutsideLanes(LEDGE_LANES, x, y) < 20) continue;
     things.push({ y, draw: () => drawNubs(art, x, y, ['#4a4058', '#a99cae']) });
   }
+  things.push(
+    ...clutter(art, {
+      seed: 303,
+      count: 18,
+      area: { x0: 0, x1: w, y0: 620, y1: h - 30 },
+      avoid: (x, y) =>
+        distanceOutsideLanes(LEDGE_LANES, x, y) < 25 ||
+        (Math.abs(x - MICROSCOPE.x) < 340 && y < 900),
+      warmth: 0.2,
+    }),
+  );
   things.sort((a, b) => a.y - b.y);
   for (const t of things) art.group(t.y, t.draw);
 

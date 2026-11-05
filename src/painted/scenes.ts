@@ -27,7 +27,15 @@ import {
   OFFICE_SIZE,
   VENTS,
 } from '../art/scenes/office';
+import {
+  BREAK,
+  BREAKROOM_ENTRY,
+  BREAKROOM_LANES,
+  BREAKROOM_SIZE,
+  drawBreakroomLayout,
+} from '../art/scenes/breakroom';
 import type { PaintedSceneSpec } from './scene-spec';
+import { breakroomScript } from './scripts/breakroom';
 import { ledgeScript } from './scripts/ledge';
 import { officeScript } from './scripts/office';
 import { onboardingScript } from './scripts/onboarding';
@@ -117,12 +125,36 @@ export const OFFICE_SCENE: PaintedSceneSpec = {
   script: officeScript,
 };
 
+/** Side area of Scene 3, through the doorway: the break room. */
+export const BREAKROOM_SCENE: PaintedSceneSpec = {
+  size: BREAKROOM_SIZE,
+  drawLayout: drawBreakroomLayout,
+  lanes: BREAKROOM_LANES,
+  arrival: BREAKROOM_ENTRY,
+  // Back out through the doorway, off the left edge.
+  exitX: 40,
+  exitSide: 'left',
+  depth: { backY: 640, frontY: 960 },
+  ambient: { sky: 0xf2dcc0, ground: 0x4a3a3c },
+  glows: [
+    {
+      at: BREAK.lamp,
+      size: [160, 120],
+      color: 0xb08a40,
+      light: { color: 0xffd890, intensity: 2.4, distance: 1100 },
+    },
+  ],
+  snow: { count: 60, color: 0xf2e6dc },
+  script: breakroomScript,
+};
+
 /** Every scene, by name. */
 export const SCENES = {
   vent: VENT_SCENE,
   onboarding: ONBOARDING_SCENE,
   ledge: LEDGE_SCENE,
   office: OFFICE_SCENE,
+  breakroom: BREAKROOM_SCENE,
 } as const satisfies Record<string, PaintedSceneSpec>;
 
 export type SceneId = keyof typeof SCENES;

@@ -1,10 +1,22 @@
-import { COWORKERS, DESK, MITO_SPOT, OFFICE_LANES, PLAZA, VENTS } from '../../art/scenes/office';
+import {
+  COWORKERS,
+  DESK,
+  MITO_SPOT,
+  OFFICE_LANES,
+  POSTERS,
+  BREAK_DOOR,
+  PLAZA,
+  PRINTER,
+  SUGGESTION_BOX,
+  VENTS,
+} from '../../art/scenes/office';
 import {
   DENNIS_LOOK,
   GARY_LOOK,
   HR_LOOK,
   MITO_LOOK,
   PAM_LOOK,
+  PRINTER_LOOK,
   RECRUITER_LOOK,
 } from '../../render/blob/cell-look';
 import type { Actor } from '../actor';
@@ -12,6 +24,7 @@ import { LensView } from '../lens-view';
 import { setIdPhoto } from '../cast';
 import type { SceneApi } from '../scene-api';
 import { clampToWalkable, type Px } from '../walk';
+import { deskCloseUp } from './desk';
 import { hop } from './moves';
 
 /**
@@ -38,7 +51,8 @@ export async function officeScript(api: SceneApi): Promise<void> {
   const { player } = api;
   // He has his ID photo by now (also when jumping straight here).
   setIdPhoto(true);
-  const hr = api.addActor(HR_LOOK, [DESK[0] + 220, DESK[1] + 190], 7);
+  // HR waits on the walkway, just below the desk nook.
+  const hr = api.addActor(HR_LOOK, [DESK[0] + 230, 960], 7);
   hr.hide();
   hr.facing = -1;
   hr.lookAt = () => [player.pos[0], player.pos[1] - 60];
@@ -52,6 +66,63 @@ export async function officeScript(api: SceneApi): Promise<void> {
   let mitoFound = false;
 
   addCoworkers(api);
+  addPrinter(api);
+  // Motivational posters on the back wall.
+  const poster = (id: string, at: Px, lines: string[]): void =>
+    api.addHotspot({
+      id,
+      label: 'Poster',
+      at,
+      radius: [90, 80],
+      standAt: [at[0], 760],
+      use: () => api.say(lines.map((text) => ({ who: 'narrator' as const, text }))),
+    });
+  poster('poster-hang', POSTERS.hang, [
+    'HANG IN THERE.',
+    'The cell in the picture has been hanging there for 200 million years. It is fine. It says it is fine.',
+  ]);
+  poster('poster-teamwork', POSTERS.teamwork, [
+    'TEAMWORK: "Together, we are a biofilm."',
+    'Underneath, smaller: "Individually, we are lunch."',
+  ]);
+  api.addHotspot({
+    id: 'break-room',
+    label: 'Break room',
+    at: [BREAK_DOOR[0], BREAK_DOOR[1] - 80],
+    radius: [80, 110],
+    standAt: [BREAK_DOOR[0], BREAK_DOOR[1] + 20],
+    use: () => api.travel('breakroom'),
+  });
+  // The suggestion box: HR reads the suggestion out at the promotion.
+  let suggested = false;
+  api.addHotspot({
+    id: 'suggestions',
+    label: 'Suggestion box',
+    at: [SUGGESTION_BOX[0], SUGGESTION_BOX[1] - 60],
+    radius: [70, 80],
+    standAt: [SUGGESTION_BOX[0] - 120, SUGGESTION_BOX[1]],
+    use: async () => {
+      if (suggested) {
+        await api.say([{ who: 'narrator', text: 'The box is full. It is always full.' }]);
+        return;
+      }
+      suggested = true;
+      await api.say([
+        { who: 'narrator', text: 'A suggestion box. Anonymous, it says.' },
+        { who: 'you', text: '...!', mood: 'determined' },
+        { who: 'narrator', text: 'You wriggle in a suggestion: LEGS.' },
+        { who: 'narrator', text: 'Somewhere, HR feels a disturbance.' },
+      ]);
+    },
+  });
+  api.addHotspot({
+    id: 'desk',
+    label: 'Your desk',
+    at: [DESK[0], DESK[1] - 20],
+    radius: [130, 60],
+    standAt: [DESK[0], DESK[1] + 190],
+    use: () => api.closeUp(deskCloseUp(api)),
+  });
   const recruiterState = addRecruiter(api, recruiter);
   addMito(
     api,
@@ -100,6 +171,12 @@ export async function officeScript(api: SceneApi): Promise<void> {
       { who: 'hr', text: 'Energy department: FILLED! Look at you, a whole eukaryote!' },
       { who: 'mito', text: '(muffled) Do not call me a department.' },
       { who: 'hr', text: 'Which means... a promotion!' },
+      ...(suggested
+        ? [
+            { who: 'hr' as const, text: "Oh, and someone suggested 'legs'. Anonymously." },
+            { who: 'hr' as const, text: 'Noted! Shelved. Revisit in about 500 million years.' },
+          ]
+        : []),
     ]);
     await api.card('Promoted!', 'Intern → Associate');
     await api.say([{ who: 'hr', text: 'Off you go, Associate! The exit is that way.' }]);
@@ -116,7 +193,7 @@ function addCoworkers(api: SceneApi): void {
   const pam = api.addActor(PAM_LOOK, COWORKERS.pam, 31);
   const dennis = api.addActor(DENNIS_LOOK, COWORKERS.dennis, 32);
   dennis.character.setMood('sad');
-  const gary = api.addActor(GARY_LOOK, [330, 930], 33);
+  const gary = api.addActor(GARY_LOOK, [330, 1140], 33);
   for (const a of [pam, dennis, gary]) look(a);
   let pamTalks = 0;
 
@@ -125,7 +202,7 @@ function addCoworkers(api: SceneApi): void {
     label: 'Pam',
     at: () => [pam.pos[0], pam.pos[1] - 50],
     radius: [70, 70],
-    standAt: [COWORKERS.pam[0] + 60, COWORKERS.pam[1] + 120],
+    standAt: [COWORKERS.pam[0] + 150, COWORKERS.pam[1] + 70],
     use: () => {
       pamTalks++;
       return api.say(
@@ -148,14 +225,15 @@ function addCoworkers(api: SceneApi): void {
     label: 'Dennis',
     at: () => [dennis.pos[0], dennis.pos[1] - 50],
     radius: [70, 70],
-    standAt: [COWORKERS.dennis[0], COWORKERS.dennis[1] + 130],
+    standAt: [COWORKERS.dennis[0] - 30, COWORKERS.dennis[1] - 120],
     use: () =>
       api.say([
-        { who: 'dennis', text: "I've been on shift since the Cambrian." },
+        { who: 'dennis', text: "I've been in the queue for the printer since the Cambrian." },
         {
           who: 'dennis',
           text: "...Not this Cambrian. The one before. There's always another one.",
         },
+        { who: 'dennis', text: "I don't even remember what I wanted to print." },
       ]),
   });
   api.addHotspot({
@@ -163,12 +241,75 @@ function addCoworkers(api: SceneApi): void {
     label: 'Gary',
     at: () => [gary.pos[0], gary.pos[1] - 40],
     radius: [80, 60],
-    standAt: [430, 840],
+    standAt: [430, 1040],
     use: () =>
       api.say([
         { who: 'gary', text: 'Told you. Eventually.' },
         { who: 'gary', text: "Tip: the vents go off left to right. The big one can't count." },
       ]),
+  });
+}
+
+/**
+ * The printer: a cell stuck halfway through dividing for three days, its two halves
+ * straining against each other. A helpful nudge finishes the job: two printers, now.
+ */
+function addPrinter(api: SceneApi): void {
+  const { player } = api;
+  const halves = [-1, 1].map((side) => {
+    const half = api.addActor(PRINTER_LOOK, [PRINTER[0] + side * 30, PRINTER[1]], 40 + side);
+    half.facing = -side;
+    half.character.setMood('determined');
+    return half;
+  });
+  let divided = false;
+  // Straining: a shudder every couple of seconds.
+  let strain = 0;
+  api.onStep((dt) => {
+    strain += dt;
+    if (divided || strain < 1.8) return;
+    strain = 0;
+    for (const half of halves) half.character.boing(0.5);
+  });
+
+  api.addHotspot({
+    id: 'printer',
+    label: 'The printer',
+    at: [PRINTER[0], PRINTER[1] - 50],
+    radius: [110, 70],
+    standAt: [PRINTER[0] + 140, PRINTER[1] - 20],
+    use: async () => {
+      if (divided) {
+        await api.say([
+          { who: 'narrator', text: 'Two printers. Twice the paper jams.' },
+          { who: 'printer', text: '(both halves) PC LOAD LETTER.' },
+        ]);
+        return;
+      }
+      await api.say([
+        {
+          who: 'narrator',
+          text: 'The office printer. It has been trying to divide for three days.',
+        },
+        { who: 'printer', text: 'Nnnnnngh.' },
+        { who: 'narrator', text: 'A sticky note on it says PAPER JAM.' },
+        { who: 'you', text: '...', mood: 'determined' },
+        { who: 'narrator', text: 'You give it a helpful little nudge.' },
+      ]);
+      player.character.boing(0.8);
+      divided = true;
+      await Promise.all(
+        halves.map((half, i) =>
+          hop(api, half, [PRINTER[0] + (i === 0 ? -95 : 95), PRINTER[1] + 6], 0),
+        ),
+      );
+      for (const half of halves) half.character.setMood('happy');
+      await api.say([
+        { who: 'printer', text: 'Thank you!' },
+        { who: 'printer', text: '(the other half) Thank you!' },
+        { who: 'narrator', text: 'Now there are two printers. Neither of them works.' },
+      ]);
+    },
   });
 }
 
@@ -294,7 +435,7 @@ function addRecruiter(api: SceneApi, recruiter: Actor): { gone: boolean } {
           { who: 'recruiter', text: 'Bleh. Not a culture fit.' },
         ]);
         recruiter.size = 1;
-        player.pos = clampToWalkable(OFFICE_LANES, [PLAZA.from - 120, 820]);
+        player.pos = clampToWalkable(OFFICE_LANES, [PLAZA.from - 120, 990]);
         await player.pop(true);
         await recruiter.walkTo(home, false);
       });

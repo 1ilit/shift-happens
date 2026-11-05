@@ -1,4 +1,5 @@
 import {
+  clutter,
   createArt,
   drawCracks,
   drawFloorPatches,
@@ -170,6 +171,16 @@ export function drawOnboardingLayout(): Layout {
     if (!isOpen(x, y, 20)) continue;
     things.push({ y, draw: () => drawNubs(art, x, y, ['#5e4c5a', '#c9b08c']) });
   }
+  // The busy little stuff everywhere in between.
+  things.push(
+    ...clutter(art, {
+      seed: 202,
+      count: 60,
+      area: { x0: 0, x1: w, y0: 480, y1: h - 30 },
+      avoid: (x, y) => !isOpen(x, y, 25) || Math.hypot(x - CRACK[0], y - CRACK[1]) < 160,
+      warmth: 0.5,
+    }),
+  );
   things.sort((a, b) => a.y - b.y);
   for (const t of things) art.group(t.y, t.draw);
 
