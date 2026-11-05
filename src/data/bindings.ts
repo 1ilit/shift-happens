@@ -11,7 +11,9 @@ export type Action =
   | 'form1'
   | 'form2'
   | 'form3'
-  | 'restart';
+  | 'interact'
+  | 'confirm'
+  | 'pause';
 
 export const DEFAULT_BINDINGS: Readonly<Record<string, Action>> = {
   KeyA: 'left',
@@ -30,5 +32,9 @@ export const DEFAULT_BINDINGS: Readonly<Record<string, Action>> = {
   Digit1: 'form1',
   Digit2: 'form2',
   Digit3: 'form3',
-  KeyR: 'restart',
+  KeyE: 'interact',
+  Enter: 'confirm',
+  NumpadEnter: 'confirm',
+  Escape: 'pause',
+  KeyP: 'pause',
 };

@@ -1,6 +1,7 @@
 # Shift Happens
 
-A shape-shifting microbe climbs the corporate ladder of life. Entry for GitHub Game Off 2026 (theme: **SHIFT**).
+A point-and-click adventure about a shape-shifting microbe climbing the corporate ladder of
+life. Entry for GitHub Game Off 2026 (theme: **SHIFT**).
 
 ## Run it
 
@@ -13,41 +14,49 @@ npm run check    # typecheck + lint + format check
 
 Requires Node 20.19+.
 
-| URL         | Opens                                                                     |
-| ----------- | ------------------------------------------------------------------------- |
-| `/`         | Act 1: Onboarding (the Vent)                                              |
-| `/?test`    | Mechanics sandbox with every form unlocked                                |
-| `/?lookdev` | Old art look test (rejected; kept for reference until new character refs) |
+| URL        | Opens                                                              |
+| ---------- | ------------------------------------------------------------------ |
+| `/`        | Title screen → full campaign (progress saves in this browser)      |
+| `/?step=N` | Jump to campaign step N (0 intro, 1 Act 1, 2 cutscene, 3 Act 2, …) |
 
-## Controls (graybox)
+## Controls
 
-| Action        | Keys                             |
-| ------------- | -------------------------------- |
-| Move          | A / D or arrows                  |
-| Jump, swim up | W / Up / K                       |
-| Form ability  | Space / J                        |
-| Cycle form    | Shift                            |
-| Pick form     | 1 Amoeba, 2 Flagellate, 3 Diatom |
-| Restart room  | R                                |
+| Action                   | Mouse                             | Keyboard          |
+| ------------------------ | --------------------------------- | ----------------- |
+| Walk                     | Click the floor                   | WASD / arrows     |
+| Interact (talk, take, …) | Click a thing                     | E (nearest thing) |
+| Use an item              | Click it in the bar, then a thing | —                 |
+| Deselect item            | Right click                       | —                 |
+| Change form              | —                                 | Shift, or 1–3     |
+| Next line of dialogue    | Click                             | Space / Enter / E |
+| Pause / skip cutscene    | —                                 | Esc               |
+
+## How it plays
+
+Each act is a handful of connected screens. You talk to coworkers, collect items, solve their
+problems, and dodge hostile mobs. Your forms are your verbs: the **Amoeba** squeezes under
+boulders (and hides from chasers), the **Flagellate** swims against currents, the **Diatom**
+is heavy. Vents erupt on a rhythm; Spikers patrol; chasers follow you on sight.
 
 ## Code layout
 
 ```text
 src/
-  core/      loop (fixed 60 Hz), typed event bus, scenes, math
-  data/      tuning numbers, key bindings, levels (ASCII maps + memo text)
-  world/     tile grid, level parser, level entity types
-  entities/  plain-data game objects (player)
-  systems/   input, physics, forms, abilities, movement, player controller
-  render/    Three.js renderer, camera, room/player views, effects
-  scenes/    level scene (wires simulation, views and events together), look-dev scene
-  ui/        DOM HUD and styles
+  adventure/  chapter data types, state, world simulation (movement, mobs, hazards), script runner
+  core/       loop (fixed 60 Hz), typed event bus, scenes, math
+  data/       forms, items, campaign order, chapters (screens + puzzles), story (cutscene text)
+  game/       campaign flow (title → cutscenes → chapters → credits) and save data
+  story/      cutscene format and player
+  render/     renderer, painterly post-processing, clay/ (characters, props, sets, hazards)
+  scenes/     title, cutscene and adventure scenes
+  systems/    keyboard and mouse input
+  ui/         HUD, dialogue box, menus, cutscene overlay, styles
 ```
 
-Rules: simulation never imports Three.js; systems talk through the event bus; gameplay numbers live in `src/data/tuning.ts`.
+Chapters are data: each screen lists its floor outline, props, hotspots (with `when`
+conditions and `do` actions), obstacles, mobs and exits. Act 1 is in
+`src/data/chapters/act1-vent.ts`; acts 2–7 are one-screen placeholders for now. All cutscene
+text is in `src/data/story/cutscenes.ts`.
 
-Levels are ASCII maps in `src/data/levels/`. Legend: `#` solid, `B` brittle, `~` brine, `.` empty,
-`P` spawn, `C` checkpoint, `f` food, `U` form unlock, `e` Spiker, `V` vent (erupts upward),
-`G` goal, `0`–`9` onboarding memo (text in the level file).
-
-In dev builds, `__shift.player()` in the browser console returns the live player state.
+In dev builds, `__shift.chapter()` in the browser console returns live state, and
+`__shift.chapter().goto('screen-id')` jumps to a screen.

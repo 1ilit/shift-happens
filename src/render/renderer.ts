@@ -1,13 +1,11 @@
 import {
   Color,
-  Fog,
   NeutralToneMapping,
   PerspectiveCamera,
   Scene,
   SRGBColorSpace,
   WebGLRenderer,
 } from 'three';
-import { PALETTE } from './palette';
 import type { PostStack } from './post';
 
 /** Owns the WebGL context, the Three.js scene graph and the camera. Scenes add their own lights. */
@@ -28,8 +26,7 @@ export class Renderer {
     this.webgl.toneMapping = NeutralToneMapping;
     this.webgl.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
-    this.scene.background = new Color(PALETTE.background);
-    this.scene.fog = new Fog(PALETTE.fog, 30, 70);
+    this.scene.background = new Color(0x120f1c);
 
     this.resize();
     window.addEventListener('resize', this.resize);
@@ -43,7 +40,7 @@ export class Renderer {
   }
 
   render(): void {
-    if (this.post) this.post.render();
+    if (this.post) this.post.render(performance.now() / 1000);
     else this.webgl.render(this.scene, this.camera);
   }
 
