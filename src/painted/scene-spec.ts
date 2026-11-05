@@ -17,8 +17,9 @@ export interface PaintedSceneSpec {
    * to a point (every scene after).
    */
   arrival: { born: Px } | { from: Px; to: Px };
-  /** Walking past this x (painting pixels) leaves the scene to the right. */
+  /** Walking past this x (painting pixels) leaves the scene: to the right, unless `exitSide` says left. */
   exitX: number;
+  exitSide?: 'left' | 'right';
   /** Depth cue: the blob is smaller at `backY` and full size at `frontY`. */
   depth: { backY: number; frontY: number };
   /** Hemisphere light colours on the blob, sky above and ground below. */

@@ -1,16 +1,19 @@
-import { CRACK, GARY_ROCK, POOLS, SEEP } from '../../art/scenes/onboarding';
-import { HR_LOOK } from '../../render/blob/cell-look';
+import { CRACK, GARY_ROCK, ONBOARDING_LANES, POOLS, SEEP } from '../../art/scenes/onboarding';
+import { GARY_DRY_LOOK, GARY_LOOK, GRAZER_LOOK, HR_LOOK } from '../../render/blob/cell-look';
 import type { Actor } from '../actor';
+import { setIdPhoto } from '../cast';
 import type { SceneApi } from '../scene-api';
-import type { Px } from '../walk';
+import { clampToWalkable, type Px } from '../walk';
+import { hop } from './moves';
 
 /**
  * Scene 2, "Onboarding": HR pops in, hires the blob on the spot and hands over a
  * checklist. Three errands (ID photo, medical, meet your mentor), then HR waits by the
  * exit to stamp him approved.
  *
- * Not built yet: the grazer guarding the still pool, the microscope ledge (the crack
- * stands in for it) and Gary himself (his rock stands in for him).
+ * - ID photo: the still pool, guarded by a slow grazer that bonks you out of its way.
+ * - Medical: up through the crack to the microscope ledge (its own side area).
+ * - Mentor: Gary, dried up on his rock. Carry him to the drip and he puffs back to life.
  */
 
 const HR_INTRO_SPOT: Px = [560, 765];
@@ -150,7 +153,7 @@ function addErrands(api: SceneApi): void {
       label: 'Still pool',
       at: [still.x, still.y],
       radius: [still.rx + 30, still.ry + 30],
-      standAt: [still.x, still.y - still.ry - 150],
+      standAt: [still.x, still.y - still.ry - 60],
       use: async () => {
         if (api.checklist.isDone('photo')) {
           await api.say([{ who: 'narrator', text: 'Your reflection. Still mid-blink, somehow.' }]);
@@ -165,6 +168,7 @@ function addErrands(api: SceneApi): void {
         api.flash();
         await api.wait(0.7);
         api.checklist.tick('photo');
+        setIdPhoto(true);
         await api.say([
           { who: 'narrator', text: 'Your ID photo develops in the water. You are mid-blink.' },
           { who: 'hr', text: '(from very far away) Perfect! Very you!' },
@@ -173,51 +177,58 @@ function addErrands(api: SceneApi): void {
     });
   }
 
-  // Stand-in until the microscope ledge is built.
+  // The crack leads up to the microscope ledge.
   api.addHotspot({
     id: 'crack',
     label: 'Crack in the wall',
     at: [CRACK[0], CRACK[1] - 120],
     radius: [90, 170],
     standAt: CRACK,
-    use: async () => {
-      if (api.checklist.isDone('medical')) {
-        await api.say([
-          { who: 'narrator', text: 'A cold draft. Your insides shiver at the memory.' },
-        ]);
-        return;
-      }
-      await api.say([
-        { who: 'narrator', text: 'A cold draft blows down from the crack.' },
-        { who: 'narrator', text: 'Up on a ledge, something big and brass glints.' },
-        {
-          who: 'narrator',
-          text: '(The microscope is coming in the next build. HR waves you through.)',
-        },
-        { who: 'hr', text: '(from very far away) Nucleus: present. Personality: pending. Next!' },
-      ]);
-      api.checklist.tick('medical');
-    },
+    use: () => api.travel('ledge'),
   });
 
-  // Stand-in until Gary is built.
+  addGary(api);
+  if (still) addGrazer(api, [still.x, still.y - still.ry - 60]);
+}
+
+/** Gary, dried up on his rock; carried to the drip, he puffs back up and mentors you. */
+function addGary(api: SceneApi): void {
+  // Sitting on top of the rock: feet just in front of its base, lifted onto its top.
+  const onRock: Px = [GARY_ROCK[0] - 10, GARY_ROCK[1] + 30];
+  const rockTop = 80;
+  // Under the drip: in the seep's little puddle.
+  const underDrip: Px = [SEEP[0] - 40, SEEP[1] + 40];
+  const dry = api.addActor(GARY_DRY_LOOK, onRock, 11);
+  dry.lift = rockTop;
+  const awake = api.addActor(GARY_LOOK, underDrip, 12);
+  awake.hide();
+  awake.lookAt = () => [api.player.pos[0], api.player.pos[1] - 60];
+  let state: 'on-rock' | 'carried' | 'under-drip' | 'awake' = 'on-rock';
+
+  // While carried, he rides on the blob's head.
+  api.onStep(() => {
+    if (state !== 'carried') return;
+    dry.pos = [api.player.pos[0], api.player.pos[1] + 1];
+    dry.lift = 92;
+    dry.facing = api.player.facing;
+  });
+
   api.addHotspot({
-    id: 'gary',
-    label: 'Flat rock',
-    at: [GARY_ROCK[0], GARY_ROCK[1] - 20],
-    radius: [140, 70],
-    standAt: [GARY_ROCK[0], GARY_ROCK[1] - 190],
+    id: 'gary-dry',
+    label: 'Dried-up little something',
+    at: () => [dry.pos[0], dry.pos[1] - dry.lift - 20],
+    radius: [80, 50],
+    standAt: [GARY_ROCK[0], GARY_ROCK[1] + 170],
+    active: () => state === 'on-rock',
     use: async () => {
-      if (api.checklist.isDone('mentor')) {
-        await api.say([{ who: 'narrator', text: 'Your mentor naps on. You feel very mentored.' }]);
-        return;
-      }
       await api.say([
-        { who: 'narrator', text: 'A crusty, dried-up little something is curled up on the rock.' },
+        { who: 'narrator', text: 'A crusty, dried-up little something, curled up tight.' },
         { who: 'narrator', text: 'It is snoring. Very, very slowly.' },
-        { who: 'narrator', text: '(Gary wakes up in the next build. For now: mentor, met.)' },
+        { who: 'hr', text: "(from very far away) Oh! That's Gary! Your mentor! He's... resting." },
+        { who: 'narrator', text: 'You pick him up. He weighs about as much as a crumb.' },
       ]);
-      api.checklist.tick('mentor');
+      await hop(api, dry, [api.player.pos[0], api.player.pos[1] + 1], 92);
+      state = 'carried';
     },
   });
 
@@ -225,8 +236,110 @@ function addErrands(api: SceneApi): void {
     id: 'seep',
     label: 'Dripping rock',
     at: [SEEP[0], SEEP[1] - 110],
-    radius: [80, 130],
-    standAt: [SEEP[0] - 40, SEEP[1] - 200],
-    use: () => api.say([{ who: 'narrator', text: 'Drip. ... ... Drip.' }]),
+    radius: [90, 140],
+    standAt: [SEEP[0] - 40, SEEP[1] + 160],
+    active: () => state !== 'under-drip',
+    use: async () => {
+      if (state !== 'carried') {
+        await api.say([{ who: 'narrator', text: 'Drip. ... ... Drip.' }]);
+        return;
+      }
+      state = 'under-drip';
+      await hop(api, dry, underDrip, 0);
+      await api.say([{ who: 'narrator', text: 'You set him down under the drip.' }]);
+      await api.wait(0.8);
+      await api.say([{ who: 'narrator', text: 'Drip.' }]);
+      await api.wait(0.6);
+      // He soaks it up and puffs back to life.
+      await dry.pop(false);
+      await awake.pop(true);
+      state = 'awake';
+      await api.say([
+        { who: 'gary', text: '...huh. Wet. Nice.' },
+        { who: 'gary', text: 'Oh. A new one. Hi, new one.' },
+        {
+          who: 'gary',
+          text: "Gary. Tardigrade. Senior... everything. I've been here since the first meteor.",
+        },
+        { who: 'gary', text: 'And the second. I stopped counting at five.' },
+        { who: 'you', text: '!', mood: 'surprised' },
+        { who: 'hr', text: '(from very far away) Gary is your mentor! Mentor him, Gary!' },
+        { who: 'gary', text: "Mentoring. Right. Here's my advice." },
+        { who: 'gary', text: 'When things get bad... just dry up and wait it out.' },
+        { who: 'gary', text: 'Works every time. Good talk.' },
+      ]);
+      api.checklist.tick('mentor');
+    },
+  });
+
+  api.addHotspot({
+    id: 'gary',
+    label: 'Gary',
+    at: () => [awake.pos[0], awake.pos[1] - 40],
+    radius: [80, 60],
+    standAt: [SEEP[0] - 40, SEEP[1] + 160],
+    active: () => state === 'awake',
+    use: () =>
+      api.say([
+        { who: 'gary', text: 'Still here. Still wet. Still mentoring.' },
+        { who: 'gary', text: "I'll catch up with you. Eventually." },
+      ]),
+  });
+}
+
+/**
+ * The grazer: a big slow blob drifting back and forth along the near edge of the path,
+ * right in front of the still pool, munching. Walking past along the far side is fine,
+ * but stepping up to the pool means getting in its way, so you have to time it.
+ */
+function addGrazer(api: SceneApi, guarding: Px): void {
+  const lane: [Px, Px] = [
+    clampToWalkable(ONBOARDING_LANES, [guarding[0] - 230, guarding[1]]),
+    clampToWalkable(ONBOARDING_LANES, [guarding[0] + 230, guarding[1]]),
+  ];
+  const grazer = api.addActor(GRAZER_LOOK, lane[0], 13);
+  grazer.speed = 0.42;
+  grazer.character.setMood('annoyed');
+  let bonks = 0;
+
+  // Back and forth, pausing at each end, and holding still while anyone's talking.
+  void (async () => {
+    for (let end = 1; ; end = 1 - end) {
+      await api.until(() => !api.isBusy());
+      await grazer.walkTo(lane[end] ?? lane[0], false);
+      await api.wait(1.2);
+    }
+  })();
+  // Paused mid-walk when a cutscene starts, then carries on.
+  api.onStep(() => {
+    if (api.isBusy() && grazer.walking) grazer.stop();
+  });
+
+  api.onStep(() => {
+    if (api.isBusy()) return;
+    const [px, py] = api.player.pos;
+    const [gx, gy] = grazer.pos;
+    // Bodies touching: the grazer is wide, so this reaches well out to the sides.
+    if (Math.hypot(px - gx, (py - gy) * 2.2) > 150) return;
+    const away = Math.sign(px - gx) || -1;
+    void api.cutscene(async () => {
+      api.player.stop();
+      api.player.character.setMood('annoyed');
+      api.player.character.boing(1);
+      grazer.character.boing(0.5);
+      const pushed = clampToWalkable(ONBOARDING_LANES, [px + away * 230, py]);
+      await hop(api, api.player, pushed, 0);
+      bonks++;
+      if (bonks === 1) {
+        await api.say([
+          {
+            who: 'narrator',
+            text: 'The grazer bonks you out of its way. It does not even look up.',
+          },
+          { who: 'narrator', text: 'It is very busy eating.' },
+        ]);
+      }
+      api.player.character.setMood('neutral');
+    });
   });
 }

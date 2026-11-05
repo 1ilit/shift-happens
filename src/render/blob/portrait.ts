@@ -1,4 +1,4 @@
-import { decalCanvas, type DecalPen } from './blob-decals';
+import { circle, decalCanvas, ellipse, type DecalPen } from './blob-decals';
 import { antennaDrawing, blushDrawing, css, glintDrawing, type CellLook } from './cell-look';
 
 /** Portrait framing: model units shown, and canvas pixels per unit. */
@@ -23,27 +23,34 @@ export function portrait(look: CellLook): HTMLCanvasElement {
 function drawCell(pen: DecalPen, look: CellLook): void {
   const { width: w, height: h } = look;
   const top = 1.6 * h;
-  // Centre the character in the frame (a little lower if it has an antenna).
-  const lift = -(top + (look.antenna ? 0.2 : 0)) / 2 - 0.02;
-  pen.at(0, lift, () => {
-    const stalk = antennaDrawing(look);
-    if (stalk) pen.at(0, h * 1.4 + 0.16, () => stalk(pen));
-    pen.solid(silhouette(look), css(look.light));
+  // Fit big characters into the frame, and centre them (a little lower with an antenna).
+  const tall = top + (look.antenna ? 0.2 : 0);
+  const fit = Math.min(1, (FRAME * 0.86) / (w * 2.6), (FRAME * 0.86) / tall);
+  pen.at(
+    0,
+    (-tall / 2 - 0.02) * fit,
+    () => {
+      const stalk = antennaDrawing(look);
+      if (stalk) pen.at(0, h * 1.4 + 0.16, () => stalk(pen));
+      pen.solid(silhouette(look), css(look.light));
 
-    const cheeks = blushDrawing(look);
-    if (cheeks) {
-      for (const side of [-1, 1]) pen.at(side * w * 0.56, h * 0.7, () => cheeks(pen));
-    }
-    const { eyes } = look;
-    const shine = glintDrawing(look);
-    for (const [x, y] of eyes.spots) {
-      pen.at(x, h * eyes.y + y, () => eyes.drawing(pen));
-      pen.at(x + eyes.glint.at[0], h * eyes.y + y + eyes.glint.at[1], () => shine(pen));
-    }
-    for (const extra of look.extras) {
-      pen.at(extra.at[0], h * extra.at[1], () => extra.drawing(pen), extra.rotation ?? 0);
-    }
-  });
+      const cheeks = blushDrawing(look);
+      if (cheeks) {
+        for (const side of [-1, 1]) pen.at(side * w * 0.56, h * 0.7, () => cheeks(pen));
+      }
+      const { eyes } = look;
+      const shine = glintDrawing(look);
+      for (const [x, y] of eyes.spots) {
+        pen.at(x, h * eyes.y + y, () => eyes.drawing(pen));
+        pen.at(x + eyes.glint.at[0], h * eyes.y + y + eyes.glint.at[1], () => shine(pen));
+      }
+      for (const extra of look.extras) {
+        pen.at(extra.at[0], h * extra.at[1], () => extra.drawing(pen), extra.rotation ?? 0);
+      }
+    },
+    0,
+    fit,
+  );
 }
 
 /** The body seen from the front: a round dome flaring into a skirt of round flaps. */
@@ -66,4 +73,23 @@ function silhouette({ width: w, height: h, flaps }: CellLook): Path2D {
   }
   p.closePath();
   return p;
+}
+
+let anonymous: HTMLCanvasElement | null = null;
+
+/**
+ * The anonymous profile picture: the grey head-and-shoulders everyone has before they
+ * upload a photo. Pencilled like everything else.
+ */
+export function anonymousPortrait(): HTMLCanvasElement {
+  anonymous ??= decalCanvas(
+    FRAME,
+    (pen) => {
+      pen.solid(ellipse(0, -0.5, 0.44, 0.34), '#a6a2b0');
+      pen.solid(circle(0, 0.08, 0.22), '#a6a2b0');
+    },
+    'shapes',
+    PX_PER_UNIT,
+  );
+  return anonymous;
 }

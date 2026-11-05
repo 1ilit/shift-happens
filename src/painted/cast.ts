@@ -1,8 +1,20 @@
-import { HR_LOOK, PLAYER_LOOK, type CellLook } from '../render/blob/cell-look';
+import { anonymousPortrait, portrait } from '../render/blob/portrait';
+import {
+  DENNIS_LOOK,
+  GARY_LOOK,
+  HR_LOOK,
+  MITO_LOOK,
+  PAM_LOOK,
+  PLAYER_BLINK_LOOK,
+  PLAYER_LOOK,
+  RECRUITER_LOOK,
+  type CellLook,
+} from '../render/blob/cell-look';
 import type { Mood } from '../story/cutscene';
 
 /** Everyone who can speak in the dialogue box. */
-export type SpeakerId = 'you' | 'hr' | 'narrator';
+export type SpeakerId =
+  'you' | 'hr' | 'gary' | 'recruiter' | 'mito' | 'pam' | 'dennis' | 'narrator';
 
 export interface Speaker {
   /** Shown on the name tag; the narrator has none. */
@@ -16,8 +28,30 @@ export interface Speaker {
 export const SPEAKERS: Record<SpeakerId, Speaker> = {
   you: { name: 'You', look: PLAYER_LOOK, color: '#8fbbe3' },
   hr: { name: 'HR', look: HR_LOOK, color: '#e58fa6' },
+  gary: { name: 'Gary', look: GARY_LOOK, color: '#dcc596' },
+  recruiter: { name: 'The Recruiter', look: RECRUITER_LOOK, color: '#a9b8f0' },
+  mito: { name: 'Mito', look: MITO_LOOK, color: '#ffb27a' },
+  pam: { name: 'Pam', look: PAM_LOOK, color: '#a8dcb6' },
+  dennis: { name: 'Dennis', look: DENNIS_LOOK, color: '#c4bcb5' },
   narrator: { name: null, look: null, color: '#b9ab98' },
 };
+
+/**
+ * Whether the blob has his ID photo yet. Until then his own lines show the anonymous
+ * profile picture; after, the photo (mid-blink, of course).
+ */
+let hasIdPhoto = false;
+
+export function setIdPhoto(taken: boolean): void {
+  hasIdPhoto = taken;
+}
+
+/** The portrait shown for a speaker's lines, or none (the narrator). */
+export function portraitFor(who: SpeakerId): HTMLCanvasElement | null {
+  if (who === 'you') return hasIdPhoto ? portrait(PLAYER_BLINK_LOOK) : anonymousPortrait();
+  const { look } = SPEAKERS[who];
+  return look ? portrait(look) : null;
+}
 
 /** One line of dialogue, and optionally the speaker's face while saying it. */
 export interface Line {

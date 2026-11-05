@@ -5,6 +5,7 @@ import {
   IcosahedronGeometry,
   Mesh,
   MeshBasicMaterial,
+  MultiplyBlending,
   PlaneGeometry,
   type ShaderMaterial,
 } from 'three';
@@ -272,18 +273,30 @@ export class CellCharacter {
     canvas.height = size;
     const ctx = canvas.getContext('2d');
     if (ctx) {
+      // White multiplies to nothing; the dark middle darkens the ground under it.
       const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-      g.addColorStop(0, 'rgba(8,4,16,0.55)');
-      g.addColorStop(1, 'rgba(8,4,16,0)');
+      g.addColorStop(0, 'rgb(118, 112, 126)');
+      g.addColorStop(1, 'rgb(255, 255, 255)');
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, size, size);
     }
     const texture = new CanvasTexture(canvas);
-    const mat = new MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false });
+    // Multiplied onto the ground rather than see-through, so it's drawn in depth order
+    // with everything else (objects in front of the character cover its shadow too).
+    const mat = new MeshBasicMaterial({
+      map: texture,
+      blending: MultiplyBlending,
+      // three.js only multiplies with premultiplied alpha.
+      premultipliedAlpha: true,
+      depthWrite: false,
+      depthTest: false,
+      toneMapped: false,
+    });
     const geo = new PlaneGeometry(this.lookSpec.width * 3.6, 1.1);
     const shadow = new Mesh(geo, mat);
     shadow.rotation.x = -Math.PI / 2;
     shadow.position.y = 0.005;
+    shadow.renderOrder = -1;
     this.root.add(shadow);
     this.disposables.push(texture, mat, geo);
   }

@@ -1,11 +1,19 @@
 import {
   antenna,
+  badge,
   beadEye,
+  blinkingEye,
   blush,
+  cilia,
   clipboard,
+  cristae,
+  closedEye,
   cyclopsEye,
+  folds,
   glasses,
   glint,
+  smile,
+  snout,
   tie,
   type Drawing,
 } from './blob-decals';
@@ -103,6 +111,173 @@ export const HR_LOOK: CellLook = {
     { drawing: tie('#c0404a'), size: 0.5, at: [0, 0.6] },
     { drawing: clipboard(), size: 0.36, at: [0.36, 0.42], rotation: -0.25 },
   ],
+};
+
+/**
+ * Gary, the tardigrade: a plump, tan, low-slung water bear with stubby legs (his hem
+ * flaps), tiny close-set eyes and a round little snout. Deeply unbothered.
+ */
+export const GARY_LOOK: CellLook = {
+  light: 0xe6cfa4,
+  shade: 0xb5966c,
+  width: 0.5,
+  height: 0.34,
+  flaps: 1.6,
+  eyes: {
+    drawing: beadEye('#1c1b22', 0.03),
+    size: 0.08,
+    spots: [
+      [-0.07, 0],
+      [0.07, 0],
+    ],
+    y: 1.05,
+    glint: { radius: 0.01, at: [0.01, 0.012] },
+    travel: [0.02, 0.012],
+  },
+  blush: '#e8a29a',
+  antenna: null,
+  extras: [
+    { drawing: snout('#e79aa5'), size: 0.14, at: [0, 0.8] },
+    { drawing: folds(0.32, 2, 0.09), size: 0.72, at: [0, 0.52] },
+  ],
+};
+
+/**
+ * Gary dried up into a "tun": what tardigrades do to wait out bad times. Small, shrivelled,
+ * brown and fast asleep.
+ */
+export const GARY_DRY_LOOK: CellLook = {
+  light: 0xa88a64,
+  shade: 0x6f5a42,
+  width: 0.36,
+  height: 0.24,
+  flaps: 0.4,
+  eyes: {
+    drawing: closedEye(0.025),
+    size: 0.08,
+    spots: [
+      [-0.06, 0],
+      [0.06, 0],
+    ],
+    y: 1.05,
+    glint: { radius: 0.001, at: [0, 0] },
+    travel: [0, 0],
+  },
+  blush: null,
+  antenna: null,
+  extras: [{ drawing: folds(0.24, 3, 0.06), size: 0.56, at: [0, 0.75] }],
+};
+
+/**
+ * The grazer: a big, slow, lilac blob with heavy-lidded eyes and a fringe of cilia,
+ * forever munching the mats. Not mean. Just in the way.
+ */
+export const GRAZER_LOOK: CellLook = {
+  light: 0xb49ccc,
+  shade: 0x7d64a2,
+  width: 0.6,
+  height: 0.42,
+  flaps: 1.3,
+  eyes: {
+    drawing: beadEye('#1c1b22', 0.04),
+    size: 0.1,
+    spots: [
+      [-0.13, 0],
+      [0.13, 0],
+    ],
+    y: 0.95,
+    glint: { radius: 0.012, at: [0.013, 0.015] },
+    travel: [0.03, 0.015],
+  },
+  blush: null,
+  antenna: null,
+  extras: [{ drawing: cilia(0.28, '#9c84bc'), size: 0.7, at: [0, 1.5] }],
+};
+
+/** The player caught mid-blink: his ID photo. */
+export const PLAYER_BLINK_LOOK: CellLook = {
+  ...PLAYER_LOOK,
+  eyes: {
+    ...PLAYER_LOOK.eyes,
+    drawing: blinkingEye(0.12),
+    glint: { radius: 0.001, at: [0, 0] },
+  },
+};
+
+/** Pair of bead eyes, `spacing` apart. */
+function beads(radius: number, spacing: number, y = 0.98): CellLook['eyes'] {
+  return {
+    drawing: beadEye('#1c1b22', radius),
+    size: radius * 2.6,
+    spots: [
+      [-spacing, 0],
+      [spacing, 0],
+    ],
+    y,
+    glint: { radius: radius * 0.32, at: [radius * 0.35, radius * 0.4] },
+    travel: [radius * 0.7, radius * 0.45],
+  };
+}
+
+/**
+ * The Recruiter, from Talent Acquisition: a giant, glossy, lilac-blue amoeba with a huge
+ * eager smile and a name badge. It "acquires" new hires by swallowing them whole.
+ */
+export const RECRUITER_LOOK: CellLook = {
+  light: 0xb7c4f0,
+  shade: 0x7d8ad0,
+  width: 0.95,
+  height: 0.62,
+  flaps: 1.8,
+  eyes: beads(0.06, 0.2, 1.08),
+  blush: '#e8a0c0',
+  antenna: null,
+  extras: [
+    { drawing: smile(0.2), size: 0.5, at: [0, 0.76] },
+    { drawing: badge(), size: 0.32, at: [0.42, 0.42] },
+  ],
+};
+
+/**
+ * Mito: a small, grumpy orange bean with wavy folds inside. The powerhouse of the cell,
+ * and very much not interested in being anyone's anything.
+ */
+export const MITO_LOOK: CellLook = {
+  light: 0xffb27a,
+  shade: 0xe07a48,
+  width: 0.3,
+  height: 0.24,
+  flaps: 0,
+  eyes: beads(0.028, 0.06, 1.05),
+  blush: null,
+  antenna: null,
+  extras: [{ drawing: cristae(0.17, '#c85a30'), size: 0.42, at: [0, 0.55] }],
+};
+
+/** Pam, from the next rock over: a round, mint-green gossip with big curious eyes. */
+export const PAM_LOOK: CellLook = {
+  light: 0xb8e6c4,
+  shade: 0x7fbf94,
+  width: 0.4,
+  height: 0.42,
+  flaps: 0.8,
+  eyes: beads(0.05, 0.1),
+  blush: '#f0a0a8',
+  antenna: null,
+  extras: [],
+};
+
+/** Dennis: a grey, droopy cell who has been on shift since the Cambrian. */
+export const DENNIS_LOOK: CellLook = {
+  light: 0xc9c2bc,
+  shade: 0x958c86,
+  width: 0.42,
+  height: 0.36,
+  flaps: 0.5,
+  eyes: beads(0.035, 0.09, 0.95),
+  blush: null,
+  antenna: null,
+  extras: [],
 };
 
 /** The eye glint drawing for a look. */

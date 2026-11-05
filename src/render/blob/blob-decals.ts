@@ -20,8 +20,8 @@ export interface DecalPen {
   solid(path: Path2D, color: string, outline?: boolean): void;
   /** A graphite line along a path, with no fill. */
   line(path: Path2D, width?: number): void;
-  /** Draws with the origin moved to (x, y), and optionally rotated. */
-  at(x: number, y: number, draw: () => void, rotation?: number): void;
+  /** Draws with the origin moved to (x, y), and optionally rotated and scaled. */
+  at(x: number, y: number, draw: () => void, rotation?: number, scale?: number): void;
 }
 
 /** A drawing in model units, centred on (0, 0), y up. */
@@ -74,11 +74,12 @@ export function decalCanvas(
     line(path, width = OUTLINE_WIDTH) {
       outline(path, width);
     },
-    at(x, y, draw, rotation = 0) {
+    at(x, y, draw, rotation = 0, scale = 1) {
       for (const ctx of all) {
         ctx.save();
         ctx.translate(x, y);
         ctx.rotate(rotation);
+        ctx.scale(scale, scale);
       }
       draw();
       for (const ctx of all) ctx.restore();
@@ -225,5 +226,121 @@ export function clipboard(): Drawing {
       pen.line(l, 1.6);
     }
     pen.solid(roundRect(-0.045, 0.12, 0.09, 0.05, 0.012), '#b8bcc4');
+  };
+}
+
+/** A closed, sleeping eye: a little downward curve. */
+export function closedEye(width: number): Drawing {
+  return (pen) => {
+    const p = new Path2D();
+    p.moveTo(-width, 0.006);
+    p.quadraticCurveTo(0, -width * 0.9, width, 0.006);
+    pen.line(p, 3.4);
+  };
+}
+
+/** A tardigrade's round little snout: a pink ring of a mouth. */
+export function snout(color: string): Drawing {
+  return (pen) => {
+    pen.solid(ellipse(0, 0, 0.05, 0.04), color);
+    pen.solid(ellipse(0, 0, 0.022, 0.017), '#5a3040', false);
+  };
+}
+
+/** Body folds: a couple of soft curved lines across the front, for a segmented look. */
+export function folds(width: number, count: number, gap: number): Drawing {
+  return (pen) => {
+    for (let k = 0; k < count; k++) {
+      const y = -k * gap;
+      const p = new Path2D();
+      p.moveTo(-width, y + 0.02);
+      p.quadraticCurveTo(0, y - 0.03, width, y + 0.02);
+      pen.line(p, 2.2);
+    }
+  };
+}
+
+/** A tuft of short wiggly hairs (cilia) along the top of a head. */
+export function cilia(width: number, color: string): Drawing {
+  return (pen) => {
+    for (let k = -3; k <= 3; k++) {
+      const x = (k / 3) * width;
+      const p = new Path2D();
+      p.moveTo(x - 0.008, 0);
+      p.quadraticCurveTo(x + 0.03, 0.05, x + 0.006, 0.09);
+      p.lineTo(x + 0.016, 0.088);
+      p.quadraticCurveTo(x + 0.04, 0.05, x + 0.008, 0);
+      p.closePath();
+      pen.solid(p, color, true);
+    }
+  };
+}
+
+/** A wide, slightly too eager smile. */
+export function smile(width: number): Drawing {
+  return (pen) => {
+    const p = new Path2D();
+    p.moveTo(-width, 0.02);
+    p.quadraticCurveTo(0, -width * 0.9, width, 0.02);
+    p.quadraticCurveTo(0, -width * 0.55, -width, 0.02);
+    p.closePath();
+    pen.solid(p, '#5a2a3a');
+  };
+}
+
+/** A name badge on a lanyard: a little white card with scribbled lines. */
+export function badge(): Drawing {
+  return (pen) => {
+    const strap = new Path2D();
+    strap.moveTo(-0.07, 0.14);
+    strap.lineTo(0, 0.05);
+    strap.lineTo(0.07, 0.14);
+    pen.line(strap, 2.4);
+    const card = new Path2D();
+    card.roundRect(-0.06, -0.05, 0.12, 0.1, 0.012);
+    pen.solid(card, '#f6f1e6');
+    pen.solid(ellipse(0, 0.025, 0.03, 0.012), '#5d8fd0', false);
+    const line = new Path2D();
+    line.moveTo(-0.035, -0.02);
+    line.lineTo(0.035, -0.02);
+    pen.line(line, 1.6);
+  };
+}
+
+/** A mitochondrion's inner folds (cristae): a wavy line running across its middle. */
+export function cristae(width: number, color: string): Drawing {
+  return (pen) => {
+    const p = new Path2D();
+    p.moveTo(-width, 0);
+    const waves = 4;
+    for (let k = 0; k < waves; k++) {
+      const x0 = -width + (k * 2 * width) / waves;
+      const x1 = -width + ((k + 1) * 2 * width) / waves;
+      p.quadraticCurveTo((x0 + x1) / 2, k % 2 === 0 ? 0.05 : -0.05, x1, 0);
+    }
+    p.lineTo(width, -0.012);
+    for (let k = waves - 1; k >= 0; k--) {
+      const x0 = -width + ((k + 1) * 2 * width) / waves;
+      const x1 = -width + (k * 2 * width) / waves;
+      p.quadraticCurveTo((x0 + x1) / 2, k % 2 === 0 ? 0.035 : -0.065, x1, -0.012);
+    }
+    p.closePath();
+    pen.solid(p, color);
+  };
+}
+
+/** An eye caught mid-blink: a closed lid with three little lashes hanging off it. */
+export function blinkingEye(width: number): Drawing {
+  return (pen) => {
+    const lid = new Path2D();
+    lid.moveTo(-width, 0.01);
+    lid.quadraticCurveTo(0, 0.05, width, 0.01);
+    pen.line(lid, 4.4);
+    for (const x of [-0.55, 0, 0.55]) {
+      const lash = new Path2D();
+      lash.moveTo(x * width, 0.03 - Math.abs(x) * 0.02);
+      lash.lineTo(x * width * 1.15, -0.03);
+      pen.line(lash, 3);
+    }
   };
 }

@@ -1,13 +1,22 @@
 import type { Scene, SceneManager } from '../core/scene';
 import type { GameContext } from '../game-context';
 import type { Pointer } from '../systems/pointer';
+import { Checklist } from './checklist';
 import { IntroCrawl } from './intro-crawl';
 import { PaintedScene } from './painted-scene';
-import type { PaintedSceneSpec } from './scene-spec';
-import { ONBOARDING_SCENE, VENT_SCENE } from './scenes';
+import { SCENES, type SceneId } from './scenes';
+import type { Px } from './walk';
 
-/** The scenes in story order. */
-const STORY: readonly PaintedSceneSpec[] = [VENT_SCENE, ONBOARDING_SCENE];
+/** The main scenes in story order; walking off one's exit leads to the next. */
+const MAIN: readonly SceneId[] = ['vent', 'onboarding', 'office'];
+
+/**
+ * Side areas reached from a main scene (through a crack, a tunnel...). Leaving one goes
+ * back to its parent, which is just as the blob left it; he walks back in from `from` to `to`.
+ */
+const SIDE_AREAS: Partial<Record<SceneId, { parent: SceneId; from: Px; to: Px }>> = {
+  ledge: { parent: 'onboarding', from: [2060, 440], to: [2040, 560] },
+};
 
 /** How long the screen takes to fade to black (matches #fade in style.css). */
 const FADE_MS = 300;
@@ -19,52 +28,103 @@ export interface StoryUi {
 }
 
 /**
- * Plays the game from the opening crawl through the scenes in order, fading to black
- * between them. Walking off a scene's right edge leads to the next one.
+ * Plays the game from the opening crawl through the scenes, fading to black between
+ * them. Main scenes lead on to the next; side areas lead back to where they were entered.
  */
 export class Story {
+  private readonly checklist: Checklist;
+  /** Scenes still in play (the current main scene, kept while visiting a side area). */
+  private readonly live = new Map<SceneId, PaintedScene>();
   private busy = false;
 
   constructor(
     private readonly ctx: GameContext,
     private readonly scenes: SceneManager,
     private readonly ui: StoryUi,
-  ) {}
+  ) {
+    this.checklist = new Checklist(ui.overlay);
+  }
 
   /** From the very beginning: the crawl, then scene 1 (drawn while the crawl plays). */
   start(): void {
-    const first = this.build(0);
+    const first = this.scene('vent');
     this.scenes.switchTo(
       new IntroCrawl(this.ctx, this.ui.overlay, () => this.scenes.switchTo(first)),
     );
   }
 
-  /** Straight into a scene by index (for development). */
+  /** Straight into a main scene by its position in the story (0 = the Vent; for development). */
   jumpTo(index: number): void {
-    this.scenes.switchTo(this.build(Math.max(0, Math.min(STORY.length - 1, index))));
+    const id = MAIN[Math.max(0, Math.min(MAIN.length - 1, index))] ?? 'vent';
+    this.scenes.switchTo(this.scene(id));
   }
 
-  private build(index: number): Scene {
-    const spec = STORY[index] ?? VENT_SCENE;
-    return new PaintedScene(this.ctx, {
-      spec,
+  /** The scene being played, if it's a painted one (for dev tools). */
+  get current(): PaintedScene | null {
+    const active = this.scenes.active;
+    return active instanceof PaintedScene ? active : null;
+  }
+
+  /** The live scene for an id, built if it isn't in play yet. */
+  private scene(id: SceneId): PaintedScene {
+    const existing = this.live.get(id);
+    if (existing) return existing;
+    const scene = new PaintedScene(this.ctx, {
+      spec: SCENES[id],
       pointer: this.ui.pointer,
       overlay: this.ui.overlay,
-      onExit: () => {
-        if (index + 1 < STORY.length) this.fadeTo(() => this.build(index + 1));
-        else this.showEndCard();
-      },
+      checklist: this.checklist,
+      onExit: () => this.leave(id),
+      travel: (to) => this.visit(to),
+    });
+    this.live.set(id, scene);
+    return scene;
+  }
+
+  /** Walking out of a scene: back to the parent of a side area, or on to the next scene. */
+  private leave(id: SceneId): void {
+    const side = SIDE_AREAS[id];
+    if (side) {
+      const parent = this.live.get(side.parent);
+      if (!parent) return;
+      this.fadeTo(() => {
+        this.drop(id);
+        parent.returnAt(side.from, side.to);
+        return parent;
+      });
+      return;
+    }
+    const next = MAIN[MAIN.indexOf(id) + 1];
+    if (!next) {
+      this.showEndCard();
+      return;
+    }
+    this.fadeTo(() => {
+      for (const live of [...this.live.keys()]) this.drop(live);
+      this.checklist.hide();
+      return this.scene(next);
     });
   }
 
-  /** Fades to black, builds and swaps in the next scene while it's dark, then fades in. */
-  private fadeTo(make: () => Scene): void {
+  /** Into a side area; the scene it's entered from stays as it is. */
+  private visit(to: string): void {
+    if (!isSceneId(to)) return;
+    this.fadeTo(() => this.scene(to));
+  }
+
+  private drop(id: SceneId): void {
+    this.live.get(id)?.dispose();
+    this.live.delete(id);
+  }
+
+  /** Fades to black, swaps scenes while it's dark (building one can take a moment), fades in. */
+  private fadeTo(next: () => Scene): void {
     if (this.busy) return;
     this.busy = true;
     const { fade } = this.ui;
     fade.classList.add('on');
     window.setTimeout(() => {
-      this.scenes.switchTo(make());
+      this.scenes.switchTo(next());
       fade.classList.remove('on');
       this.busy = false;
     }, FADE_MS + 40);
@@ -76,4 +136,8 @@ export class Story {
     card.textContent = 'To be continued...';
     this.ui.overlay.append(card);
   }
+}
+
+function isSceneId(id: string): id is SceneId {
+  return id in SCENES;
 }

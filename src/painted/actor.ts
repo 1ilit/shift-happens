@@ -1,13 +1,19 @@
-import { Group } from 'three';
+import { Group, Mesh } from 'three';
 import type { Lane } from '../art/scenes/paths';
 import { CellCharacter } from '../render/blob/cell-character';
 import type { CellLook } from '../render/blob/cell-look';
+import type { Mood } from '../story/cutscene';
 import { route, stepToward, type Px } from './walk';
 
 /** Walking speed in painting pixels per second (at the front of the scene). */
 const WALK_SPEED = 230;
 /** How far the 3D characters tip toward the camera, to match the painting's high angle. */
 const VIEW_TILT = 0.3;
+/**
+ * Depth per painting pixel of feet position: characters further forward (lower on
+ * screen) sit nearer the camera, so where two overlap, the one in front wins.
+ */
+export const FEET_DEPTH = 10;
 /** Seconds to pop in or out of existence. */
 const POP_TIME = 0.45;
 
@@ -25,6 +31,14 @@ export class Actor {
   pos: Px;
   facing = 1;
   moving = false;
+  /** How high off the ground, in painting pixels (hopping onto something, being carried). */
+  lift = 0;
+  /** Walking speed, relative to the player's. */
+  speed = 1;
+  /** Size, relative to the character's normal size (shrinking, swelling). */
+  size = 1;
+  /** The face it goes back to after a conversation (tired, cheerful...). */
+  restMood: Mood = 'neutral';
   /** What the eyes follow, as a point in painting pixels (null: look ahead). */
   lookAt: () => Px | null = () => null;
   private target: Px | null = null;
@@ -101,7 +115,7 @@ export class Actor {
   step(dt: number, scaleAt: DepthScale, frontScale: number): void {
     this.moving = false;
     if (!this.target) return;
-    const speed = WALK_SPEED * (scaleAt(this.pos[1]) / frontScale);
+    const speed = WALK_SPEED * this.speed * (scaleAt(this.pos[1]) / frontScale);
     const { pos, arrived } = this.onSand
       ? stepToward(this.lanes, this.pos, this.target, speed * dt)
       : stepStraight(this.pos, this.target, speed * dt);
@@ -130,12 +144,27 @@ export class Actor {
         ? Math.sin(this.presence * Math.PI * 0.9) * 1.15
         : this.presence;
     this.rig.visible = this.presence > 0;
-    this.rig.position.set(this.pos[0], -this.pos[1], 0);
-    this.rig.scale.setScalar(scaleAt(this.pos[1]) * Math.max(0.0001, pop));
+    this.rig.position.set(this.pos[0], -this.pos[1] + this.lift, this.pos[1] * FEET_DEPTH);
+    this.sortByFeet();
+    this.rig.scale.setScalar(scaleAt(this.pos[1]) * this.size * Math.max(0.0001, pop));
     this.character.update(dt, time, {
       moving: this.moving,
       facing: this.facing,
       look: this.lookDirection(scaleAt(this.pos[1])),
+    });
+  }
+
+  /**
+   * Draw order by where the feet are, like the scene's standing objects, so whoever is
+   * further forward covers whatever is behind. Each part keeps its order within the
+   * character (body, then face pieces on top).
+   */
+  private sortByFeet(): void {
+    const feet = this.pos[1];
+    this.rig.traverse((node) => {
+      if (!(node instanceof Mesh)) return;
+      const own = (node.userData.ownOrder ??= node.renderOrder) as number;
+      node.renderOrder = feet + own * 0.01;
     });
   }
 

@@ -76,9 +76,9 @@ export const POOLS: readonly Pool[] = [
   { x: 1620, y: 990, rx: 205, ry: 68, bubbly: false },
 ];
 
-/** Gary's rock, and the seep that drips beside it. */
-export const GARY_ROCK: Vec = [3020, 985];
-export const SEEP: Vec = [3185, 950];
+/** Gary's rock, and the seep that drips beside it, on the far side of the path. */
+export const GARY_ROCK: Vec = [2870, 650];
+export const SEEP: Vec = [3200, 630];
 
 const ROCKS: readonly RockPalette[] = [
   ['#8a6e78', '#5a4450', '#2a1c26'],

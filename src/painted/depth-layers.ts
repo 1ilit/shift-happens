@@ -9,11 +9,12 @@ import {
 import type { DepthSprite } from '../art/layers';
 
 /**
- * Standing objects cut out of the drawing, layered with the player: each one whose base
- * is nearer the camera than the player's feet draws in front of him, the rest behind.
+ * Standing objects cut out of the drawing, so characters can walk behind them. Everything
+ * is drawn back to front by where it meets the ground: each object's draw order is its
+ * base line, and characters use their feet (see `Actor`), so whoever is further forward
+ * is drawn over whatever is further back.
  */
 export class DepthLayers {
-  private readonly layers: { mesh: Mesh<PlaneGeometry, MeshBasicMaterial>; baseY: number }[] = [];
   private readonly disposables: { dispose(): void }[] = [];
 
   constructor(world: Scene, sprites: readonly DepthSprite[]) {
@@ -29,24 +30,15 @@ export class DepthLayers {
         depthWrite: false,
       });
       const mesh = new Mesh(geometry, material);
-      // Near the camera, so objects in front also hide the player's shadow.
       mesh.position.set(
         sprite.x + sprite.canvas.width / 2,
         -(sprite.y + sprite.canvas.height / 2),
         2000,
       );
+      // Foreground pieces (base at infinity) go over everything.
+      mesh.renderOrder = Math.min(sprite.baseY, 1e6);
       world.add(mesh);
-      this.layers.push({ mesh, baseY: sprite.baseY });
       this.disposables.push(texture, geometry, material);
-    }
-  }
-
-  /** Puts each object in front of or behind someone standing with their feet at `feetY`. */
-  sort(feetY: number): void {
-    for (const layer of this.layers) {
-      const inFront = layer.baseY > feetY;
-      layer.mesh.renderOrder = inFront ? 100 : -5;
-      layer.mesh.material.depthWrite = inFront;
     }
   }
 

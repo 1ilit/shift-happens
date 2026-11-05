@@ -51,6 +51,10 @@ export class Checklist {
     return this.rows.size > 0 && [...this.rows.keys()].every((id) => this.done.has(id));
   }
 
+  hide(): void {
+    this.element.hidden = true;
+  }
+
   dispose(): void {
     this.element.remove();
   }

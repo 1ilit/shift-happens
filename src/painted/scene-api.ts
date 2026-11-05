@@ -48,4 +48,18 @@ export interface SceneApi {
    * `onBlocked` runs (as a cutscene).
    */
   guardExit(canLeave: () => boolean, onBlocked: () => Promise<void>): void;
+  /** Runs `hook` every fixed step; returns a function that stops it. */
+  onStep(hook: (dt: number) => void): () => void;
+  /** Sends the blob to another area (a side room), keeping this scene as it is. */
+  travel(to: string): void;
+  /** True during a cutscene or while someone is talking. */
+  isBusy(): boolean;
+  /** A glow the script turns up and down (0..1), rising from a point. */
+  addGlow(at: Px, size: readonly [number, number], color: number): { set(strength: number): void };
+  /** A big title card in the middle of the screen, for a moment. */
+  card(title: string, subtitle?: string): Promise<void>;
+  /** Where on-screen UI goes (for a script's own panels). */
+  readonly overlay: HTMLElement;
+  /** Runs when the scene is gone for good (to clean up a script's own panels). */
+  onDispose(cleanup: () => void): void;
 }

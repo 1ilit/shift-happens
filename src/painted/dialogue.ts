@@ -1,5 +1,4 @@
-import { portrait } from '../render/blob/portrait';
-import { SPEAKERS, type Line } from './cast';
+import { portraitFor, SPEAKERS, type Line } from './cast';
 
 /** Typing speed in letters per second, and the extra beat after punctuation. */
 const TYPE_RATE = 42;
@@ -115,7 +114,8 @@ export class DialogueBox {
     this.element.classList.toggle('narration', speaker.name === null);
     this.element.style.setProperty('--speaker', speaker.color);
     this.name.textContent = speaker.name ?? '';
-    this.frame.replaceChildren(...(speaker.look ? [portrait(speaker.look)] : []));
+    const picture = portraitFor(line.who);
+    this.frame.replaceChildren(...(picture ? [picture] : []));
     this.element.classList.remove('pop');
     void this.element.offsetWidth;
     this.element.classList.add('pop');

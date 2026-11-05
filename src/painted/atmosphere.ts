@@ -39,6 +39,42 @@ export class Atmosphere {
     this.addMarineSnow();
   }
 
+  /**
+   * A glow a script turns up and down (0 = off, 1 = full): for a vent erupting, say.
+   * Taller than wide, rising up from `at`.
+   */
+  addControlledGlow(
+    at: readonly [number, number],
+    size: readonly [number, number],
+    color: number,
+  ): {
+    set(strength: number): void;
+  } {
+    const geometry = new PlaneGeometry(2, 2);
+    const texture = softGlowTexture();
+    const material = new MeshBasicMaterial({
+      depthTest: false,
+      color,
+      map: texture,
+      transparent: true,
+      opacity: 0,
+      blending: AdditiveBlending,
+      depthWrite: false,
+    });
+    this.disposables.push(geometry, texture, material);
+    const mesh = new Mesh(geometry, material);
+    mesh.position.set(at[0], -at[1] + size[1] * 0.5, -880);
+    mesh.scale.set(size[0], size[1], 1);
+    this.world.add(mesh);
+    return {
+      set: (strength) => {
+        material.opacity = Math.max(0, Math.min(1, strength));
+        mesh.scale.set(size[0] * (0.6 + strength * 0.4), size[1] * (0.4 + strength * 0.6), 1);
+        mesh.position.y = -at[1] + mesh.scale.y * 0.5;
+      },
+    };
+  }
+
   update(time: number): void {
     for (const a of this.animated) a.update(time);
   }

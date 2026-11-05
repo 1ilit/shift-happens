@@ -22,7 +22,7 @@ function element<T extends HTMLElement>(selector: string): T {
 /**
  * Entry point. Default: the fresh start (opening crawl, then the scenes in order).
  * Development options:
- *   ?scene=N  straight into scene N (1 = the Vent, 2 = Onboarding)
+ *   ?scene=N  straight into scene N (1 = the Vent, 2 = Onboarding, 3 = First Shift)
  *   ?map      map of all scenes with paths and key spots labelled
  *   ?paint    background painting preview (&layout for the unpainted shapes, &scene=N)
  *   ?old      the previous version (title, campaign); ?step=N jumps into it
@@ -60,6 +60,8 @@ function boot(): void {
     const scene = Number(params.get('scene'));
     if (Number.isInteger(scene) && scene >= 1) story.jumpTo(scene - 1);
     else story.start();
+    // Dev-only console hook; Vite strips this branch from production builds.
+    if (import.meta.env.DEV) Object.assign(window, { __story: story });
     startLoop(input, pointer, scenes);
     return;
   }

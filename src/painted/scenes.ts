@@ -13,7 +13,23 @@ import {
   VENT_LANES,
   VENT_SIZE,
 } from '../art/scenes/vent';
+import {
+  drawLedgeLayout,
+  LEDGE_ENTRY,
+  LEDGE_LANES,
+  LEDGE_SIZE,
+  MICROSCOPE,
+} from '../art/scenes/ledge';
+import {
+  drawOfficeLayout,
+  OFFICE_ENTRY,
+  OFFICE_LANES,
+  OFFICE_SIZE,
+  VENTS,
+} from '../art/scenes/office';
 import type { PaintedSceneSpec } from './scene-spec';
+import { ledgeScript } from './scripts/ledge';
+import { officeScript } from './scripts/office';
 import { onboardingScript } from './scripts/onboarding';
 
 /** Scene 1: the dark vent where the blob is born. Safe, dark and lonely. */
@@ -56,3 +72,57 @@ export const ONBOARDING_SCENE: PaintedSceneSpec = {
   snow: { count: 220, color: 0xf0e6dc },
   script: onboardingScript,
 };
+
+/** Side area of Scene 2, up through the crack: the giant brass microscope. */
+export const LEDGE_SCENE: PaintedSceneSpec = {
+  size: LEDGE_SIZE,
+  drawLayout: drawLedgeLayout,
+  lanes: LEDGE_LANES,
+  arrival: LEDGE_ENTRY,
+  // Back out through the crack, off the left edge.
+  exitX: 40,
+  exitSide: 'left',
+  depth: { backY: 700, frontY: 960 },
+  ambient: { sky: 0xb8c8e0, ground: 0x2c2438 },
+  glows: [
+    // Cold light on the eyepiece.
+    {
+      at: [MICROSCOPE.x + 10, MICROSCOPE.baseY - 726],
+      size: [90, 50],
+      color: 0x8fb4d8,
+      light: { color: 0xbfd6f0, intensity: 2.4, distance: 900 },
+    },
+  ],
+  snow: { count: 90, color: 0xdfe6f2 },
+  script: ledgeScript,
+};
+
+/** Scene 3: the office floor, the Recruiter, and Mito. */
+export const OFFICE_SCENE: PaintedSceneSpec = {
+  size: OFFICE_SIZE,
+  drawLayout: drawOfficeLayout,
+  lanes: OFFICE_LANES,
+  arrival: OFFICE_ENTRY,
+  exitX: OFFICE_SIZE.width - 120,
+  depth: { backY: 560, frontY: 920 },
+  ambient: { sky: 0xe6d0c8, ground: 0x4c3a3e },
+  // Each vent warms whatever walks near it (the eruptions themselves are scripted).
+  glows: VENTS.map((at) => ({
+    at,
+    size: [150, 70] as [number, number],
+    color: 0xb06a40,
+    light: { color: 0xffa060, intensity: 2.2, distance: 600 },
+  })),
+  snow: { count: 200, color: 0xf2e6dc },
+  script: officeScript,
+};
+
+/** Every scene, by name. */
+export const SCENES = {
+  vent: VENT_SCENE,
+  onboarding: ONBOARDING_SCENE,
+  ledge: LEDGE_SCENE,
+  office: OFFICE_SCENE,
+} as const satisfies Record<string, PaintedSceneSpec>;
+
+export type SceneId = keyof typeof SCENES;

@@ -17,7 +17,7 @@ import type { Pointer } from '../systems/pointer';
 import { Actor } from './actor';
 import { Atmosphere } from './atmosphere';
 import type { Line } from './cast';
-import { Checklist } from './checklist';
+import type { Checklist } from './checklist';
 import { DepthLayers } from './depth-layers';
 import { DialogueBox } from './dialogue';
 import type { Hotspot, SceneApi, Spot } from './scene-api';
@@ -35,10 +35,14 @@ const EXIT_GUARD_ZONE = 160;
 export interface PaintedSceneOptions {
   spec: PaintedSceneSpec;
   pointer: Pointer;
-  /** Where the dialogue box, checklist and labels go. */
+  /** Where the dialogue box and labels go. */
   overlay: HTMLElement;
-  /** Called once when the blob walks off the right edge. */
+  /** The checklist note, shared by every scene. */
+  checklist: Checklist;
+  /** Called once when the blob walks off through the scene's exit. */
   onExit: () => void;
+  /** Called when the script sends the blob somewhere else (a side area). */
+  travel?: (to: string) => void;
 }
 
 /**
@@ -49,7 +53,8 @@ export interface PaintedSceneOptions {
  */
 export class PaintedScene implements Scene {
   private readonly world = new ThreeScene();
-  private readonly camera = new OrthographicCamera(0, 1, 0, -1, -5000, 5000);
+  // Deep enough for characters, who stand nearer the camera the further forward they are.
+  private readonly camera = new OrthographicCamera(0, 1, 0, -1, -20000, 20000);
   private readonly spec: PaintedSceneSpec;
   private readonly player: Actor;
   private readonly actors: Actor[] = [];
@@ -61,6 +66,8 @@ export class PaintedScene implements Scene {
   private readonly hoverLabel: HTMLElement;
   private readonly flashElement: HTMLElement;
   private readonly waiters: { test: () => boolean; resolve: () => void }[] = [];
+  private readonly stepHooks = new Set<(dt: number) => void>();
+  private readonly cleanups: (() => void)[] = [];
   private readonly disposables: { dispose(): void }[] = [];
   private readonly arrived: Promise<void>;
   private resolveArrived: () => void = () => undefined;
@@ -93,7 +100,7 @@ export class PaintedScene implements Scene {
     const material = new MeshBasicMaterial({ map: texture, toneMapped: false });
     const backdrop = new Mesh(geometry, material);
     backdrop.position.set(width / 2, -height / 2, -1000);
-    backdrop.renderOrder = -10;
+    backdrop.renderOrder = -1e6;
     this.world.add(backdrop);
     this.disposables.push(texture, geometry, material);
     this.depth = new DepthLayers(this.world, cutDepthSprites(painting, layout));
@@ -112,7 +119,7 @@ export class PaintedScene implements Scene {
 
     const { overlay } = options;
     this.dialogue = new DialogueBox(overlay, (line) => this.onLine(line));
-    this.checklist = new Checklist(overlay);
+    this.checklist = options.checklist;
     this.hoverLabel = document.createElement('div');
     this.hoverLabel.className = 'hotspot-label';
     this.hoverLabel.hidden = true;
@@ -134,11 +141,29 @@ export class PaintedScene implements Scene {
     }
   }
 
+  /** Leaving for now: the scene keeps its state, in case the blob comes back. */
   exit(): void {
     this.ctx.renderer.webgl.domElement.style.cursor = '';
+    this.hoverLabel.hidden = true;
+  }
+
+  /**
+   * Coming back from a side area: the blob walks in from `from` to `to` (both painting
+   * pixels), and everything else is as he left it.
+   */
+  returnAt(from: Px, to: Px): void {
+    this.exited = false;
+    this.arriving = true;
+    this.player.pos = [...from];
+    this.cameraX = this.clampCamera(from[0]);
+    void this.player.walkTo(to, false).then(() => (this.arriving = false));
+  }
+
+  /** Gone for good: frees everything. */
+  dispose(): void {
+    for (const cleanup of this.cleanups) cleanup();
     for (const a of this.actors) a.dispose();
     this.dialogue.dispose();
-    this.checklist.dispose();
     this.hoverLabel.remove();
     this.flashElement.remove();
     this.depth.dispose();
@@ -166,6 +191,7 @@ export class PaintedScene implements Scene {
     }
 
     for (const actor of this.actors) actor.step(dt, this.scaleAt, SCALE_FRONT);
+    for (const hook of this.stepHooks) hook(dt);
     this.guardTheExit();
     for (let i = this.waiters.length - 1; i >= 0; i--) {
       const waiter = this.waiters[i];
@@ -176,7 +202,7 @@ export class PaintedScene implements Scene {
     }
 
     const canLeave = this.exitGuard?.canLeave() ?? true;
-    if (!this.exited && canLeave && this.player.pos[0] > this.spec.exitX) {
+    if (!this.exited && canLeave && !this.arriving && this.pastExit(this.player.pos[0])) {
       this.exited = true;
       this.options.onExit();
     }
@@ -199,7 +225,6 @@ export class PaintedScene implements Scene {
     this.camera.bottom = -viewH;
     this.camera.updateProjectionMatrix();
 
-    this.depth.sort(this.player.pos[1]);
     for (const actor of this.actors) actor.render(dt, this.time, this.scaleAt);
     this.dialogue.update(dt);
     this.updateHover();
@@ -218,7 +243,7 @@ export class PaintedScene implements Scene {
       addHotspot: (hotspot) => this.hotspots.push(hotspot),
       say: async (lines) => {
         await this.dialogue.say(lines);
-        this.player.character.setMood('neutral');
+        this.player.character.setMood(this.player.restMood);
       },
       wait: (seconds) => {
         const until = this.stepTime + seconds;
@@ -227,6 +252,16 @@ export class PaintedScene implements Scene {
       until: (test) => this.until(test),
       cutscene: (run) => this.cutscene(run),
       flash: () => this.flash(),
+      onStep: (hook) => {
+        this.stepHooks.add(hook);
+        return () => this.stepHooks.delete(hook);
+      },
+      travel: (to) => this.options.travel?.(to),
+      isBusy: () => this.busy > 0 || this.dialogue.open,
+      addGlow: (at, size, color) => this.atmosphere.addControlledGlow(at, size, color),
+      card: (title, subtitle) => this.card(title, subtitle),
+      overlay: this.options.overlay,
+      onDispose: (cleanup) => this.cleanups.push(cleanup),
       guardExit: (canLeave, onBlocked) => (this.exitGuard = { canLeave, onBlocked }),
     };
   }
@@ -257,6 +292,27 @@ export class PaintedScene implements Scene {
     this.flashElement.classList.add('on');
   }
 
+  /** A title card that fades in and out over a couple of seconds. */
+  private card(title: string, subtitle?: string): Promise<void> {
+    const card = document.createElement('div');
+    card.className = 'title-card';
+    const heading = document.createElement('h2');
+    heading.textContent = title;
+    card.append(heading);
+    if (subtitle) {
+      const sub = document.createElement('p');
+      sub.textContent = subtitle;
+      card.append(sub);
+    }
+    this.options.overlay.append(card);
+    return new Promise((resolve) =>
+      window.setTimeout(() => {
+        card.remove();
+        resolve();
+      }, 2800),
+    );
+  }
+
   private finishArriving(): void {
     if (!this.arriving) return;
     this.arriving = false;
@@ -279,7 +335,8 @@ export class PaintedScene implements Scene {
     }
     const stand = clampToWalkable(this.spec.lanes, resolve(hotspot.standAt));
     void this.player.walkTo(stand).then((reached) => {
-      if (!reached) return;
+      // Not if he was stopped on the way, or something else took over (a bonk, a cutscene).
+      if (!reached || this.busy > 0) return;
       this.player.face(resolve(hotspot.at)[0]);
       void this.cutscene(async () => {
         await hotspot.use();
@@ -338,6 +395,11 @@ export class PaintedScene implements Scene {
 
   // ---- Helpers ----
 
+  /** True once x is through the scene's exit (on its right edge, or its left). */
+  private pastExit(x: number): boolean {
+    return this.spec.exitSide === 'left' ? x < this.spec.exitX : x > this.spec.exitX;
+  }
+
   /** Character size by depth: smaller further back up the screen. */
   private readonly scaleAt = (y: number): number => {
     const { backY, frontY } = this.spec.depth;
@@ -356,6 +418,17 @@ export class PaintedScene implements Scene {
   private cursorPoint(): Px | null {
     const { pointer } = this.options;
     return pointer.active ? this.screenToPainting(pointer.x, pointer.y) : null;
+  }
+
+  /** Where a painting point is on screen, as fractions of the canvas (for dev tools). */
+  screenFraction([x, y]: Px): [number, number] {
+    const fx = (x - this.camera.left) / (this.camera.right - this.camera.left);
+    return [fx, y / this.spec.size.height];
+  }
+
+  /** Where the player is (for dev tools). */
+  get playerPos(): Px {
+    return [...this.player.pos];
   }
 
   /** Pointer (normalized device coordinates) to painting pixels. */

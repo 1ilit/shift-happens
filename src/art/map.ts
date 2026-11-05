@@ -10,6 +10,15 @@ import {
   SEEP,
 } from './scenes/onboarding';
 import type { Lane, Vec } from './scenes/paths';
+import {
+  COWORKERS,
+  DESK,
+  drawOfficeLayout,
+  MITO_SPOT,
+  OFFICE_ENTRY,
+  OFFICE_LANES,
+  VENTS,
+} from './scenes/office';
 import { BIRTH_POINT, CHIMNEYS, drawVentLayout, VENT_LANES } from './scenes/vent';
 
 /**
@@ -51,18 +60,32 @@ const SCENES: MapScene[] = [
     lanes: ONBOARDING_LANES,
     markers: [
       { at: [ONBOARDING_ENTRY.to[0], ONBOARDING_ENTRY.to[1]], label: 'walks in from the Vent' },
-      { at: [620, 770], label: 'HR pops in', planned: true },
+      { at: [560, 765], label: 'HR pops in' },
       ...(BUBBLY_POOL ? [{ at: [BUBBLY_POOL.x, BUBBLY_POOL.y] as Vec, label: 'bubbly pool' }] : []),
       ...(STILL_POOL
         ? [
             { at: [STILL_POOL.x, STILL_POOL.y] as Vec, label: 'still pool (ID photo)' },
-            { at: [STILL_POOL.x, STILL_POOL.y - 140] as Vec, label: 'grazer lane', planned: true },
+            { at: [STILL_POOL.x, STILL_POOL.y - 140] as Vec, label: 'grazer lane' },
           ]
         : []),
       { at: CRACK, label: 'crack → microscope ledge' },
       { at: GARY_ROCK, label: "Gary's rock" },
       { at: [SEEP[0] + 20, SEEP[1] - 170], label: 'seep (drip)' },
       { at: [3700, 730], label: 'exit → "your desk"' },
+    ],
+  },
+  {
+    title: 'Scene 3 · First Shift',
+    draw: drawOfficeLayout,
+    lanes: OFFICE_LANES,
+    markers: [
+      { at: OFFICE_ENTRY.to, label: 'walks in from Onboarding' },
+      { at: DESK, label: 'your desk (HR)' },
+      { at: COWORKERS.pam, label: 'Pam' },
+      { at: COWORKERS.dennis, label: 'Dennis' },
+      ...VENTS.map((v, i) => ({ at: v, label: `vent ${i + 1}` })),
+      { at: MITO_SPOT, label: 'Mito (guarded by the Recruiter)' },
+      { at: [3600, 770], label: 'exit → Act 2', planned: true },
     ],
   },
 ];
