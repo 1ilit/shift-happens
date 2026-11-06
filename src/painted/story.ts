@@ -7,6 +7,7 @@ import { Holding } from './holding';
 import { IntroCrawl } from './intro-crawl';
 import { PaintedScene } from './painted-scene';
 import { SCENES, type SceneId } from './scenes';
+import { ShiftClock } from './shift';
 import type { Px } from './walk';
 
 /** The main scenes in story order; walking off one's exit leads to the next. */
@@ -38,6 +39,7 @@ export class Story {
   private readonly checklist: Checklist;
   private readonly achievements: Achievements;
   private readonly holding: Holding;
+  private readonly shift: ShiftClock;
   /** Scenes still in play (the current main scene, kept while visiting a side area). */
   private readonly live = new Map<SceneId, PaintedScene>();
   private busy = false;
@@ -50,6 +52,7 @@ export class Story {
     this.checklist = new Checklist(ui.overlay);
     this.achievements = new Achievements(ui.overlay);
     this.holding = new Holding(ui.overlay);
+    this.shift = new ShiftClock(ui.overlay);
     listenForKonamiCode(() => this.achievements.unlock('konami'));
   }
 
@@ -84,6 +87,7 @@ export class Story {
       checklist: this.checklist,
       achievements: this.achievements,
       holding: this.holding,
+      shift: this.shift,
       onExit: () => this.leave(id),
       travel: (to) => this.visit(to),
     });
@@ -112,6 +116,8 @@ export class Story {
     this.fadeTo(() => {
       for (const live of [...this.live.keys()]) this.drop(live);
       this.checklist.hide();
+      // A new department starts on the day shift.
+      this.shift.set('day');
       return this.scene(next);
     });
   }

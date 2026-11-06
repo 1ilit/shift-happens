@@ -97,8 +97,8 @@ export function breakroomScript(api: SceneApi): void {
   });
   thing('cooler', 'Water cooler', [BREAK.cooler[0], BREAK.cooler[1] - 150], [70, 130], async () => {
     if (task('sponge') && !api.holding.has('water')) {
-      if (api.holding.has('flagellum')) {
-        await narrate('Your pseudopods are full. Steve would like his flagellum back first.');
+      if (!api.holding.empty) {
+        await narrate('Your pseudopods are full. Deliver what you are carrying first.');
         return;
       }
       api.holding.take('water', 'A cup of ocean');

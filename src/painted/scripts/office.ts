@@ -15,6 +15,8 @@ import {
   DENNIS_LOOK,
   GARY_LOOK,
   HR_LOOK,
+  LUMI_LOOK,
+  LYSO_LOOK,
   MITO_LOOK,
   PAM_LOOK,
   PRINTER_LOOK,
@@ -23,6 +25,7 @@ import {
 import type { Actor } from '../actor';
 import { LensView } from '../lens-view';
 import { setIdPhoto } from '../cast';
+import { TIME_CLOCK_SIZE, timeClock } from '../props';
 import type { SceneApi } from '../scene-api';
 import { clampToWalkable, type Px } from '../walk';
 import { deskCloseUp } from './desk';
@@ -36,6 +39,11 @@ import { contractCloseUp } from './contract';
  * prowls around a grumpy little orange bean. Lure the Recruiter onto the vents as they
  * erupt (three hits and it gives up), then swallow the bean: Mito, the powerhouse, fills
  * the empty spot inside him. Energy target met; promoted.
+ *
+ * Two shifts: by day, Pam's on, the vents erupt in turn and the Recruiter hunts. At night,
+ * Dennis and Lyso the janitor are on, the vents are off, and the Recruiter falls asleep
+ * wherever it's standing. At nine sharp, every vent goes off at once: if it dozed off on
+ * one, it gets a very rude awakening.
  */
 
 /** How the vents cycle: each rumbles, erupts, then rests; they take turns left to right. */
@@ -45,6 +53,12 @@ const RUMBLE = 1;
 const ERUPT = 1.4;
 /** How close counts as "on the vent" when it goes off. */
 const VENT_REACH = 135;
+/** The time clock, just behind the walkway by the entrance. */
+const TIME_CLOCK: Px = [330, 845];
+/** Where Lyso mops on the night shift, between the first two vents. */
+const LYSO_SPOT: Px = [2660, 1075];
+/** Night security's post, by the entrance. */
+const LUMI_SPOT: Px = [150, 880];
 
 /** Tired without an energy department; zippy with one. */
 const TIRED_SPEED = 0.8;
@@ -69,6 +83,51 @@ export async function officeScript(api: SceneApi): Promise<void> {
   let mitoFound = false;
 
   addCoworkers(api);
+  addLyso(api);
+  addLumi(api);
+  api.addProp(timeClock(), TIME_CLOCK, TIME_CLOCK_SIZE);
+  api.addHotspot({
+    id: 'time-clock',
+    label: 'Time clock',
+    at: [TIME_CLOCK[0], TIME_CLOCK[1] - 100],
+    radius: [70, 110],
+    standAt: [TIME_CLOCK[0] + 20, TIME_CLOCK[1] + 140],
+    use: async () => {
+      if (api.shift.unlocked) {
+        await api.say([
+          { who: 'narrator', text: '*ka-CHUNK*. Clocked in. Again. Day 1.' },
+          { who: 'narrator', text: 'It is always Day 1. Day 2 is scheduled for the Cambrian.' },
+        ]);
+        return;
+      }
+      await api.say([
+        {
+          who: 'narrator',
+          text: "The time clock. It says nine o'clock. It always says nine o'clock.",
+        },
+        { who: 'narrator', text: 'You wriggle your brand-new punch card into the slot.' },
+        { who: 'narrator', text: '*ka-CHUNK*' },
+      ]);
+      api.shift.unlock();
+      api.checklist.tick('clock');
+      api.achieve('clockin');
+      await api.say([
+        { who: 'hr', text: '(from very far away) Clocked in! Your very first shift!' },
+        {
+          who: 'hr',
+          text: '(from very far away) We run two: day crew, night crew. Same office, different everybody.',
+        },
+        {
+          who: 'hr',
+          text: '(from very far away) Life never stops, sweetie. Neither does Life, Inc.',
+        },
+        {
+          who: 'narrator',
+          text: '(Press SHIFT, or click the card in the corner, to change shifts.)',
+        },
+      ]);
+    },
+  });
   const printer = addPrinter(api);
   // Motivational posters on the back wall.
   const poster = (id: string, at: Px, lines: string[]): void =>
@@ -164,9 +223,13 @@ export async function officeScript(api: SceneApi): Promise<void> {
       { who: 'hr', text: "Your first target: energy. Make some. That's the whole job." },
       { who: 'you', text: '...?', mood: 'surprised' },
       { who: 'hr', text: "Oh, right. Your energy department is vacant. That's... a you problem." },
-      { who: 'hr', text: 'Find one by end of day! Chop chop!' },
+      { who: 'hr', text: 'Find one by end of day! Or end of night. We run both.' },
+      { who: 'hr', text: "But first: clock in! Time clock's right by the door. Chop chop!" },
     ]);
-    api.checklist.show('First shift', [{ id: 'energy', label: 'Find an energy department' }]);
+    api.checklist.show('First shift', [
+      { id: 'clock', label: 'Clock in' },
+      { id: 'energy', label: 'Find an energy department' },
+    ]);
     await hr.pop(false);
     // No energy: slow and droopy until he finds some.
     player.speed = TIRED_SPEED;
@@ -225,6 +288,7 @@ export async function officeScript(api: SceneApi): Promise<void> {
           ]
         : []),
     ]);
+    await api.say([{ who: 'narrator', text: '*DING DING* The end-of-shift bell.' }]);
     await api.card('Promoted!', 'Intern → Associate');
     await api.say([{ who: 'hr', text: 'Off you go, Associate! The exit is that way.' }]);
     promoted = true;
@@ -265,6 +329,15 @@ function addFlagellum(api: SceneApi): void {
         ]);
         return;
       }
+      if (!api.holding.empty) {
+        await api.say([
+          {
+            who: 'narrator',
+            text: 'Your pseudopods are full. Deliver what you are carrying first.',
+          },
+        ]);
+        return;
+      }
       taken = true;
       api.holding.take('flagellum', "Steve's flagellum");
       await api.say([
@@ -282,22 +355,53 @@ function addCoworkers(api: SceneApi): void {
     a.lookAt = () => [player.pos[0], player.pos[1] - 60];
   };
   const pam = api.addActor(PAM_LOOK, COWORKERS.pam, 31);
+  pam.shift = 'day';
   const dennis = api.addActor(DENNIS_LOOK, COWORKERS.dennis, 32);
+  dennis.shift = 'night';
   dennis.character.setMood('sad');
   const gary = api.addActor(GARY_LOOK, [330, 1140], 33);
   for (const a of [pam, dennis, gary]) look(a);
   let pamTalks = 0;
   let dennisTalks = 0;
+  // Pam (days) and Dennis (nights) share a desk and have never met; you carry the notes.
+  let notes: 'none' | 'to-dennis' | 'to-pam' | 'done' = 'none';
 
   api.addHotspot({
     id: 'pam',
     cursor: 'talk',
     label: 'Pam',
+    shift: 'day',
     at: () => [pam.pos[0], pam.pos[1] - 50],
     radius: [70, 70],
     standAt: [COWORKERS.pam[0] + 150, COWORKERS.pam[1] + 70],
     use: () => {
       pamTalks++;
+      if (notes === 'to-pam' && api.holding.has('note-dennis')) {
+        notes = 'done';
+        api.holding.drop();
+        api.achieve('notes');
+        return api.say([
+          { who: 'pam', text: 'A reply! From the night person! Read it, read it!' },
+          { who: 'narrator', text: '"Dear day person. Wasn\'t me. It was the janitor."' },
+          { who: 'pam', text: 'The JANITOR? The janitor ate my yogurt?' },
+          { who: 'pam', text: 'Is that even allowed? Is that a lysosome thing?' },
+        ]);
+      }
+      if (notes === 'none' && pamTalks >= 2) {
+        if (!api.holding.empty) {
+          return api.say([
+            { who: 'pam', text: 'I need a favour, but you look busy. And full. Come back empty!' },
+          ]);
+        }
+        notes = 'to-dennis';
+        api.holding.take('note-pam', "Pam's sticky note");
+        return api.say([
+          { who: 'pam', text: 'Oh! Can you give this to the night shift? To Dennis?' },
+          { who: 'pam', text: "We share a desk. I've never met him. He works nights." },
+          { who: 'pam', text: "It's about my yogurt. He knows what he did." },
+          { who: 'narrator', text: 'You take the sticky note. It is very sticky.' },
+        ]);
+      }
       return api.say(
         pamTalks === 1
           ? [
@@ -324,10 +428,22 @@ function addCoworkers(api: SceneApi): void {
     id: 'dennis',
     cursor: 'talk',
     label: 'Dennis',
+    shift: 'night',
     at: () => [dennis.pos[0], dennis.pos[1] - 50],
     radius: [70, 70],
     standAt: [COWORKERS.dennis[0] - 30, COWORKERS.dennis[1] - 120],
     use: () => {
+      if (notes === 'to-dennis' && api.holding.has('note-pam')) {
+        notes = 'to-pam';
+        api.holding.take('note-dennis', "Dennis's reply");
+        return api.say([
+          { who: 'narrator', text: 'You hand Dennis the sticky note.' },
+          { who: 'dennis', text: '"Dear night person. Stop eating my yogurt." Huh.' },
+          { who: 'dennis', text: "I don't eat yogurt. I'm a cell. I engulf yogurt. Different." },
+          { who: 'dennis', text: 'And I never have. Here. Give her this.' },
+          { who: 'narrator', text: 'He scribbles a reply. You are now holding a different note.' },
+        ]);
+      }
       dennisTalks++;
       if (dennisTalks >= 3) {
         api.achieve('doge');
@@ -336,6 +452,7 @@ function addCoworkers(api: SceneApi): void {
       return api.say(
         dennisTalks === 1
           ? [
+              { who: 'dennis', text: 'Night shift. Nobody comes by on the night shift.' },
               { who: 'dennis', text: "I've been in the queue for the printer since the Cambrian." },
               {
                 who: 'dennis',
@@ -358,6 +475,7 @@ function addCoworkers(api: SceneApi): void {
       api.say([
         { who: 'gary', text: 'Told you. Eventually.' },
         { who: 'gary', text: "Tip: the vents go off left to right. The big one can't count." },
+        { who: 'gary', text: 'And at nine sharp they all go at once. Ask anyone who naps on one.' },
       ]),
   });
 }
@@ -448,6 +566,24 @@ function addRecruiter(api: SceneApi, recruiter: Actor): { gone: boolean } {
   let clock = 0;
   const burned = new Set<number>();
   let singed = 0;
+  /** Seconds left of nine o'clock: every vent erupting at once, as the day shift starts. */
+  let morning = 0;
+  let asleep = false;
+  const sleep = (on: boolean): void => {
+    asleep = on;
+    recruiter.stop();
+    recruiter.character.setMood(on ? 'sleepy' : 'neutral');
+  };
+  api.shift.onChange((shift) => {
+    if (state.gone) return;
+    if (shift === 'night') {
+      sleep(true);
+      return;
+    }
+    morning = ERUPT + 0.3;
+    burned.clear();
+  });
+  if (api.shift.now === 'night') sleep(true);
 
   api.addHotspot({
     id: 'recruiter',
@@ -458,7 +594,14 @@ function addRecruiter(api: SceneApi, recruiter: Actor): { gone: boolean } {
     standAt: () => [recruiter.pos[0] - 260, recruiter.pos[1]],
     active: () => !state.gone,
     use: () =>
-      api.say([{ who: 'recruiter', text: 'Come a liiittle closer! I only want to TALK.' }]),
+      api.say(
+        asleep
+          ? [
+              { who: 'recruiter', text: '(asleep) ...mmm... synergy... ...circle back...' },
+              { who: 'narrator', text: 'It is fast asleep. It is right where it stopped.' },
+            ]
+          : [{ who: 'recruiter', text: 'Come a liiittle closer! I only want to TALK.' }],
+      ),
   });
   VENTS.forEach((v, i) =>
     api.addHotspot({
@@ -476,6 +619,8 @@ function addRecruiter(api: SceneApi, recruiter: Actor): { gone: boolean } {
 
   /** 0 resting, 0..1 rumbling (warming up), 1 erupting. */
   const ventHeat = (i: number): number => {
+    if (morning > 0) return 1;
+    if (api.shift.now === 'night') return 0;
     const t = (((clock - i * VENT_STAGGER) % VENT_CYCLE) + VENT_CYCLE) % VENT_CYCLE;
     if (t < RUMBLE) return (t / RUMBLE) * 0.35;
     if (t < RUMBLE + ERUPT) return 1;
@@ -483,7 +628,14 @@ function addRecruiter(api: SceneApi, recruiter: Actor): { gone: boolean } {
   };
 
   api.onStep((dt) => {
-    clock += dt;
+    // The cycle is paused at night (the vents are off), and picks up after nine o'clock.
+    if (morning > 0 && !api.isBusy()) {
+      morning -= dt;
+      if (morning <= 0) clock = RUMBLE + ERUPT;
+    } else if (api.shift.now === 'day') {
+      clock += dt;
+    }
+    if (asleep && api.shift.now === 'day' && morning <= 0 && !api.isBusy()) sleep(false);
     VENTS.forEach((v, i) => {
       const heat = ventHeat(i);
       glows[i]?.set(heat === 1 ? 0.9 + Math.sin(clock * 30) * 0.1 : heat);
@@ -491,7 +643,9 @@ function addRecruiter(api: SceneApi, recruiter: Actor): { gone: boolean } {
         burned.delete(i);
         return;
       }
-      if (api.isBusy() || burned.has(i)) return;
+      if (burned.has(i)) return;
+      // Nine o'clock waits for the shift change to finish.
+      if (api.isBusy()) return;
       // The Recruiter caught on an erupting vent (only counts once it's after you).
       if (
         state.met &&
@@ -520,7 +674,7 @@ function addRecruiter(api: SceneApi, recruiter: Actor): { gone: boolean } {
       }
     });
 
-    if (state.gone || api.isBusy()) return;
+    if (state.gone || api.isBusy() || asleep) return;
     const inPlaza = player.pos[0] > PLAZA.from && player.pos[0] < PLAZA.to + 200;
     // First sight: the Recruiter introduces itself.
     if (inPlaza && !state.met) {
@@ -568,6 +722,13 @@ function addRecruiter(api: SceneApi, recruiter: Actor): { gone: boolean } {
 
   const hitRecruiter = (vent: Px): Promise<void> =>
     api.cutscene(async () => {
+      const rudeAwakening = asleep;
+      if (asleep) {
+        sleep(false);
+        // One rude awakening per morning: the blast is over once it's up.
+        morning = 0;
+        clock = RUMBLE + ERUPT;
+      }
       state.hits++;
       recruiter.stop();
       recruiter.character.boing(1.2);
@@ -575,6 +736,13 @@ function addRecruiter(api: SceneApi, recruiter: Actor): { gone: boolean } {
       const away = Math.sign(recruiter.pos[0] - vent[0]) || 1;
       await hop(api, recruiter, clampToWalkable(OFFICE_LANES, [vent[0] + away * 260, vent[1]]), 0);
       recruiter.size = 1 - state.hits * 0.15;
+      if (rudeAwakening) {
+        api.achieve('snooze');
+        await api.say([
+          { who: 'recruiter', text: '...five more minutes... AAAH! HOT! HOT!' },
+          { who: 'recruiter', text: 'Who schedules an eruption at NINE SHARP?!' },
+        ]);
+      }
       const lines = [
         [{ who: 'recruiter' as const, text: 'OW! Hot desk! HOT DESK!' }],
         [{ who: 'recruiter' as const, text: 'Okay, this is a very hostile work environment.' }],
@@ -617,6 +785,16 @@ function addMito(api: SceneApi, mito: Actor, unguarded: () => boolean, onFound: 
     standAt: [MITO_SPOT[0] - 150, MITO_SPOT[1]],
     active: () => !swallowed,
     use: async () => {
+      if (!unguarded() && api.shift.now === 'night') {
+        await api.say([
+          { who: 'mito', text: "Shh. It's asleep. If you wake it, I'm telling HR." },
+          {
+            who: 'mito',
+            text: 'Also, I do not take meetings after hours. Come back when it is gone.',
+          },
+        ]);
+        return;
+      }
       if (!unguarded()) {
         await api.say([
           { who: 'mito', text: "Don't even think about it." },
@@ -652,6 +830,108 @@ function addMito(api: SceneApi, mito: Actor, unguarded: () => boolean, onFound: 
       await api.say([{ who: 'narrator', text: 'You feel ENERGISED.' }]);
       api.achieve('powerhouse');
       onFound();
+    },
+  });
+}
+
+/**
+ * Lyso, the night janitor: a lysosome, which in a cell is the waste-disposal crew. Mops
+ * the plaza on the night shift, and knows when the vents come back on.
+ */
+function addLyso(api: SceneApi): void {
+  const lyso = api.addActor(LYSO_LOOK, LYSO_SPOT, 34);
+  lyso.shift = 'night';
+  lyso.facing = -1;
+  lyso.lookAt = () => [api.player.pos[0], api.player.pos[1] - 60];
+  let talks = 0;
+  // Mopping: a little shuffle every few seconds.
+  let t = 0;
+  api.onStep((dt) => {
+    t += dt;
+    if (t > 2.4) {
+      t = 0;
+      lyso.character.boing(0.4);
+    }
+  });
+  api.addHotspot({
+    id: 'lyso',
+    cursor: 'talk',
+    label: 'Night janitor',
+    shift: 'night',
+    at: () => [lyso.pos[0], lyso.pos[1] - 50],
+    radius: [70, 70],
+    standAt: [LYSO_SPOT[0] - 150, LYSO_SPOT[1] - 40],
+    use: () => {
+      talks++;
+      if (api.achieved('notes') && talks > 1) {
+        return api.say([
+          { who: 'lyso', text: 'The yogurt? ...Look. I am a lysosome.' },
+          { who: 'lyso', text: 'I break things down. It is literally in my job description.' },
+          { who: 'lyso', text: 'Page one. "Digests stuff." Tell Pam I said sorry. And yum.' },
+        ]);
+      }
+      return api.say(
+        talks === 1
+          ? [
+              { who: 'lyso', text: 'Night janitor. Lysosome. I break down waste.' },
+              {
+                who: 'lyso',
+                text: 'Paperwork. Old organelles. The occasional intern. Kidding. Mostly.',
+              },
+              {
+                who: 'lyso',
+                text: 'Vents are off at night. I mop them. Facilities turns them back on at nine.',
+              },
+              { who: 'lyso', text: 'All at once. Very loud. Do not stand on one.' },
+            ]
+          : [
+              {
+                who: 'lyso',
+                text: 'The big one? It sleeps wherever it stops. Usually somewhere warm.',
+              },
+              { who: 'lyso', text: 'Mm. Somewhere warm. At nine. ...Not my department.' },
+            ],
+      );
+    },
+  });
+}
+
+/** Lumi, night security: a dinoflagellate, so she glows. Hints, and a little attitude. */
+function addLumi(api: SceneApi): void {
+  const lumi = api.addActor(LUMI_LOOK, LUMI_SPOT, 35);
+  lumi.shift = 'night';
+  lumi.facing = 1;
+  lumi.lookAt = () => [api.player.pos[0], api.player.pos[1] - 60];
+  let talks = 0;
+  api.addHotspot({
+    id: 'lumi',
+    cursor: 'talk',
+    label: 'Night security',
+    shift: 'night',
+    at: () => [lumi.pos[0], lumi.pos[1] - 60],
+    radius: [70, 80],
+    standAt: [LUMI_SPOT[0] + 120, LUMI_SPOT[1] + 110],
+    use: () => {
+      talks++;
+      if (talks === 1) {
+        return api.say([
+          { who: 'lumi', text: 'Halt! Night security. Badge, please.' },
+          { who: 'you', text: '...?', mood: 'surprised' },
+          { who: 'lumi', text: "That's a photo of a blink. ...Fine. It's very you. Approved." },
+          { who: 'lumi', text: "I'm a dinoflagellate. I glow when I'm stressed." },
+          { who: 'lumi', text: 'I have been glowing since I got this job.' },
+        ]);
+      }
+      if (talks === 2) {
+        return api.say([
+          { who: 'lumi', text: 'Pam and Dennis share a desk. Never met. Day crew, night crew.' },
+          { who: 'lumi', text: 'Somebody should pass them a note. Not me. I am security.' },
+        ]);
+      }
+      return api.say([
+        { who: 'lumi', text: 'The big one in the plaza sleeps wherever it stops. Every night.' },
+        { who: 'lumi', text: 'I write it up. Nobody reads it. I am my own flashlight, and still.' },
+      ]);
     },
   });
 }

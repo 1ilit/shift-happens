@@ -57,6 +57,7 @@ export const VENT_SCENE: PaintedSceneSpec = {
     bubbles: { count: 6, rise: 300, color: 0xffd9b0 },
     light: { color: 0xff9a5a, intensity: 3.2, distance: 650 },
   })),
+  lockedShift: "You can't change shifts. You don't have a job yet. You barely have a body.",
   snow: { count: 260, color: 0xdfe4f2 },
   script: ventScript,
 };
@@ -80,6 +81,7 @@ export const ONBOARDING_SCENE: PaintedSceneSpec = {
     })),
   ],
   snow: { count: 220, color: 0xf0e6dc },
+  lockedShift: "No shifts yet. You're still in onboarding. Shifts start once HR approves you.",
   script: onboardingScript,
 };
 

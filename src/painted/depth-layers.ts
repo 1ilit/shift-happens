@@ -1,5 +1,6 @@
 import {
   CanvasTexture,
+  type Color,
   Mesh,
   MeshBasicMaterial,
   PlaneGeometry,
@@ -16,6 +17,7 @@ import type { DepthSprite } from '../art/layers';
  */
 export class DepthLayers {
   private readonly disposables: { dispose(): void }[] = [];
+  private readonly materials: MeshBasicMaterial[] = [];
 
   constructor(world: Scene, sprites: readonly DepthSprite[]) {
     for (const sprite of sprites) {
@@ -39,7 +41,13 @@ export class DepthLayers {
       mesh.renderOrder = Math.min(sprite.baseY, 1e6);
       world.add(mesh);
       this.disposables.push(texture, geometry, material);
+      this.materials.push(material);
     }
+  }
+
+  /** Multiplies every piece by a colour (white = as drawn): for the night shift. */
+  tint(color: Color): void {
+    for (const m of this.materials) m.color.copy(color);
   }
 
   dispose(): void {

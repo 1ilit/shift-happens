@@ -1,5 +1,6 @@
 import {
   CanvasTexture,
+  Color,
   Mesh,
   MeshBasicMaterial,
   OrthographicCamera,
@@ -12,6 +13,7 @@ import { pencilDraw } from '../art/pencil';
 import type { Scene } from '../core/scene';
 import { damp, lerp } from '../core/math';
 import type { GameContext } from '../game-context';
+import { decalCanvas, type Drawing } from '../render/blob/blob-decals';
 import { PLAYER_LOOK, type CellLook } from '../render/blob/cell-look';
 import type { Pointer } from '../systems/pointer';
 import { cursor } from '../ui/cursors';
@@ -25,6 +27,7 @@ import { CloseUpView } from './close-up';
 import { DepthLayers } from './depth-layers';
 import { DialogueBox } from './dialogue';
 import type { Hotspot, SceneApi, Spot } from './scene-api';
+import type { Shift, ShiftClock } from './shift';
 import type { PaintedSceneSpec } from './scene-spec';
 import { clampToWalkable, type Px } from './walk';
 
@@ -37,6 +40,10 @@ const VIEW_HEIGHT = 1080;
 const BIRTH_TIME = 2.2;
 /** How far before the exit the blob is turned back while he can't leave yet. */
 const EXIT_GUARD_ZONE = 160;
+/** The night shift's look, unless a scene has its own. */
+const DEFAULT_NIGHT = { tint: 0x6070b0, sky: 0x5a64a8, ground: 0x141428 };
+/** Seconds the light takes to change over at a shift change. */
+const SHIFT_FADE = 0.7;
 
 export interface PaintedSceneOptions {
   spec: PaintedSceneSpec;
@@ -49,6 +56,8 @@ export interface PaintedSceneOptions {
   achievements: Achievements;
   /** What the blob is carrying, shared by every scene. */
   holding: Holding;
+  /** Day shift or night shift, shared by every scene. */
+  shift: ShiftClock;
   /** Called once when the blob walks off through the scene's exit. */
   onExit: () => void;
   /** Called when the script sends the blob somewhere else (a side area). */
@@ -79,6 +88,11 @@ export class PaintedScene implements Scene {
   private readonly stepHooks = new Set<(dt: number) => void>();
   private readonly cleanups: (() => void)[] = [];
   private readonly disposables: { dispose(): void }[] = [];
+  /** Everything drawn that the night darkens (the backdrop, cut-outs, props). */
+  private readonly tinted: MeshBasicMaterial[] = [];
+  private readonly shiftBlocks: (() => string | null)[] = [];
+  /** 0 = full day light, 1 = full night; glides toward the shift that's on. */
+  private nightness = 0;
   private readonly arrived: Promise<void>;
   private resolveArrived: () => void = () => undefined;
   private arriving = true;
@@ -117,6 +131,7 @@ export class PaintedScene implements Scene {
     backdrop.renderOrder = -1e6;
     this.world.add(backdrop);
     this.disposables.push(texture, geometry, material);
+    this.tinted.push(material);
     this.depth = new DepthLayers(this.world, cutDepthSprites(painting, layout));
     this.atmosphere = new Atmosphere(this.world, spec);
 
@@ -143,6 +158,8 @@ export class PaintedScene implements Scene {
     overlay.append(this.hoverLabel, this.flashElement);
     this.cameraX = this.clampCamera(this.player.pos[0]);
     this.cameraY = this.clampCameraY(this.player.pos[1]);
+    // Start in whatever shift it is (coming into a side room at night, say).
+    this.nightness = options.shift.now === 'night' ? 1 : 0;
   }
 
   enter(): void {
@@ -197,6 +214,11 @@ export class PaintedScene implements Scene {
         this.player.character.setMood('neutral');
         this.finishArriving();
       }
+    }
+
+    if (input.wasPressed('shift') || this.options.shift.takeRequest()) this.requestShift();
+    for (const actor of this.actors) {
+      actor.onDuty = actor.shift === null || actor.shift === this.options.shift.now;
     }
 
     const clicked = pointer.wasClicked();
@@ -254,6 +276,7 @@ export class PaintedScene implements Scene {
     this.camera.bottom = -this.cameraY - viewH;
     this.camera.updateProjectionMatrix();
 
+    this.updateNight(dt);
     for (const actor of this.actors) actor.render(dt, this.time, this.scaleAt);
     this.dialogue.update(dt);
     this.updateHover();
@@ -301,9 +324,104 @@ export class PaintedScene implements Scene {
             }).closed,
         ),
       overlay: this.options.overlay,
+      shift: this.shiftApi(),
+      addProp: (drawing, at, size) => this.addProp(drawing, at, size),
       onDispose: (cleanup) => this.cleanups.push(cleanup),
       guardExit: (canLeave, onBlocked) => (this.exitGuard = { canLeave, onBlocked }),
     };
+  }
+
+  private shiftApi(): SceneApi['shift'] {
+    const clock = this.options.shift;
+    return {
+      get now() {
+        return clock.now;
+      },
+      get unlocked() {
+        return clock.unlocked;
+      },
+      unlock: () => clock.unlock(),
+      onChange: (listener) => {
+        this.cleanups.push(clock.onChange(listener));
+      },
+      block: (reason) => this.shiftBlocks.push(reason),
+    };
+  }
+
+  /**
+   * SHIFT pressed (or the badge clicked): the crews change over, if the blob has clocked
+   * in and nothing is in the way. Ignored mid-conversation or mid-cutscene.
+   */
+  private requestShift(): void {
+    if (this.dialogue.open || this.busy > 0 || this.arriving) return;
+    const clock = this.options.shift;
+    if (!clock.unlocked) {
+      const line =
+        this.spec.lockedShift ?? "You can't change shifts. You haven't even clocked in yet.";
+      void this.cutscene(() => this.dialogue.say([{ who: 'narrator', text: line }]));
+      return;
+    }
+    const blocked = this.shiftBlocks.map((reason) => reason()).find((line) => line);
+    if (blocked) {
+      void this.cutscene(() => this.dialogue.say([{ who: 'narrator', text: blocked }]));
+      return;
+    }
+    void this.cutscene(async () => {
+      this.player.stop();
+      clock.toggle();
+      if (clock.now === 'night') this.options.achievements.unlock('nightowl');
+      this.shiftToast(clock.now);
+      await this.until(() => Math.abs(this.nightness - (clock.now === 'night' ? 1 : 0)) < 0.02);
+    });
+  }
+
+  /** "NIGHT SHIFT" / "DAY SHIFT", stamped across the top for a moment. */
+  private shiftToast(shift: Shift): void {
+    const toast = document.createElement('div');
+    toast.className = `shift-toast ${shift}`;
+    const title = document.createElement('strong');
+    title.textContent = shift === 'night' ? 'Night shift' : 'Day shift';
+    const sub = document.createElement('span');
+    sub.textContent = shift === 'night' ? 'The night crew clocks in.' : 'The day crew clocks in.';
+    toast.append(title, sub);
+    this.options.overlay.append(toast);
+    window.setTimeout(() => toast.remove(), 1800);
+  }
+
+  /** The light glides toward the shift that's on: the drawing darkens, the cells cool. */
+  private updateNight(dt: number): void {
+    const target = this.options.shift.now === 'night' ? 1 : 0;
+    const step = dt / SHIFT_FADE;
+    this.nightness =
+      target > this.nightness
+        ? Math.min(1, this.nightness + step)
+        : Math.max(0, this.nightness - step);
+    const night = this.spec.night ?? DEFAULT_NIGHT;
+    const tint = TINT.set(0xffffff).lerp(NIGHT_TINT.set(night.tint), this.nightness);
+    for (const m of this.tinted) m.color.copy(tint);
+    this.depth.tint(tint);
+    this.atmosphere.setNight(this.nightness, night);
+  }
+
+  /** A drawn object standing on the ground, sorted with the characters by its base. */
+  private addProp(drawing: Drawing, at: Px, [w, h]: readonly [number, number]): void {
+    const canvas = decalCanvas([w / PROP_PX, h / PROP_PX], drawing, 'shapes', PROP_PX);
+    const texture = new CanvasTexture(canvas);
+    texture.colorSpace = SRGBColorSpace;
+    const geometry = new PlaneGeometry(w, h);
+    const material = new MeshBasicMaterial({
+      map: texture,
+      toneMapped: false,
+      alphaTest: 0.5,
+      depthTest: false,
+      depthWrite: false,
+    });
+    const mesh = new Mesh(geometry, material);
+    mesh.position.set(at[0], -at[1] + h / 2, 2000);
+    mesh.renderOrder = at[1];
+    this.world.add(mesh);
+    this.disposables.push(texture, geometry, material);
+    this.tinted.push(material);
   }
 
   private addActor(look: CellLook, at: Px, seed = this.actors.length + 1): Actor {
@@ -423,6 +541,7 @@ export class PaintedScene implements Scene {
     for (let i = this.hotspots.length - 1; i >= 0; i--) {
       const h = this.hotspots[i];
       if (!h || (h.active && !h.active())) continue;
+      if (h.shift && h.shift !== this.options.shift.now) continue;
       const [cx, cy] = resolve(h.at);
       const [rx, ry] = h.radius;
       if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1) return h;
@@ -519,6 +638,11 @@ export class PaintedScene implements Scene {
     return [x, -y];
   }
 }
+
+/** Props are drawn in units of this many painting pixels. */
+const PROP_PX = 100;
+const TINT = new Color();
+const NIGHT_TINT = new Color();
 
 function resolve(spot: Spot): Px {
   return typeof spot === 'function' ? spot() : spot;

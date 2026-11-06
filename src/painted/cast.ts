@@ -3,6 +3,8 @@ import {
   DENNIS_LOOK,
   GARY_LOOK,
   HR_LOOK,
+  LUMI_LOOK,
+  LYSO_LOOK,
   MITO_LOOK,
   PAM_LOOK,
   PLAYER_BLINK_LOOK,
@@ -25,6 +27,8 @@ export type SpeakerId =
   | 'dennis'
   | 'printer'
   | 'steve'
+  | 'lyso'
+  | 'lumi'
   | 'narrator';
 
 export interface Speaker {
@@ -46,6 +50,8 @@ export const SPEAKERS: Record<SpeakerId, Speaker> = {
   dennis: { name: 'Dennis', look: DENNIS_LOOK, color: '#c4bcb5' },
   printer: { name: 'The Printer', look: PRINTER_LOOK, color: '#e0d4be' },
   steve: { name: 'Steve', look: STEVE_LOOK, color: '#c9d4b6' },
+  lyso: { name: 'Lyso (Night Janitor)', look: LYSO_LOOK, color: '#dcb0dc' },
+  lumi: { name: 'Lumi (Night Security)', look: LUMI_LOOK, color: '#b6f0e4' },
   narrator: { name: null, look: null, color: '#b9ab98' },
 };
 

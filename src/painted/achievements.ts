@@ -15,6 +15,8 @@ export const ACHIEVEMENTS = {
   soup: { title: 'Soup of the Day', description: 'Look into the fizzy pool.' },
   insides: { title: 'Know Thyself', description: 'See your own insides.' },
   mentor: { title: 'Just Add Water', description: 'Revive your mentor.' },
+  clockin: { title: 'Punching In', description: 'Clock in for the very first time.' },
+  nightowl: { title: 'Graveyard Shift', description: 'Work the night shift.' },
   bonk: { title: 'Bonk', description: 'Get bonked by the grazer three times.', hidden: true },
   approved: { title: 'Probationary', description: 'Get through onboarding.' },
   squeak: {
@@ -29,6 +31,15 @@ export const ACHIEVEMENTS = {
     hidden: true,
   },
   hotdesk: { title: 'Hot Desk', description: 'Send the Recruiter packing.' },
+  notes: {
+    title: 'Ships in the Night',
+    description: 'Carry notes between Pam (days) and Dennis (nights).',
+  },
+  snooze: {
+    title: 'Rise and Shine',
+    description: 'Wake the Recruiter with a vent.',
+    hidden: true,
+  },
   powerhouse: { title: 'The Powerhouse of the Cell', description: 'Find your energy department.' },
   hired: { title: 'Signed, Sealed, Engulfed', description: 'Sign your labor contract.' },
   jam: { title: 'PC LOAD LETTER', description: 'Fix the printer jam.' },

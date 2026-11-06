@@ -1153,3 +1153,141 @@ html {
   height: 100%;
   pointer-events: none;
 }
+
+/* ---- Day shift / night shift ---- */
+
+.shift-badge {
+  position: absolute;
+  top: max(18px, env(safe-area-inset-top, 0px));
+  left: max(18px, env(safe-area-inset-left, 0px));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px 6px 8px;
+  border: 2.5px solid var(--graphite);
+  border-radius: 8px 12px 10px 6px;
+  background: var(--paper);
+  box-shadow: 2px 3px 0 rgb(36 29 44 / 35%);
+  color: var(--graphite);
+  font-family: var(--font-hand);
+  font-size: 22px;
+  font-weight: 700;
+  rotate: -1.5deg;
+  cursor: var(--cursor-use, pointer);
+  transition:
+    background 0.4s,
+    color 0.4s;
+}
+
+.shift-badge:focus-visible {
+  outline: 3px solid #8fbbe3;
+}
+
+.shift-badge kbd {
+  padding: 0 6px;
+  border: 2px solid currentColor;
+  border-radius: 5px;
+  font-family: inherit;
+  font-size: 15px;
+  opacity: 0.7;
+}
+
+/* The sun: a yellow disc. At night, the badge goes dark and the disc becomes a moon. */
+.shift-icon {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--graphite);
+  border-radius: 50%;
+  background: #f6d36a;
+  overflow: hidden;
+  transition: background 0.4s;
+}
+
+.shift-icon::after {
+  content: '';
+  position: absolute;
+  top: -6px;
+  left: 30px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #2a3158;
+  transition: left 0.5s ease;
+}
+
+.shift-badge[data-shift='night'] {
+  background: #2a3158;
+  color: #e8e2f6;
+}
+
+.shift-badge[data-shift='night'] .shift-icon {
+  background: #f2e9b8;
+  border-color: #e8e2f6;
+}
+
+.shift-badge[data-shift='night'] .shift-icon::after {
+  left: 8px;
+}
+
+.shift-toast {
+  position: absolute;
+  top: 12%;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 10px 26px 12px;
+  border: 3px solid currentColor;
+  border-radius: 12px;
+  font-family: var(--font-hand);
+  translate: -50% 0;
+  rotate: -2deg;
+  pointer-events: none;
+  animation: shift-toast 1.8s ease both;
+}
+
+.shift-toast strong {
+  font-size: clamp(34px, 4.5vw, 56px);
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+
+.shift-toast span {
+  font-size: 20px;
+}
+
+.shift-toast.day {
+  color: #b0702a;
+  background: rgb(250 238 205 / 92%);
+}
+
+.shift-toast.night {
+  color: #d8d2f4;
+  background: rgb(26 30 64 / 88%);
+}
+
+@keyframes shift-toast {
+  0% {
+    opacity: 0;
+    scale: 1.4;
+  }
+
+  15%,
+  75% {
+    opacity: 1;
+    scale: 1;
+  }
+
+  100% {
+    opacity: 0;
+    scale: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shift-toast {
+    animation: none;
+  }
+}

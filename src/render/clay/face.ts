@@ -32,6 +32,7 @@ const MOODS: Record<Mood, FaceShape> = {
   smug: { eyeOpen: 0.55, eyeSize: 1, brow: 1, browLift: 0.03, browTilt: -0.2, blush: 0.9 },
   sad: { eyeOpen: 0.85, eyeSize: 1, brow: 1, browLift: 0.03, browTilt: -0.4, blush: 0.5 },
   determined: { eyeOpen: 0.75, eyeSize: 0.95, brow: 1, browLift: -0.02, browTilt: 0.4, blush: 0.7 },
+  sleepy: { eyeOpen: 0.08, eyeSize: 1, brow: 0, browLift: 0, browTilt: 0, blush: 0.6 },
 };
 
 const INK = 0x231a2e;

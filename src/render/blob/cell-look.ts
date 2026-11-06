@@ -12,6 +12,7 @@ import {
   folds,
   glasses,
   glint,
+  mop,
   plaster,
   smile,
   snout,
@@ -345,3 +346,35 @@ export function antennaDrawing(look: CellLook): Drawing | null {
 export function blushDrawing(look: CellLook): Drawing | null {
   return look.blush ? blush(look.blush) : null;
 }
+
+/**
+ * Lyso, the night janitor: a lysosome. In a cell, lysosomes break down waste; here, it
+ * mops. Lilac, round, unbothered, holding a mop it does not strictly need.
+ */
+export const LYSO_LOOK: CellLook = {
+  light: 0xdcb0dc,
+  shade: 0xa878ac,
+  width: 0.4,
+  height: 0.4,
+  flaps: 0.6,
+  eyes: beads(0.04, 0.09, 0.98),
+  blush: '#f0a0b8',
+  antenna: null,
+  extras: [{ drawing: mop(), size: 0.5, at: [0.36, 0.6], rotation: -0.25 }],
+};
+
+/**
+ * Lumi, night security: a dinoflagellate, so she glows in the dark. She is her own
+ * flashlight. Pale teal, with a badge and a little lantern antenna.
+ */
+export const LUMI_LOOK: CellLook = {
+  light: 0xb6f0e4,
+  shade: 0x6ec4bc,
+  width: 0.36,
+  height: 0.44,
+  flaps: 0.9,
+  eyes: beads(0.04, 0.09, 1),
+  blush: '#f0b0a0',
+  antenna: '#f6e27a',
+  extras: [{ drawing: badge(), size: 0.24, at: [0.18, 0.5] }],
+};

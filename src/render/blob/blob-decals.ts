@@ -378,3 +378,21 @@ export function plaster(): Drawing {
     pen.solid(pad, '#e8b090');
   };
 }
+
+/** A janitor's mop: a long handle and a floppy head of strings. */
+export function mop(): Drawing {
+  return (pen) => {
+    const handle = new Path2D();
+    handle.roundRect(-0.014, -0.12, 0.028, 0.34, 0.01);
+    pen.solid(handle, '#c99a62');
+    const head = new Path2D();
+    head.moveTo(-0.07, -0.12);
+    head.lineTo(0.07, -0.12);
+    for (let k = 0; k <= 6; k++) {
+      const x = 0.07 - (k / 6) * 0.14;
+      head.lineTo(x + 0.01, -0.21 - (k % 2) * 0.025);
+    }
+    head.closePath();
+    pen.solid(head, '#eae4d4');
+  };
+}

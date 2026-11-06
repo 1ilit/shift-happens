@@ -3,6 +3,7 @@ import type { Lane } from '../art/scenes/paths';
 import { CellCharacter } from '../render/blob/cell-character';
 import type { CellLook } from '../render/blob/cell-look';
 import type { Mood } from '../story/cutscene';
+import type { Shift } from './shift';
 import { route, stepToward, type Px } from './walk';
 
 /** Walking speed in painting pixels per second (at the front of the scene). */
@@ -16,6 +17,8 @@ const VIEW_TILT = 0.3;
 export const FEET_DEPTH = 10;
 /** Seconds to pop in or out of existence. */
 const POP_TIME = 0.45;
+/** Seconds to fade out (or in) at a shift change. */
+const DUTY_FADE = 0.5;
 
 /** Size in pixels per model unit at a given depth (y) in the scene. */
 export type DepthScale = (y: number) => number;
@@ -39,6 +42,10 @@ export class Actor {
   size = 1;
   /** The face it goes back to after a conversation (tired, cheerful...). */
   restMood: Mood = 'neutral';
+  /** The only shift this character works (null: it's there on both). */
+  shift: Shift | null = null;
+  /** Whether its shift is on (set by the scene); off duty, it fades out of the room. */
+  onDuty = true;
   /** What the eyes follow, as a point in painting pixels (null: look ahead). */
   lookAt: () => Px | null = () => null;
   private target: Px | null = null;
@@ -51,6 +58,9 @@ export class Actor {
   private presenceTarget = 1;
   private popClock = 0;
   private popDone: (() => void) | null = null;
+  /** 0 (clocked out) .. 1 (on duty); fades when the shift changes. */
+  private duty = 1;
+  private dutyKnown = false;
 
   constructor(
     look: CellLook,
@@ -107,8 +117,9 @@ export class Actor {
     this.presenceTarget = 0;
   }
 
+  /** There, and on duty. */
   get visible(): boolean {
-    return this.presence > 0;
+    return this.presence > 0 && this.onDuty;
   }
 
   /** Moves along, called once per fixed step. */
@@ -139,11 +150,12 @@ export class Actor {
   /** Places and animates the character, called once per rendered frame. */
   render(dt: number, time: number, scaleAt: DepthScale): void {
     this.updatePresence(dt);
+    this.updateDuty(dt);
     const pop =
-      this.presenceTarget === 1 && this.presence < 1
+      (this.presenceTarget === 1 && this.presence < 1
         ? Math.sin(this.presence * Math.PI * 0.9) * 1.15
-        : this.presence;
-    this.rig.visible = this.presence > 0;
+        : this.presence) * this.duty;
+    this.rig.visible = this.presence > 0 && this.duty > 0;
     this.rig.position.set(this.pos[0], -this.pos[1] + this.lift, this.pos[1] * FEET_DEPTH);
     this.sortByFeet();
     this.rig.scale.setScalar(scaleAt(this.pos[1]) * this.size * Math.max(0.0001, pop));
@@ -171,6 +183,18 @@ export class Actor {
   dispose(): void {
     this.character.dispose();
     this.rig.removeFromParent();
+  }
+
+  /** Fades in or out as its shift starts or ends (straight away the first time). */
+  private updateDuty(dt: number): void {
+    const target = this.onDuty ? 1 : 0;
+    if (!this.dutyKnown) {
+      this.dutyKnown = true;
+      this.duty = target;
+      return;
+    }
+    const step = dt / DUTY_FADE;
+    this.duty = target > this.duty ? Math.min(1, this.duty + step) : Math.max(0, this.duty - step);
   }
 
   private updatePresence(dt: number): void {

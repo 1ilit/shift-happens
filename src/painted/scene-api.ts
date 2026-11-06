@@ -6,6 +6,8 @@ import type { Line } from './cast';
 import type { Checklist } from './checklist';
 import type { Holding } from './holding';
 import type { CloseUpSpec } from './close-up';
+import type { Drawing } from '../render/blob/blob-decals';
+import type { Shift } from './shift';
 import type { Px } from './walk';
 
 /** A point that may move (to follow an actor). */
@@ -28,6 +30,24 @@ export interface Hotspot {
   active?: () => boolean;
   /** The cursor over it: someone to talk to, a way out, or (by default) a thing to use. */
   cursor?: CursorKind;
+  /** Only there on this shift (it's there on both if unset). */
+  shift?: Shift;
+}
+
+/** The day and night shifts, as a script sees them. */
+export interface ShiftApi {
+  readonly now: Shift;
+  /** Whether the blob has clocked in (and so can change shifts). */
+  readonly unlocked: boolean;
+  /** Clocks him in: SHIFT works from now on. */
+  unlock(): void;
+  /** Calls `listener` on every shift change (while this scene is around). */
+  onChange(listener: (shift: Shift) => void): void;
+  /**
+   * While `reason` returns a line, pressing SHIFT just says it instead of changing over
+   * (HR mid-speech, say).
+   */
+  block(reason: () => string | null): void;
 }
 
 /**
@@ -72,6 +92,13 @@ export interface SceneApi {
   closeUp(spec: CloseUpSpec): Promise<void>;
   /** A big title card in the middle of the screen, for a moment. */
   card(title: string, subtitle?: string): Promise<void>;
+  /** Day shift and night shift. */
+  readonly shift: ShiftApi;
+  /**
+   * A drawn object standing in the scene (a time clock, a sign): `size` painting pixels
+   * across and tall, its base centred on `at`. Characters pass in front of or behind it.
+   */
+  addProp(drawing: Drawing, at: Px, size: readonly [number, number]): void;
   /** Where on-screen UI goes (for a script's own panels). */
   readonly overlay: HTMLElement;
   /** Runs when the scene is gone for good (to clean up a script's own panels). */

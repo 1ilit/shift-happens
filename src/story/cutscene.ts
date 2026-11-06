@@ -7,7 +7,15 @@ export type SpeakerId =
   'you' | 'mito' | 'gary' | 'hr' | 'recruiter' | 'bigmac' | 'ceo' | 'flash' | 'zip' | 'narrator';
 
 /** Facial expression the speaker's clay face shows for a line. */
-export type Mood = 'neutral' | 'happy' | 'surprised' | 'annoyed' | 'smug' | 'sad' | 'determined';
+export type Mood =
+  | 'neutral'
+  | 'happy'
+  | 'surprised'
+  | 'annoyed'
+  | 'smug'
+  | 'sad'
+  | 'determined'
+  | 'sleepy';
 
 export type CutsceneStep =
   /** A full-screen title card, e.g. an act title or a promotion. */

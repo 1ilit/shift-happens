@@ -3,6 +3,7 @@ import {
   BufferAttribute,
   BufferGeometry,
   CanvasTexture,
+  Color,
   CircleGeometry,
   DirectionalLight,
   HemisphereLight,
@@ -29,6 +30,8 @@ export interface Animated {
 export class Atmosphere {
   private readonly animated: Animated[] = [];
   private readonly disposables: { dispose(): void }[] = [];
+  private hemisphere: HemisphereLight | null = null;
+  private key: DirectionalLight | null = null;
 
   constructor(
     private readonly world: Scene,
@@ -75,6 +78,19 @@ export class Atmosphere {
     };
   }
 
+  /**
+   * How far into the night shift the light is (0 day .. 1 night): the characters' sky and
+   * ground light shift toward the night colours, and the key light dims.
+   */
+  setNight(amount: number, night: { sky: number; ground: number }): void {
+    const { sky, ground } = this.spec.ambient;
+    if (this.hemisphere) {
+      this.hemisphere.color.set(sky).lerp(SCRATCH.set(night.sky), amount);
+      this.hemisphere.groundColor.set(ground).lerp(SCRATCH.set(night.ground), amount);
+    }
+    if (this.key) this.key.intensity = 1.6 - amount * 0.8;
+  }
+
   update(time: number): void {
     for (const a of this.animated) a.update(time);
   }
@@ -87,7 +103,9 @@ export class Atmosphere {
     const { sky, ground } = this.spec.ambient;
     const key = new DirectionalLight(0xf2e8ff, 1.6);
     key.position.set(-300, 400, 600);
-    this.world.add(new HemisphereLight(sky, ground, 1.6), key);
+    this.key = key;
+    this.hemisphere = new HemisphereLight(sky, ground, 1.6);
+    this.world.add(this.hemisphere, key);
     // Each glowing spot warms whatever walks nearby.
     for (const { at, light } of this.spec.glows) {
       if (!light) continue;
@@ -198,6 +216,8 @@ export class Atmosphere {
     });
   }
 }
+
+const SCRATCH = new Color();
 
 /** A white circle that fades to transparent at the edge, for soft glows. */
 function softGlowTexture(): CanvasTexture {

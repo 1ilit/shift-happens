@@ -9,7 +9,7 @@ import { hop } from './moves';
 /**
  * Scene 2, "Onboarding": HR pops in, hires the blob on the spot and hands over a
  * checklist. Three errands (ID photo, medical, meet your mentor), then HR waits by the
- * exit to stamp him approved.
+ * exit to stamp him approved. (No shifts yet: those start with his first real shift.)
  *
  * - ID photo: the still pool, guarded by a slow grazer that bonks you out of its way.
  * - Medical: up through the crack to the microscope ledge (its own side area).

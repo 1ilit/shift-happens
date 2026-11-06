@@ -29,6 +29,13 @@ export interface PaintedSceneSpec {
    * over everything, so keep them where the blob can't walk.
    */
   glows: readonly Glow[];
+  /**
+   * The night shift's look: what the drawing is multiplied by, and the characters' sky
+   * and ground light. Defaults to a deep blue night.
+   */
+  night?: { tint: number; sky: number; ground: number };
+  /** What the narrator says when SHIFT is pressed before the blob has clocked in. */
+  lockedShift?: string;
   /** Drifting specks in the water. */
   snow: { count: number; color: number };
   /** What happens in the scene: characters, things to click, dialogue. */

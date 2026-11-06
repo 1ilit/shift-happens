@@ -21,6 +21,11 @@ export class Holding {
     this.element.hidden = false;
   }
 
+  /** True when nothing is being carried. */
+  get empty(): boolean {
+    return this.item === null;
+  }
+
   has(id: string): boolean {
     return this.item?.id === id;
   }

@@ -42,6 +42,8 @@ const EYE: Record<Mood, [number, number]> = {
   smug: [0.5, 1],
   sad: [0.75, 0.95],
   determined: [0.62, 0.95],
+  // Eyes shut (asleep on the job).
+  sleepy: [0.06, 1],
 };
 
 /**
