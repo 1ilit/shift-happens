@@ -44,7 +44,7 @@ const ERUPT = 1.4;
 const VENT_REACH = 135;
 
 /** Tired without an energy department; zippy with one. */
-const TIRED_SPEED = 0.7;
+const TIRED_SPEED = 0.8;
 const ENERGISED_SPEED = 1.15;
 
 export async function officeScript(api: SceneApi): Promise<void> {
@@ -87,6 +87,7 @@ export async function officeScript(api: SceneApi): Promise<void> {
   ]);
   api.addHotspot({
     id: 'break-room',
+    cursor: 'go',
     label: 'Break room',
     at: [BREAK_DOOR[0], BREAK_DOOR[1] - 80],
     radius: [80, 110],
@@ -199,6 +200,7 @@ function addCoworkers(api: SceneApi): void {
 
   api.addHotspot({
     id: 'pam',
+    cursor: 'talk',
     label: 'Pam',
     at: () => [pam.pos[0], pam.pos[1] - 50],
     radius: [70, 70],
@@ -222,6 +224,7 @@ function addCoworkers(api: SceneApi): void {
   });
   api.addHotspot({
     id: 'dennis',
+    cursor: 'talk',
     label: 'Dennis',
     at: () => [dennis.pos[0], dennis.pos[1] - 50],
     radius: [70, 70],
@@ -238,6 +241,7 @@ function addCoworkers(api: SceneApi): void {
   });
   api.addHotspot({
     id: 'gary',
+    cursor: 'talk',
     label: 'Gary',
     at: () => [gary.pos[0], gary.pos[1] - 40],
     radius: [80, 60],
@@ -274,6 +278,7 @@ function addPrinter(api: SceneApi): void {
 
   api.addHotspot({
     id: 'printer',
+    cursor: 'talk',
     label: 'The printer',
     at: [PRINTER[0], PRINTER[1] - 50],
     radius: [110, 70],
@@ -329,6 +334,7 @@ function addRecruiter(api: SceneApi, recruiter: Actor): { gone: boolean } {
 
   api.addHotspot({
     id: 'recruiter',
+    cursor: 'talk',
     label: 'The Recruiter',
     at: () => [recruiter.pos[0], recruiter.pos[1] - 80],
     radius: [130, 110],
@@ -485,6 +491,7 @@ function addMito(api: SceneApi, mito: Actor, unguarded: () => boolean, onFound: 
 
   api.addHotspot({
     id: 'mito',
+    cursor: 'talk',
     label: 'Small orange bean',
     at: () => [mito.pos[0], mito.pos[1] - 60],
     radius: [70, 60],

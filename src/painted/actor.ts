@@ -6,7 +6,7 @@ import type { Mood } from '../story/cutscene';
 import { route, stepToward, type Px } from './walk';
 
 /** Walking speed in painting pixels per second (at the front of the scene). */
-const WALK_SPEED = 230;
+const WALK_SPEED = 380;
 /** How far the 3D characters tip toward the camera, to match the painting's high angle. */
 const VIEW_TILT = 0.3;
 /**

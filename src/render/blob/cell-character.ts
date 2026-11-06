@@ -126,7 +126,7 @@ export class CellCharacter {
     this.wasMoving = state.moving;
     this.jiggle = lerp(this.jiggle, 0, damp(2.5, dt));
     this.crawl = lerp(this.crawl, state.moving ? 1 : 0, damp(6, dt));
-    if (state.moving) this.walkPhase += dt * 8;
+    if (state.moving) this.walkPhase += dt * 11;
     this.idle = state.moving ? 0 : this.idle + dt;
 
     // Scoot along with a squishy hop, leaning into the direction of travel.

@@ -14,6 +14,7 @@ import { damp, lerp } from '../core/math';
 import type { GameContext } from '../game-context';
 import { PLAYER_LOOK, type CellLook } from '../render/blob/cell-look';
 import type { Pointer } from '../systems/pointer';
+import { cursor } from '../ui/cursors';
 import { Actor } from './actor';
 import { Atmosphere } from './atmosphere';
 import type { Line } from './cast';
@@ -404,7 +405,7 @@ export class PaintedScene implements Scene {
     });
   }
 
-  /** Hovering something you can use: a hand cursor and its name beside it. */
+  /** Hovering something: its cursor (use, talk, go) and its name beside it. */
   private updateHover(): void {
     const { pointer } = this.options;
     const canvas = this.ctx.renderer.webgl.domElement;
@@ -412,7 +413,7 @@ export class PaintedScene implements Scene {
       pointer.active && !this.dialogue.open && this.busy === 0
         ? this.hotspotAt(this.screenToPainting(pointer.x, pointer.y))
         : null;
-    canvas.style.cursor = hotspot ? 'pointer' : 'default';
+    canvas.style.cursor = cursor(hotspot ? (hotspot.cursor ?? 'use') : 'walk');
     this.hoverLabel.hidden = !hotspot;
     if (!hotspot) return;
     this.hoverLabel.textContent = hotspot.label;

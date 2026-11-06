@@ -12,6 +12,7 @@ import { Renderer } from './render/renderer';
 import { Input } from './systems/input';
 import { Pointer } from './systems/pointer';
 import { Story } from './painted/story';
+import { installCursors } from './ui/cursors';
 
 function element<T extends HTMLElement>(selector: string): T {
   const node = document.querySelector<T>(selector);
@@ -28,6 +29,7 @@ function element<T extends HTMLElement>(selector: string): T {
  *   ?old      the previous version (title, campaign); ?step=N jumps into it
  */
 function boot(): void {
+  installCursors();
   const params = new URLSearchParams(window.location.search);
   if (params.has('map')) {
     // Map of the scenes so far; doesn't start the game.

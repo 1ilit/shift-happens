@@ -1,4 +1,5 @@
 import { decalCanvas, type Drawing } from '../render/blob/blob-decals';
+import { cursor } from '../ui/cursors';
 
 /** Something on a close-up you can click. */
 export interface CloseUpItem {
@@ -106,7 +107,7 @@ export class CloseUpView {
 
   private hover(e: PointerEvent): void {
     const item = this.talk.open() || this.using ? null : this.itemAt(e);
-    this.canvas.style.cursor = item ? 'pointer' : 'default';
+    this.canvas.style.cursor = cursor(item ? 'use' : 'walk');
     this.label.hidden = !item;
     if (!item) return;
     this.label.textContent = item.label;

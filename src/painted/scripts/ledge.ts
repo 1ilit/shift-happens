@@ -37,6 +37,7 @@ export async function ledgeScript(api: SceneApi): Promise<void> {
   });
   api.addHotspot({
     id: 'hr',
+    cursor: 'talk',
     label: 'HR',
     at: () => [hr.pos[0], hr.pos[1] - 70],
     radius: [70, 90],

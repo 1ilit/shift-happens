@@ -1,4 +1,5 @@
 import type { CellLook } from '../render/blob/cell-look';
+import type { CursorKind } from '../ui/cursors';
 import type { Actor } from './actor';
 import type { Line } from './cast';
 import type { Checklist } from './checklist';
@@ -23,6 +24,8 @@ export interface Hotspot {
   use(): Promise<void> | void;
   /** Hidden and unclickable while this returns false. */
   active?: () => boolean;
+  /** The cursor over it: someone to talk to, a way out, or (by default) a thing to use. */
+  cursor?: CursorKind;
 }
 
 /**

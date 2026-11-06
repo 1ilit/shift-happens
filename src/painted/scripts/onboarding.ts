@@ -37,6 +37,7 @@ export async function onboardingScript(api: SceneApi): Promise<void> {
   addErrands(api);
   api.addHotspot({
     id: 'hr',
+    cursor: 'talk',
     label: 'HR',
     at: () => [hr.pos[0], hr.pos[1] - 70],
     radius: [70, 90],
@@ -180,6 +181,7 @@ function addErrands(api: SceneApi): void {
   // The crack leads up to the microscope ledge.
   api.addHotspot({
     id: 'crack',
+    cursor: 'go',
     label: 'Crack in the wall',
     at: [CRACK[0], CRACK[1] - 120],
     radius: [90, 170],
@@ -274,6 +276,7 @@ function addGary(api: SceneApi): void {
 
   api.addHotspot({
     id: 'gary',
+    cursor: 'talk',
     label: 'Gary',
     at: () => [awake.pos[0], awake.pos[1] - 40],
     radius: [80, 60],

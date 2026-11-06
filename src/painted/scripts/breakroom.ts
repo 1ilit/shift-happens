@@ -114,6 +114,7 @@ export function breakroomScript(api: SceneApi): void {
   ];
   api.addHotspot({
     id: 'steve',
+    cursor: 'talk',
     label: 'Steve',
     at: () => [steve.pos[0], steve.pos[1] - 60],
     radius: [80, 80],
