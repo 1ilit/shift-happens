@@ -1,3 +1,4 @@
+import { audio } from '../../audio/audio';
 import {
   COWORKERS,
   DESK,
@@ -94,6 +95,7 @@ export async function officeScript(api: SceneApi): Promise<void> {
     standAt: [TIME_CLOCK[0] + 20, TIME_CLOCK[1] + 140],
     use: async () => {
       if (api.shift.unlocked) {
+        audio.play('punch');
         await api.say([
           { who: 'narrator', text: '*ka-CHUNK*. Clocked in. Again. Day 1.' },
           { who: 'narrator', text: 'It is always Day 1. Day 2 is scheduled for the Cambrian.' },
@@ -106,8 +108,9 @@ export async function officeScript(api: SceneApi): Promise<void> {
           text: "The time clock. It says nine o'clock. It always says nine o'clock.",
         },
         { who: 'narrator', text: 'You wriggle your brand-new punch card into the slot.' },
-        { who: 'narrator', text: '*ka-CHUNK*' },
       ]);
+      audio.play('punch');
+      await api.say([{ who: 'narrator', text: '*ka-CHUNK*' }]);
       api.shift.unlock();
       api.checklist.tick('clock');
       api.achieve('clockin');
@@ -288,6 +291,7 @@ export async function officeScript(api: SceneApi): Promise<void> {
           ]
         : []),
     ]);
+    audio.play('bell');
     await api.say([{ who: 'narrator', text: '*DING DING* The end-of-shift bell.' }]);
     await api.card('Promoted!', 'Intern → Associate');
     await api.say([{ who: 'hr', text: 'Off you go, Associate! The exit is that way.' }]);
@@ -568,6 +572,7 @@ function addRecruiter(api: SceneApi, recruiter: Actor): { gone: boolean } {
   let singed = 0;
   /** Seconds left of nine o'clock: every vent erupting at once, as the day shift starts. */
   let morning = 0;
+  const erupting = VENTS.map(() => false);
   let asleep = false;
   const sleep = (on: boolean): void => {
     asleep = on;
@@ -639,6 +644,12 @@ function addRecruiter(api: SceneApi, recruiter: Actor): { gone: boolean } {
     VENTS.forEach((v, i) => {
       const heat = ventHeat(i);
       glows[i]?.set(heat === 1 ? 0.9 + Math.sin(clock * 30) * 0.1 : heat);
+      // A whoosh as it goes off, louder the closer he is.
+      if (heat === 1 && !erupting[i]) {
+        const near = 1 - Math.abs(player.pos[0] - v[0]) / 1600;
+        if (near > 0) audio.play('erupt', { volume: near, pitch: 0.9 + i * 0.1 });
+      }
+      erupting[i] = heat === 1;
       if (heat < 1) {
         burned.delete(i);
         return;
@@ -704,6 +715,7 @@ function addRecruiter(api: SceneApi, recruiter: Actor): { gone: boolean } {
       void api.cutscene(async () => {
         player.stop();
         recruiter.stop();
+        audio.play('slurp', { pitch: 0.8 });
         await player.pop(false);
         recruiter.character.boing(1);
         recruiter.size = 1.12;
@@ -732,6 +744,7 @@ function addRecruiter(api: SceneApi, recruiter: Actor): { gone: boolean } {
       state.hits++;
       recruiter.stop();
       recruiter.character.boing(1.2);
+      audio.play('bonk', { pitch: 0.7 });
       recruiter.character.setMood('surprised');
       const away = Math.sign(recruiter.pos[0] - vent[0]) || 1;
       await hop(api, recruiter, clampToWalkable(OFFICE_LANES, [vent[0] + away * 260, vent[1]]), 0);
@@ -811,6 +824,7 @@ function addMito(api: SceneApi, mito: Actor, unguarded: () => boolean, onFound: 
       // He swallows it: the bean hops in, there's a muffled thump.
       swallowed = true;
       await hop(api, mito, [player.pos[0], player.pos[1] + 1], 60);
+      audio.play('slurp', { pitch: 1.3 });
       await mito.pop(false);
       player.character.boing(1.3);
       await api.say([
@@ -825,7 +839,8 @@ function addMito(api: SceneApi, mito: Actor, unguarded: () => boolean, onFound: 
       ]);
       lens.dispose();
       player.speed = ENERGISED_SPEED;
-      player.restMood = 'happy';
+      // A happy moment, then his normal, wide-open eye (a squint that stays looks stuck).
+      player.restMood = 'neutral';
       player.character.setMood('happy');
       await api.say([{ who: 'narrator', text: 'You feel ENERGISED.' }]);
       api.achieve('powerhouse');

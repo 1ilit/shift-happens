@@ -1,3 +1,4 @@
+import { audio } from '../../audio/audio';
 import { CRACK, GARY_ROCK, ONBOARDING_LANES, POOLS, SEEP } from '../../art/scenes/onboarding';
 import { GARY_DRY_LOOK, GARY_LOOK, GRAZER_LOOK, HR_LOOK } from '../../render/blob/cell-look';
 import type { Actor } from '../actor';
@@ -254,6 +255,7 @@ function addGary(api: SceneApi): void {
       await hop(api, dry, underDrip, 0);
       await api.say([{ who: 'narrator', text: 'You set him down under the drip.' }]);
       await api.wait(0.8);
+      audio.play('drip');
       await api.say([{ who: 'narrator', text: 'Drip.' }]);
       await api.wait(0.6);
       // He soaks it up and puffs back to life.
@@ -334,6 +336,7 @@ function addGrazer(api: SceneApi, guarding: Px): void {
       api.player.stop();
       api.player.character.setMood('annoyed');
       api.player.character.boing(1);
+      audio.play('bonk');
       grazer.character.boing(0.5);
       const pushed = clampToWalkable(ONBOARDING_LANES, [px + away * 230, py]);
       await hop(api, api.player, pushed, 0);
@@ -348,7 +351,7 @@ function addGrazer(api: SceneApi, guarding: Px): void {
           { who: 'narrator', text: 'It is very busy eating.' },
         ]);
       }
-      api.player.character.setMood('neutral');
+      api.player.character.setMood(api.player.restMood);
     });
   });
 }

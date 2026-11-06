@@ -1,3 +1,4 @@
+import { audio } from '../../audio/audio';
 import { circle, ellipse, type DecalPen } from '../../render/blob/blob-decals';
 import type { CloseUpSpec } from '../close-up';
 import type { SceneApi } from '../scene-api';
@@ -31,6 +32,7 @@ export function deskCloseUp(api: SceneApi): CloseUpSpec {
         radius: [0.22, 0.18],
         use: () => {
           squeaks++;
+          audio.play('squeak', { pitch: 0.95 + (squeaks % 3) * 0.08 });
           if (squeaks === 3) api.achieve('squeak');
           return squeaks === 1
             ? narrate(

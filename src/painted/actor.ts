@@ -1,3 +1,4 @@
+import { audio } from '../audio/audio';
 import { Group, Mesh, type Object3D } from 'three';
 import type { Lane } from '../art/scenes/paths';
 import { CellCharacter } from '../render/blob/cell-character';
@@ -114,6 +115,7 @@ export class Actor {
   pop(into: boolean): Promise<void> {
     this.presenceTarget = into ? 1 : 0;
     this.popClock = 0;
+    audio.play(into ? 'pop' : 'unpop', { pitch: 0.9 + Math.random() * 0.2 });
     if (into) this.character.boing(1);
     return new Promise((resolve) => (this.popDone = resolve));
   }

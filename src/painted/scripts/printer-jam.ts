@@ -1,3 +1,4 @@
+import { audio } from '../../audio/audio';
 import { circle, decalCanvas, ellipse, type DecalPen } from '../../render/blob/blob-decals';
 import type { CloseUpSpec } from '../close-up';
 import type { SceneApi } from '../scene-api';
@@ -104,6 +105,7 @@ export function printerJamCloseUp(api: SceneApi): { spec: CloseUpSpec; isFixed: 
       drawCounter(ctx, crossed.size);
       if (!solved && crossed.size === 0 && !held) {
         solved = true;
+        audio.play('solve');
         void finish();
       }
     },
@@ -111,6 +113,7 @@ export function printerJamCloseUp(api: SceneApi): { spec: CloseUpSpec; isFixed: 
       canGrab: (x, y) => (!solved && knotAt(x, y) ? 'Chromosome knot' : null),
       down: (x, y) => {
         held = solved ? null : knotAt(x, y);
+        if (held) audio.play('grab');
         return held !== null;
       },
       move: (x, y) => {
@@ -119,6 +122,7 @@ export function printerJamCloseUp(api: SceneApi): { spec: CloseUpSpec; isFixed: 
         held.y = Math.max(-BOUNDS.y, Math.min(BOUNDS.y, y));
       },
       up: () => {
+        if (held) audio.play('grab', { pitch: 0.75 });
         held = null;
       },
     },

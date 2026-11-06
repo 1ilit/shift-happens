@@ -59,6 +59,7 @@ export const VENT_SCENE: PaintedSceneSpec = {
   })),
   lockedShift: "You can't change shifts. You don't have a job yet. You barely have a body.",
   snow: { count: 260, color: 0xdfe4f2 },
+  music: 'vent',
   script: ventScript,
 };
 
@@ -82,6 +83,7 @@ export const ONBOARDING_SCENE: PaintedSceneSpec = {
   ],
   snow: { count: 220, color: 0xf0e6dc },
   lockedShift: "No shifts yet. You're still in onboarding. Shifts start once HR approves you.",
+  music: 'onboarding',
   script: onboardingScript,
 };
 
@@ -106,6 +108,7 @@ export const LEDGE_SCENE: PaintedSceneSpec = {
     },
   ],
   snow: { count: 90, color: 0xdfe6f2 },
+  music: 'ledge',
   script: ledgeScript,
 };
 
@@ -126,6 +129,7 @@ export const OFFICE_SCENE: PaintedSceneSpec = {
     light: { color: 0xffa060, intensity: 2.2, distance: 600 },
   })),
   snow: { count: 200, color: 0xf2e6dc },
+  music: 'office',
   script: officeScript,
 };
 
@@ -149,6 +153,7 @@ export const BREAKROOM_SCENE: PaintedSceneSpec = {
     },
   ],
   snow: { count: 60, color: 0xf2e6dc },
+  music: 'breakroom',
   script: breakroomScript,
 };
 

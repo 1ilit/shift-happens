@@ -1,3 +1,4 @@
+import { audio } from '../audio/audio';
 import { circle, decalCanvas } from '../render/blob/blob-decals';
 
 /** One achievement: what it's called, how you get it, and whether it's a secret. */
@@ -126,6 +127,7 @@ export class Achievements {
     this.unlocked.add(id);
     save([...this.unlocked]);
     this.toast(ACHIEVEMENTS[id]);
+    audio.play('achieve');
   }
 
   private toast(def: AchievementDef): void {

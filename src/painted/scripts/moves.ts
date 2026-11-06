@@ -1,3 +1,4 @@
+import { audio } from '../../audio/audio';
 import type { Actor } from '../actor';
 import type { SceneApi } from '../scene-api';
 import type { Px } from '../walk';
@@ -19,6 +20,7 @@ export function hop(
   const start: Px = [...actor.pos];
   let t = 0;
   actor.character.boing(0.6);
+  audio.play('hop', { pitch: 0.85 + Math.random() * 0.3 });
   return new Promise((resolve) => {
     const stop = api.onStep((dt) => {
       t = Math.min(1, t + dt / HOP_TIME);

@@ -1,8 +1,24 @@
-import { portraitFor, SPEAKERS, type Line } from './cast';
+import { audio } from '../audio/audio';
+import { portraitFor, SPEAKERS, type Line, type SpeakerId } from './cast';
 
 /** Typing speed in letters per second, and the extra beat after punctuation. */
 const TYPE_RATE = 42;
 const PAUSE: Record<string, number> = { ',': 0.08, '.': 0.18, '!': 0.18, '?': 0.18 };
+/** How high each speaker's voice blips are (null: the narrator, who just taps). */
+const VOICES: Record<SpeakerId, number | null> = {
+  you: 1.25,
+  hr: 1.45,
+  gary: 0.55,
+  recruiter: 0.6,
+  mito: 1.7,
+  pam: 1.35,
+  dennis: 0.8,
+  printer: 0.7,
+  steve: 0.95,
+  lyso: 1.05,
+  lumi: 1.6,
+  narrator: null,
+};
 
 /**
  * The bottom dialogue box: a paper card with the speaker's pencil portrait and name,
@@ -70,6 +86,7 @@ export class DialogueBox {
 
   /** Finishes typing the current line, or moves on to the next one. */
   advance(): void {
+    if (this.open) audio.play('click');
     if (!this.open) return;
     const line = this.lines[this.index];
     if (line && this.letters < line.text.length) {
@@ -97,11 +114,24 @@ export class DialogueBox {
       if (this.clock < cost) break;
       this.clock -= cost;
       this.letters++;
+      this.voice(line, this.letters);
     }
     // Only touch the page when another letter has appeared (each change costs a layout).
     if (this.letters === this.shown) return;
     this.render();
     this.element.classList.toggle('done', this.letters >= line.text.length);
+  }
+
+  /** A little blip of a voice every other letter (a soft pencil tap for the narrator). */
+  private voice(line: Line, letters: number): void {
+    const letter = line.text[letters - 1] ?? ' ';
+    if (!/[a-z0-9]/i.test(letter) || letters % 2) return;
+    const pitch = VOICES[line.who];
+    if (pitch === null) {
+      if (letters % 4 === 0) audio.play('tap');
+      return;
+    }
+    audio.play('blip', { pitch: pitch * (0.94 + Math.random() * 0.12) });
   }
 
   dispose(): void {

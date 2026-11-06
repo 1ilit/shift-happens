@@ -1,3 +1,4 @@
+import { audio } from '../audio/audio';
 import type { Scene } from '../core/scene';
 import type { GameContext } from '../game-context';
 
@@ -117,6 +118,9 @@ export class IntroCrawl implements Scene {
       if (this.clock < cost) break;
       this.clock -= cost;
       this.letters++;
+      if (this.letters % 2 === 0 && /\S/.test(this.text[this.letters - 1] ?? ' ')) {
+        audio.play('type', { pitch: 0.9 + Math.random() * 0.2 });
+      }
     }
   }
 

@@ -1,3 +1,4 @@
+import { audio } from '../audio/audio';
 export interface ChecklistItem {
   id: string;
   label: string;
@@ -41,6 +42,7 @@ export class Checklist {
     if (this.done.has(id)) return;
     this.done.add(id);
     this.rows.get(id)?.classList.add('ticked');
+    audio.play('tick');
   }
 
   /** Whether an item is on the current list. */

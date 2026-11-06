@@ -1,3 +1,4 @@
+import { audio } from '../audio/audio';
 /**
  * What the blob is carrying (one thing at a time), shown as a little paper tag under the
  * checklist. It carries over between scenes, so a lost thing found in one room can be
@@ -16,6 +17,7 @@ export class Holding {
 
   /** Picks something up (replacing whatever was held). */
   take(id: string, label: string): void {
+    audio.play('pickup');
     this.item = { id, label };
     this.element.textContent = `Holding: ${label}`;
     this.element.hidden = false;

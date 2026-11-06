@@ -1,3 +1,4 @@
+import { audio } from '../audio/audio';
 import type { Texture } from 'three';
 import {
   CanvasTexture,
@@ -94,6 +95,8 @@ export class PaintedScene implements Scene {
   private readonly shiftBlocks: (() => string | null)[] = [];
   /** 0 = full day light, 1 = full night; glides toward the shift that's on. */
   private nightness = 0;
+  /** Distance walked since the last footstep. */
+  private stride = 0;
   private readonly arrived: Promise<void>;
   private resolveArrived: () => void = () => undefined;
   private arriving = true;
@@ -166,6 +169,8 @@ export class PaintedScene implements Scene {
   enter(): void {
     this.ctx.renderer.setPost(null);
     this.warmUp();
+    audio.music(this.spec.music ?? null);
+    audio.setNight(this.options.shift.now === 'night');
     if ('born' in this.spec.arrival) {
       this.player.character.setMood('surprised');
       void this.player.pop(true);
@@ -247,7 +252,9 @@ export class PaintedScene implements Scene {
       this.onClick(this.screenToPainting(pointer.x, pointer.y));
     }
 
+    const [wasX, wasY] = this.player.pos;
     for (const actor of this.actors) actor.step(dt, this.scaleAt, SCALE_FRONT);
+    this.footsteps(Math.hypot(this.player.pos[0] - wasX, this.player.pos[1] - wasY));
     for (const hook of this.stepHooks) hook(dt);
     this.guardTheExit();
     for (let i = this.waiters.length - 1; i >= 0; i--) {
@@ -328,13 +335,14 @@ export class PaintedScene implements Scene {
       addGlow: (at, size, color) => this.atmosphere.addControlledGlow(at, size, color),
       card: (title, subtitle) => this.card(title, subtitle),
       closeUp: (spec) =>
-        this.cutscene(
-          () =>
-            new CloseUpView(this.options.overlay, spec, {
-              open: () => this.dialogue.open,
-              advance: () => this.dialogue.advance(),
-            }).closed,
-        ),
+        this.cutscene(async () => {
+          audio.play('paper');
+          await new CloseUpView(this.options.overlay, spec, {
+            open: () => this.dialogue.open,
+            advance: () => this.dialogue.advance(),
+          }).closed;
+          audio.play('paper', { pitch: 0.8 });
+        }),
       overlay: this.options.overlay,
       shift: this.shiftApi(),
       addProp: (drawing, at, size) => this.addProp(drawing, at, size),
@@ -381,6 +389,8 @@ export class PaintedScene implements Scene {
     void this.cutscene(async () => {
       this.player.stop();
       clock.toggle();
+      audio.play(clock.now === 'night' ? 'night' : 'bell');
+      audio.setNight(clock.now === 'night');
       if (clock.now === 'night') this.options.achievements.unlock('nightowl');
       this.shiftToast(clock.now);
       await this.until(() => Math.abs(this.nightness - (clock.now === 'night' ? 1 : 0)) < 0.02);
@@ -463,6 +473,7 @@ export class PaintedScene implements Scene {
       use: async () => {
         pokes++;
         this.player.character.boing(0.8);
+        audio.play('boing', { pitch: 1 + (pokes % 4) * 0.08 });
         if (pokes >= 10) {
           this.options.achievements.unlock('poke');
           await this.dialogue.say([
@@ -490,7 +501,17 @@ export class PaintedScene implements Scene {
     }
   }
 
+  /** A squelch every so often while the blob walks (not while he's carried or hopping). */
+  private footsteps(moved: number): void {
+    if (moved > 30 || this.player.lift > 0) return;
+    this.stride += moved;
+    if (this.stride < STRIDE) return;
+    this.stride = 0;
+    audio.play('step', { pitch: 0.9 + Math.random() * 0.25, volume: 0.8 + Math.random() * 0.3 });
+  }
+
   private flash(): void {
+    audio.play('shutter');
     this.flashElement.classList.remove('on');
     void this.flashElement.offsetWidth;
     this.flashElement.classList.add('on');
@@ -650,6 +671,9 @@ export class PaintedScene implements Scene {
     return [x, -y];
   }
 }
+
+/** Painting pixels walked between footstep sounds. */
+const STRIDE = 70;
 
 /** Props are drawn in units of this many painting pixels. */
 const PROP_PX = 100;

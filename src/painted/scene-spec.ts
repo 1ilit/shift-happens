@@ -1,3 +1,4 @@
+import type { TrackId } from '../audio/music';
 import type { Layout, Size } from '../art/scenes/kit';
 import type { Lane } from '../art/scenes/paths';
 import type { SceneApi } from './scene-api';
@@ -34,6 +35,8 @@ export interface PaintedSceneSpec {
    * and ground light. Defaults to a deep blue night.
    */
   night?: { tint: number; sky: number; ground: number };
+  /** The background music while here. */
+  music?: TrackId;
   /** What the narrator says when SHIFT is pressed before the blob has clocked in. */
   lockedShift?: string;
   /** Drifting specks in the water. */
