@@ -1,8 +1,24 @@
 /** Which crew is on: the same rooms, two different workplaces. */
 export type Shift = 'day' | 'night';
 
-/** The working week: each act is one day of it (Friday is the day off). */
-const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'] as const;
+/**
+ * The working week, which is also the whole history of life: each act is one day of it,
+ * and each day is a few hundred million years (or a few billion) after the last. Friday
+ * is the day off.
+ */
+export const WEEK = [
+  { day: 'Monday', era: '4,000,000,000 BC' },
+  { day: 'Tuesday', era: '1,000,000,000 BC' },
+  { day: 'Wednesday', era: '540,000,000 BC' },
+  { day: 'Thursday', era: '375,000,000 BC' },
+  { day: 'Friday', era: 'The first sunny day' },
+] as const;
+
+/** The title card for the start of a day: its name, and when it is. */
+export function dayCard(day: number, act: string): [string, string] {
+  const when = WEEK[day] ?? WEEK[0];
+  return [when.day, `${when.era} · ${act}`];
+}
 
 /**
  * The workday clock, shared by every scene: the day of the week, the hour, and which
@@ -81,6 +97,14 @@ export class ShiftClock {
     if (changed) for (const listener of this.listeners) listener(shift);
   }
 
+  /** Straight to a day of the week, 9 AM, day shift (for jumping ahead). */
+  startDay(day: number): void {
+    this.day = day;
+    this.hours = 9;
+    this.set('day', 9);
+    this.render();
+  }
+
   /** Calls `listener` on every change of shift; returns a function that stops it. */
   onChange(listener: (shift: Shift) => void): () => void {
     this.listeners.add(listener);
@@ -88,7 +112,7 @@ export class ShiftClock {
   }
 
   private render(): void {
-    const dayName = DAYS[this.day % DAYS.length] ?? 'Monday';
+    const dayName = WEEK[this.day % WEEK.length]?.day ?? 'Monday';
     this.badge.dataset.shift = this.shift;
     this.when.textContent = `${dayName} · ${this.shift === 'day' ? 'Day shift' : 'Night shift'}`;
     this.time.textContent = clockFace(this.hours);

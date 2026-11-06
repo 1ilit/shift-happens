@@ -115,6 +115,11 @@ export interface SceneApi {
    * goes back into the game (early endings only); starting over reloads the game.
    */
   ending(spec: EndingSpec, achievement: 'endgary' | 'enddayoff' | 'endoffice'): Promise<'back'>;
+  /**
+   * Development only: a point in the scene to skip ahead to (from `?at=` in the URL),
+   * so a late part can be tested without playing up to it. Null normally.
+   */
+  readonly checkpoint: string | null;
   /** Day shift and night shift. */
   readonly shift: ShiftApi;
   /**

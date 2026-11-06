@@ -13,6 +13,10 @@ import {
   glasses,
   glint,
   mop,
+  paperHat,
+  sail,
+  sunglasses,
+  cirri,
   plaster,
   smile,
   snout,
@@ -377,4 +381,53 @@ export const LUMI_LOOK: CellLook = {
   blush: '#f0b0a0',
   antenna: '#f6e27a',
   extras: [{ drawing: badge(), size: 0.24, at: [0.18, 0.5] }],
+};
+
+/** Gary, on his break: sunglasses on. */
+export const GARY_SUN_LOOK: CellLook = {
+  ...GARY_LOOK,
+  extras: [...GARY_LOOK.extras, { drawing: sunglasses(0.075, 0.05), size: 0.3, at: [0, 1.06] }],
+};
+
+/** Gary, on his break, with a sun hat (it's the visitor log, folded). */
+export const GARY_HAT_LOOK: CellLook = {
+  ...GARY_SUN_LOOK,
+  extras: [...GARY_SUN_LOOK.extras, { drawing: paperHat(), size: 0.36, at: [0.02, 1.62] }],
+};
+
+/**
+ * Barb, reception: a barnacle. Glued head-first to her desk since she was a larva, she
+ * eats by kicking food into her mouth with her legs. A pale ridged cone with feathery
+ * legs waving out of the top, and reading glasses.
+ */
+export const BARB_LOOK: CellLook = {
+  light: 0xf0e6d4,
+  shade: 0xb8a68e,
+  width: 0.4,
+  height: 0.44,
+  flaps: 0.4,
+  eyes: beads(0.04, 0.1, 0.92),
+  blush: '#f0a8a0',
+  antenna: null,
+  extras: [
+    { drawing: cirri(), size: 0.42, at: [0, 1.5] },
+    { drawing: glasses(0.1, 0.055), size: 0.36, at: [0, 0.92] },
+    { drawing: folds(0.3, 3, 0.07), size: 0.66, at: [0, 0.45] },
+  ],
+};
+
+/**
+ * The leaf shuttle: a by-the-wind sailor (Velella), a deep-blue float with a stiff clear
+ * sail on top. Goes wherever the wind goes. Today, to the leaf.
+ */
+export const VELELLA_LOOK: CellLook = {
+  light: 0x6aa6e8,
+  shade: 0x3a6ab8,
+  width: 0.62,
+  height: 0.26,
+  flaps: 1.4,
+  eyes: beads(0.045, 0.13, 1.05),
+  blush: '#b8c8f8',
+  antenna: null,
+  extras: [{ drawing: sail(), size: 1.5, at: [0.02, 2.9] }],
 };

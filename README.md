@@ -14,10 +14,19 @@ npm run check    # typecheck + lint + format check
 
 Requires Node 20.19+.
 
-| URL        | Opens                                                              |
-| ---------- | ------------------------------------------------------------------ |
-| `/`        | Title screen → full campaign (progress saves in this browser)      |
-| `/?step=N` | Jump to campaign step N (0 intro, 1 Act 1, 2 cutscene, 3 Act 2, …) |
+| URL                            | Opens                                                                 |
+| ------------------------------ | --------------------------------------------------------------------- |
+| `/`                            | The opening crawl, then the game from the start                       |
+| `/?scene=4`                    | Straight into scene N (1 Vent, 2 Onboarding, 3 First Shift, 4 Tide Pool) |
+| `/?scene=office`               | Or by name: `vent`, `onboarding`, `ledge`, `office`, `breakroom`, `tidepool` |
+| `/?scene=office&at=night`      | …skipping ahead inside the scene to a checkpoint (see below)           |
+| `/?map`                        | Map of all scenes, paths and key spots                                 |
+
+Checkpoints (`&at=`), for testing late parts of a scene without replaying it:
+
+- `onboarding`: `errands` (all three done; walk to the exit for HR's sign-off)
+- `office`: `clocked`, `interns` (Mito found, hired), `five` (5 PM bell), `night`, `dawn`
+- `tidepool`: `clocked`, `shuttle` (11:00, the shuttle pulls in)
 
 ## Controls
 

@@ -7,6 +7,7 @@ const LINES = [
   '4 billion years ago, Life started a company.',
   'Business was booming.',
   'Turnover was 100%.',
+  'This is its first week.',
 ] as const;
 
 /** Pause before the first letter, in seconds. */

@@ -396,3 +396,80 @@ export function mop(): Drawing {
     pen.solid(head, '#eae4d4');
   };
 }
+
+/** Sunglasses: two dark round lenses with a shine, and a bridge. */
+export function sunglasses(spacing: number, radius: number): Drawing {
+  return (pen) => {
+    for (const side of [-1, 1]) {
+      const x = side * spacing;
+      pen.solid(circle(x, 0, radius), '#2a2533');
+      pen.solid(
+        ellipse(x - radius * 0.3, radius * 0.35, radius * 0.3, radius * 0.12, 0.4),
+        '#8a8ab0',
+        false,
+      );
+    }
+    const bridge = new Path2D();
+    bridge.moveTo(-spacing + radius, 0.01);
+    bridge.quadraticCurveTo(0, 0.035, spacing - radius, 0.01);
+    pen.line(bridge, 3);
+  };
+}
+
+/** A sheet of paper folded into a little hat (Gary's sun hat; it's the visitor log). */
+export function paperHat(): Drawing {
+  return (pen) => {
+    const hat = new Path2D();
+    hat.moveTo(-0.16, -0.04);
+    hat.lineTo(0, 0.12);
+    hat.lineTo(0.16, -0.04);
+    hat.closePath();
+    pen.solid(hat, '#f4ead2');
+    const lines = new Path2D();
+    for (let k = 0; k < 3; k++) {
+      lines.moveTo(-0.07 + k * 0.012, -0.0 + k * 0.03);
+      lines.lineTo(0.07 - k * 0.012, -0.0 + k * 0.03);
+    }
+    pen.line(lines, 1.2);
+  };
+}
+
+/** A clear, stiff little sail (a by-the-wind sailor's), standing up off its float. */
+export function sail(): Drawing {
+  return (pen) => {
+    const s = new Path2D();
+    s.moveTo(-0.16, -0.12);
+    s.lineTo(0.12, 0.2);
+    s.lineTo(0.18, -0.12);
+    s.closePath();
+    pen.solid(s, '#e2f2fb');
+    const ribs = new Path2D();
+    ribs.moveTo(-0.04, -0.12);
+    ribs.lineTo(0.13, 0.12);
+    ribs.moveTo(0.06, -0.12);
+    ribs.lineTo(0.15, 0.05);
+    pen.line(ribs, 1.2);
+  };
+}
+
+/** Feathery barnacle legs, waving up out of the top of the shell (for eating with). */
+export function cirri(): Drawing {
+  return (pen) => {
+    for (let k = -2; k <= 2; k++) {
+      const p = new Path2D();
+      const x = k * 0.03;
+      p.moveTo(x, 0);
+      p.quadraticCurveTo(x + k * 0.03, 0.08, x + k * 0.05 + 0.02, 0.14);
+      pen.line(p, 2.2);
+      for (let f = 1; f <= 3; f++) {
+        const t = f / 4;
+        const fx = x + (k * 0.05 + 0.02) * t;
+        const fy = 0.14 * t;
+        const feather = new Path2D();
+        feather.moveTo(fx, fy);
+        feather.lineTo(fx + 0.02, fy + 0.01);
+        pen.line(feather, 1.2);
+      }
+    }
+  };
+}

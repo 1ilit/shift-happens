@@ -9,7 +9,7 @@ import { hz, noise, tone } from './synth';
  */
 
 /** How the lead plays a note. */
-type Lead = 'pluck' | 'marimba' | 'rhodes' | 'bell' | 'glide';
+type Lead = 'pluck' | 'marimba' | 'rhodes' | 'bell' | 'glide' | 'steel';
 /** How the bass moves. */
 type Bass = 'none' | 'round' | 'bouncy' | 'walking';
 /** What keeps time. */
@@ -113,6 +113,23 @@ export const TRACKS = {
     octave: 12,
     bass: 'round',
     perc: 'rim',
+  },
+  /** Act 2, the tide pool: sunny beach-shuttle calypso. Steel pan and shaker. */
+  tidepool: {
+    bpm: 104,
+    chords: [
+      [-31, -19, -15, -12, -7],
+      [-26, -14, -10, -7, -2],
+      [-38, -22, -19, -15, -10],
+      [-36, -24, -12, -8, -5],
+    ],
+    pad: { cutoff: 1600, volume: 0.022, type: 'triangle' },
+    lead: 'steel',
+    density: 0.55,
+    octave: 12,
+    bass: 'bouncy',
+    perc: 'shaker',
+    swing: 0.12,
   },
 } satisfies Record<string, Track>;
 
@@ -221,6 +238,11 @@ export class MusicPlayer {
         // Glassy: the note and an inharmonic shimmer, ringing out.
         tone(ctx, out, t, { freq: f, duration: 1.4, volume: 0.035 });
         tone(ctx, out, t, { freq: f * 2.76, duration: 0.6, volume: 0.01 });
+        break;
+      case 'steel':
+        // A steel pan: bright, a quick dip in pitch, and a ringing overtone.
+        tone(ctx, out, t, { freq: f * 1.02, to: f, duration: 0.6, volume: 0.05 });
+        tone(ctx, out, t, { freq: f * 2.01, duration: 0.35, volume: 0.018 });
         break;
       case 'glide':
         // Whale song: sliding up into the note, slow to swell, slow to fade.

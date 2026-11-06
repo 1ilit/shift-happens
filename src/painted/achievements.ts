@@ -27,7 +27,7 @@ export const ACHIEVEMENTS = {
   },
   legs: {
     title: 'Visionary',
-    description: 'Suggest legs. 500 million years early.',
+    description: 'Suggest legs. 3.6 billion years early.',
     hidden: true,
   },
   culture: {

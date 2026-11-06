@@ -66,6 +66,8 @@ export interface PaintedSceneOptions {
   shift: ShiftClock;
   /** The blob's goal, his day-off request, and who he's helped. */
   career: Career;
+  /** Development only: where in the scene to skip ahead to (`?at=`). */
+  checkpoint?: string | null;
   /** Called once when the blob walks off through the scene's exit. */
   onExit: () => void;
   /** Called when the script sends the blob somewhere else (a side area). */
@@ -220,7 +222,7 @@ export class PaintedScene implements Scene {
     this.arriving = true;
     this.player.pos = [...from];
     this.cameraSettled = false;
-    void this.player.walkTo(to, false).then(() => (this.arriving = false));
+    void this.player.walkTo(to, false).then(() => this.finishArriving());
   }
 
   /** Gone for good: frees everything. */
@@ -353,6 +355,7 @@ export class PaintedScene implements Scene {
         }),
       overlay: this.options.overlay,
       shift: this.shiftApi(),
+      checkpoint: this.options.checkpoint ?? null,
       choose: (line, options) => this.dialogue.choose(line, options),
       write: (options) => writeNote(this.options.overlay, options),
       snooze: (at, asleep) => {

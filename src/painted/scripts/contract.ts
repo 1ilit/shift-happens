@@ -96,7 +96,7 @@ function drawContract(pen: DecalPen, signed: boolean): void {
   pen.solid(rect(0, 0, 2.4, 1.5), '#8a6a52', false);
   pen.solid(rect(0, 0, 1.9, 1.4), '#f3eee2');
   pen.text('LABOR CONTRACT', 0, 0.58, 0.1);
-  pen.text('Life, Inc. (est. 4 billion years ago)', 0, 0.48, 0.045);
+  pen.text('Life, Inc. (est. this morning)', 0, 0.48, 0.045);
   CLAUSES.forEach((clause, i) => {
     const y = CLAUSE_TOP - i * CLAUSE_GAP;
     pen.text(clause.text, -0.2, y, 0.055);

@@ -1,6 +1,7 @@
 import { CHIMNEYS } from '../../art/scenes/vent';
 import { FINE_LOOK } from '../../render/blob/cell-look';
 import type { SceneApi } from '../scene-api';
+import { dayCard } from '../shift';
 
 /**
  * Scene 1, the Vent: the blob is born, alone in the dark. Almost alone: tucked right
@@ -44,6 +45,7 @@ export async function ventScript(api: SceneApi): Promise<void> {
 
   await api.arrived;
   api.achieve('born');
+  await api.card(...dayCard(0, 'Act 1 · Onboarding'));
   await glimpseTheLight(api);
 }
 

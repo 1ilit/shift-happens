@@ -34,7 +34,16 @@ import {
   BREAKROOM_SIZE,
   drawBreakroomLayout,
 } from '../art/scenes/breakroom';
+import {
+  drawTidepoolLayout,
+  SUN,
+  SUN_ROCK,
+  TIDEPOOL_ENTRY,
+  TIDEPOOL_LANES,
+  TIDEPOOL_SIZE,
+} from '../art/scenes/tidepool';
 import type { PaintedSceneSpec } from './scene-spec';
+import { tidepoolScript } from './scripts/tidepool';
 import { breakroomScript } from './scripts/breakroom';
 import { ledgeScript } from './scripts/ledge';
 import { officeScript } from './scripts/office';
@@ -155,6 +164,39 @@ export const BREAKROOM_SCENE: PaintedSceneSpec = {
   script: breakroomScript,
 };
 
+/** Scene 4 (Act 2): the sunny tide pool, Facilities' lobby. The sun, a blur overhead. */
+export const TIDEPOOL_SCENE: PaintedSceneSpec = {
+  size: TIDEPOOL_SIZE,
+  drawLayout: drawTidepoolLayout,
+  lanes: TIDEPOOL_LANES,
+  arrival: TIDEPOOL_ENTRY,
+  exitX: TIDEPOOL_SIZE.width - 120,
+  depth: { backY: 520, frontY: 920 },
+  ambient: { sky: 0xfff6dc, ground: 0x9a8a68 },
+  glows: [
+    // Sunbeams slanting down through the water (kept up above the path).
+    ...[
+      [SUN[0] - 520, 470, 260],
+      [SUN[0] - 60, 450, 320],
+      [SUN[0] + 420, 470, 240],
+      [900, 470, 220],
+    ].map(([x, y, wd]) => ({
+      at: [x ?? 0, y ?? 0] as [number, number],
+      size: [wd ?? 200, 900] as [number, number],
+      color: 0x8a7a50,
+    })),
+    {
+      at: [SUN_ROCK[0], SUN_ROCK[1] - 40] as [number, number],
+      size: [260, 300] as [number, number],
+      color: 0x6a5a30,
+      light: { color: 0xfff0c0, intensity: 2.2, distance: 700 },
+    },
+  ],
+  snow: { count: 120, color: 0xffffff },
+  music: 'tidepool',
+  script: tidepoolScript,
+};
+
 /** Every scene, by name. */
 export const SCENES = {
   vent: VENT_SCENE,
@@ -162,6 +204,7 @@ export const SCENES = {
   ledge: LEDGE_SCENE,
   office: OFFICE_SCENE,
   breakroom: BREAKROOM_SCENE,
+  tidepool: TIDEPOOL_SCENE,
 } as const satisfies Record<string, PaintedSceneSpec>;
 
 export type SceneId = keyof typeof SCENES;

@@ -137,7 +137,7 @@ export async function officeScript(api: SceneApi): Promise<void> {
     });
   poster('poster-hang', POSTERS.hang, [
     'HANG IN THERE.',
-    'The cell in the picture has been hanging there for 200 million years. It is fine. It says it is fine.',
+    'The cell in the picture has been hanging there since the Moon formed. It is fine. It says it is fine.',
   ]);
   poster('poster-teamwork', POSTERS.teamwork, [
     'TEAMWORK: "Together, we are a biofilm."',
@@ -194,7 +194,7 @@ export async function officeScript(api: SceneApi): Promise<void> {
     use: () => api.closeUp(deskCloseUp(api)),
   });
   const recruiterVents = addRecruiter(api, recruiter);
-  addMito(
+  const mitoInside = addMito(
     api,
     mito,
     () => recruiterVents.state.gone,
@@ -312,88 +312,138 @@ export async function officeScript(api: SceneApi): Promise<void> {
     await hr.pop(false);
   };
 
+  // Development: skipping ahead to a checkpoint (?at=clocked|interns|five|night|dawn).
+  const stages = ['clocked', 'interns', 'five', 'night', 'dawn'];
+  const skipTo = stages.indexOf(api.checkpoint ?? '');
+  const past = (stage: string): boolean => skipTo >= stages.indexOf(stage);
+
   await api.arrived;
-  await api.cutscene(async () => {
-    await hr.pop(true);
-    await api.say([
-      { who: 'hr', text: 'Welcome to the floor! And here is... your desk!' },
-      { who: 'you', text: '!', mood: 'happy' },
-      { who: 'hr', text: "It's a dent. In a rock. Very exclusive." },
-      { who: 'hr', text: "Your first target: energy. Make some. That's the whole job." },
-      { who: 'you', text: '...?', mood: 'surprised' },
-      { who: 'hr', text: "Oh, right. Your energy department is vacant. That's... a you problem." },
-      { who: 'hr', text: 'Find one by end of day!' },
-      { who: 'hr', text: "But first: clock in! Time clock's right by the door. Chop chop!" },
-    ]);
+  if (past('clocked')) {
     api.checklist.show('Monday', [
       { id: 'clock', label: 'Clock in' },
       { id: 'energy', label: 'Find an energy department' },
     ]);
-    await hr.pop(false);
-    // No energy: slow and droopy until he finds some.
-    player.speed = TIRED_SPEED;
-    player.restMood = 'sad';
-    player.character.setMood('sad');
-    await api.say([{ who: 'narrator', text: 'You feel very, very tired. Like a Monday.' }]);
-  });
+    api.shift.clockIn();
+    phase = 'day';
+    api.checklist.tick('clock');
+    if (!past('interns')) {
+      player.speed = TIRED_SPEED;
+      player.restMood = 'sad';
+    }
+  }
+  if (past('interns')) {
+    recruiterVents.state.gone = true;
+    recruiter.hide();
+    mitoInside.swallowed();
+    api.checklist.tick('energy');
+    api.checklist.show('Intern tasks', INTERN_TASKS);
+  }
+  if (past('five')) {
+    for (const task of INTERN_TASKS) api.checklist.tick(task.id);
+  }
+  if (past('night')) {
+    phase = 'night';
+    notes.stage = 'to-dennis';
+    api.holding.take('note-pam', "Pam's sticky note");
+    await api.shift.change('night', 21);
+    api.checklist.show('Night shift', NIGHT_TASKS);
+  }
+  if (past('dawn')) {
+    api.holding.drop();
+    notes.stage = 'done';
+    api.checklist.tick('note');
+    api.checklist.tick('desk');
+  }
+
+  if (!past('clocked'))
+    await api.cutscene(async () => {
+      await hr.pop(true);
+      await api.say([
+        { who: 'hr', text: 'Welcome to the floor! And here is... your desk!' },
+        { who: 'you', text: '!', mood: 'happy' },
+        { who: 'hr', text: "It's a dent. In a rock. Very exclusive." },
+        { who: 'hr', text: "Your first target: energy. Make some. That's the whole job." },
+        { who: 'you', text: '...?', mood: 'surprised' },
+        {
+          who: 'hr',
+          text: "Oh, right. Your energy department is vacant. That's... a you problem.",
+        },
+        { who: 'hr', text: 'Find one by end of day!' },
+        { who: 'hr', text: "But first: clock in! Time clock's right by the door. Chop chop!" },
+      ]);
+      api.checklist.show('Monday', [
+        { id: 'clock', label: 'Clock in' },
+        { id: 'energy', label: 'Find an energy department' },
+      ]);
+      await hr.pop(false);
+      // No energy: slow and droopy until he finds some.
+      player.speed = TIRED_SPEED;
+      player.restMood = 'sad';
+      player.character.setMood('sad');
+      await api.say([{ who: 'narrator', text: 'You feel very, very tired. Like a Monday.' }]);
+    });
 
   // With energy, he can finally be hired properly: a contract, then intern tasks.
   await api.until(() => mitoFound);
-  await api.cutscene(async () => {
-    api.checklist.tick('energy');
-    hr.pos = [player.pos[0] + 200, player.pos[1]];
-    await hr.pop(true);
-    await api.say([
-      { who: 'hr', text: 'Energy department: FILLED! Look at you, a whole eukaryote!' },
-      { who: 'mito', text: '(muffled) Do not call me a department.' },
-      { who: 'hr', text: 'Which means you can finally be HIRED. Properly. With paperwork!' },
-      { who: 'hr', text: 'Read it carefully. Or do not. Nobody does.' },
-    ]);
-    const contract = contractCloseUp(api);
-    await api.closeUp(contract.spec);
-    while (!contract.isSigned()) {
+  if (!past('interns'))
+    await api.cutscene(async () => {
+      api.checklist.tick('energy');
+      hr.pos = [player.pos[0] + 200, player.pos[1]];
+      await hr.pop(true);
       await api.say([
-        { who: 'hr', text: 'You have to sign it, sweetie. Sign here, here, and... here.' },
+        { who: 'hr', text: 'Energy department: FILLED! Look at you, a whole eukaryote!' },
+        { who: 'mito', text: '(muffled) Do not call me a department.' },
+        { who: 'hr', text: 'Which means you can finally be HIRED. Properly. With paperwork!' },
+        { who: 'hr', text: 'Read it carefully. Or do not. Nobody does.' },
       ]);
+      const contract = contractCloseUp(api);
       await api.closeUp(contract.spec);
-    }
-    api.achieve('hired');
-    await api.card('Hired!', 'Intern (unpaid)');
-    await api.say([
-      { who: 'hr', text: 'Welcome aboard, Intern! Here is your task list.' },
-      { who: 'hr', text: 'Get it done by five. That is when the bell rings. Chop chop!' },
-    ]);
-    api.checklist.show('Intern tasks', INTERN_TASKS);
-    // Anything already done counts.
-    if (printer.isFixed()) api.checklist.tick('jam');
-    await hr.pop(false);
-  });
+      while (!contract.isSigned()) {
+        await api.say([
+          { who: 'hr', text: 'You have to sign it, sweetie. Sign here, here, and... here.' },
+        ]);
+        await api.closeUp(contract.spec);
+      }
+      api.achieve('hired');
+      await api.card('Hired!', 'Intern (unpaid)');
+      await api.say([
+        { who: 'hr', text: 'Welcome aboard, Intern! Here is your task list.' },
+        { who: 'hr', text: 'Get it done by five. That is when the bell rings. Chop chop!' },
+      ]);
+      api.checklist.show('Intern tasks', INTERN_TASKS);
+      // Anything already done counts.
+      if (printer.isFixed()) api.checklist.tick('jam');
+      await hr.pop(false);
+    });
 
   // Five o'clock: the bell, and the news that interns work nights too.
-  await api.until(() => api.checklist.allDone && !api.isBusy());
-  await api.cutscene(async () => {
-    player.stop();
-    api.achieve('intern');
-    audio.play('bell');
-    await api.say([{ who: 'narrator', text: "*DING DING* Five o'clock. The end-of-shift bell." }]);
-    hr.pos = [player.pos[0] + 220, player.pos[1]];
-    await hr.pop(true);
-    await api.say([
-      { who: 'hr', text: 'Printer fixed, coffee brewed, Steve reunited, couch watered!' },
-      { who: 'hr', text: 'Intern of the month. Which means... the night shift!' },
-      { who: 'you', text: '...?!', mood: 'surprised' },
-      { who: 'hr', text: 'Interns cover both. Clause 2. "Hours: now until extinction."' },
-      { who: 'hr', text: 'Punch out, punch right back in. Chop chop!' },
-      { who: 'pam', text: '(from her desk) Ooh, wait! Before I go home!' },
-      { who: 'pam', text: 'Give this to the night guy? Dennis? We share a desk. Never met.' },
-      { who: 'pam', text: "It's about my yogurt. He knows what he did." },
-    ]);
-    api.holding.take('note-pam', "Pam's sticky note");
-    notes.stage = 'to-dennis';
-    phase = 'five';
-    api.checklist.show('End of shift', [{ id: 'punch', label: 'Punch out (and back in)' }]);
-    await hr.pop(false);
-  });
+  await api.until(() => (phase !== 'day' || api.checklist.allDone) && !api.isBusy());
+  if (!past('night'))
+    await api.cutscene(async () => {
+      player.stop();
+      api.achieve('intern');
+      audio.play('bell');
+      await api.say([
+        { who: 'narrator', text: "*DING DING* Five o'clock. The end-of-shift bell." },
+      ]);
+      hr.pos = [player.pos[0] + 220, player.pos[1]];
+      await hr.pop(true);
+      await api.say([
+        { who: 'hr', text: 'Printer fixed, coffee brewed, Steve reunited, couch watered!' },
+        { who: 'hr', text: 'Intern of the month. Which means... the night shift!' },
+        { who: 'you', text: '...?!', mood: 'surprised' },
+        { who: 'hr', text: 'Interns cover both. Clause 2. "Hours: now until extinction."' },
+        { who: 'hr', text: 'Punch out, punch right back in. Chop chop!' },
+        { who: 'pam', text: '(from her desk) Ooh, wait! Before I go home!' },
+        { who: 'pam', text: 'Give this to the night guy? Dennis? We share a desk. Never met.' },
+        { who: 'pam', text: "It's about my yogurt. He knows what he did." },
+      ]);
+      api.holding.take('note-pam', "Pam's sticky note");
+      notes.stage = 'to-dennis';
+      phase = 'five';
+      api.checklist.show('End of shift', [{ id: 'punch', label: 'Punch out (and back in)' }]);
+      await hr.pop(false);
+    });
 
   // The night's work done: dawn, and the time clock again.
   await api.until(
@@ -590,10 +640,13 @@ function addCoworkers(api: SceneApi, notes: { stage: NoteStage }): void {
         dennisTalks === 1
           ? [
               { who: 'dennis', text: 'Night shift. Nobody comes by on the night shift.' },
-              { who: 'dennis', text: "I've been in the queue for the printer since the Cambrian." },
               {
                 who: 'dennis',
-                text: "...Not this Cambrian. The one before. There's always another one.",
+                text: "I've been in the queue for the printer since the planet cooled.",
+              },
+              {
+                who: 'dennis',
+                text: "...The first time it cooled. There's always another time.",
               },
               { who: 'dennis', text: "I don't even remember what I wanted to print." },
             ]
@@ -899,7 +952,12 @@ function addRecruiter(
 }
 
 /** Mito: rude, small, orange, and exactly the shape of the empty spot. */
-function addMito(api: SceneApi, mito: Actor, unguarded: () => boolean, onFound: () => void): void {
+function addMito(
+  api: SceneApi,
+  mito: Actor,
+  unguarded: () => boolean,
+  onFound: () => void,
+): { swallowed(): void } {
   const { player } = api;
   let swallowed = false;
   // A gentle hover, minding its own business.
@@ -963,6 +1021,16 @@ function addMito(api: SceneApi, mito: Actor, unguarded: () => boolean, onFound: 
       onFound();
     },
   });
+  return {
+    // Already inside him (skipping ahead): no bean, full energy.
+    swallowed: () => {
+      swallowed = true;
+      mito.hide();
+      player.speed = ENERGISED_SPEED;
+      player.restMood = 'neutral';
+      onFound();
+    },
+  };
 }
 
 /**
@@ -1068,7 +1136,7 @@ function addLumi(api: SceneApi): void {
 function hrReadsSuggestion(text: string): Line[] {
   const legs = /\blegs?\b/i.test(text);
   const replies = [
-    'Noted! Shelved. Revisit in about 500 million years.',
+    'Noted! Shelved. Revisit in about a billion years.',
     'Love it. Forwarding it to the top. The very top. Where suggestions go.',
     'Bold! Filed under "later". Later is a geological era.',
   ];
@@ -1077,7 +1145,7 @@ function hrReadsSuggestion(text: string): Line[] {
     {
       who: 'hr',
       text: legs
-        ? 'Legs! Noted! Shelved. Revisit in about 500 million years.'
+        ? 'Legs! Noted! Shelved. Revisit in about 3.6 billion years.'
         : (replies[text.length % replies.length] ?? 'Noted!'),
     },
   ];

@@ -14,7 +14,7 @@ import { Career } from './career';
 import type { Px } from './walk';
 
 /** The main scenes in story order; walking off one's exit leads to the next. */
-const MAIN: readonly SceneId[] = ['vent', 'onboarding', 'office'];
+const MAIN: readonly SceneId[] = ['vent', 'onboarding', 'office', 'tidepool'];
 
 /**
  * Side areas reached from a main scene (through a crack, a tunnel...). Leaving one goes
@@ -47,6 +47,8 @@ export class Story {
   /** Scenes still in play (the current main scene, kept while visiting a side area). */
   private readonly live = new Map<SceneId, PaintedScene>();
   private busy = false;
+  /** Development only: the scene jumped to, and where in it to skip ahead to. */
+  private checkpoint: { id: SceneId; at: string | null } | null = null;
 
   constructor(
     private readonly ctx: GameContext,
@@ -71,12 +73,33 @@ export class Story {
     );
   }
 
-  /** Straight into a main scene by its position in the story (0 = the Vent; for development). */
-  jumpTo(index: number): void {
-    const id = MAIN[Math.max(0, Math.min(MAIN.length - 1, index))] ?? 'vent';
-    // Skipping ahead: he's already seen the light (and learned what it is).
-    if (id === 'onboarding') this.career.stamp('wish');
-    if (id === 'office') this.career.stamp('goal');
+  /**
+   * Straight into a scene (for development): by its number in the story (1 = the Vent)
+   * or by name (`office`, `breakroom`...), optionally skipping ahead inside it to a
+   * checkpoint (see each scene's script). A side area starts with its parent behind it.
+   */
+  jumpTo(target: string, checkpoint: string | null = null): void {
+    const n = Number(target);
+    const id: SceneId | undefined = Number.isInteger(n)
+      ? MAIN[Math.max(0, Math.min(MAIN.length - 1, n - 1))]
+      : isSceneId(target)
+        ? target
+        : undefined;
+    if (!id) {
+      this.start();
+      return;
+    }
+    const main = SIDE_AREAS[id]?.parent ?? id;
+    // Skipping ahead: whatever he'd have learned and earned by now.
+    const order = MAIN.indexOf(main);
+    if (order >= MAIN.indexOf('onboarding')) this.career.stamp('wish');
+    if (order >= MAIN.indexOf('office')) this.career.stamp('goal');
+    if (order >= MAIN.indexOf('tidepool')) {
+      this.career.stamp('SUBMITTED');
+      this.shift.startDay(1);
+    }
+    this.checkpoint = { id, at: checkpoint };
+    if (main !== id) this.scene(main);
     this.scenes.switchTo(this.scene(id));
   }
 
@@ -99,6 +122,7 @@ export class Story {
       holding: this.holding,
       shift: this.shift,
       career: this.career,
+      checkpoint: this.checkpoint?.id === id ? this.checkpoint.at : null,
       onExit: () => this.leave(id),
       travel: (to) => this.visit(to),
     });

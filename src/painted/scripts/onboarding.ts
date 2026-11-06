@@ -48,42 +48,52 @@ export async function onboardingScript(api: SceneApi): Promise<void> {
   });
 
   // HR pops in as soon as the blob has walked in.
+  // Development: skipping ahead (?at=errands: all three done, off to the sign-off).
+  const skipErrands = api.checkpoint === 'errands';
+
   await api.arrived;
-  await api.cutscene(async () => {
-    await api.wait(0.5);
-    await hr.pop(true);
-    api.player.character.setMood('surprised');
-    api.player.character.boing(0.8);
-    await api.say([
-      { who: 'hr', text: 'Oh! You must be the new hire!' },
-      { who: 'you', text: '!?', mood: 'surprised' },
-      {
-        who: 'hr',
-        text: "You're late. You were also born about four minutes ago. Both are going in your file.",
-      },
-      { who: 'hr', text: "Welcome to Life, Inc.! I'm HR. I'm here to help. Legally." },
-      { who: 'you', text: '...', mood: 'neutral' },
-      { who: 'narrator', text: 'You point a pseudopod straight up. Toward the light.' },
-      { who: 'you', text: '?', mood: 'surprised' },
-      { who: 'hr', text: "Oh, that? That's the Surface, sweetie. The sun. Executive level." },
-      {
-        who: 'hr',
-        text: 'Only the corner office has a window. Nobody down here has ever seen it.',
-      },
-      {
-        who: 'hr',
-        text: 'But work hard, climb the ladder, and who knows! Probably not you. But who knows!',
-      },
-      { who: 'hr', text: 'Before you can start, I need three teeny things from you.' },
-      { who: 'hr', text: 'An ID photo, a quick medical, and you meet your mentor.' },
-      { who: 'hr', text: "It's dangerous to onboard alone. Take this." },
-      { who: 'hr', text: "It's your checklist. Don't lose it. You don't have pockets." },
-    ]);
+  if (skipErrands) {
     api.career.stamp('goal');
     api.checklist.show('Onboarding checklist', CHECKLIST);
-    await api.say([{ who: 'hr', text: "I'll be at the exit! Chop chop!" }]);
-    await hr.pop(false);
-  });
+    for (const item of CHECKLIST) api.checklist.tick(item.id);
+    setIdPhoto(true);
+  }
+  if (!skipErrands)
+    await api.cutscene(async () => {
+      await api.wait(0.5);
+      await hr.pop(true);
+      api.player.character.setMood('surprised');
+      api.player.character.boing(0.8);
+      await api.say([
+        { who: 'hr', text: 'Oh! You must be the new hire!' },
+        { who: 'you', text: '!?', mood: 'surprised' },
+        {
+          who: 'hr',
+          text: "You're late. You were also born about four minutes ago. Both are going in your file.",
+        },
+        { who: 'hr', text: "Welcome to Life, Inc.! I'm HR. I'm here to help. Legally." },
+        { who: 'you', text: '...', mood: 'neutral' },
+        { who: 'narrator', text: 'You point a pseudopod straight up. Toward the light.' },
+        { who: 'you', text: '?', mood: 'surprised' },
+        { who: 'hr', text: "Oh, that? That's the Surface, sweetie. The sun. Executive level." },
+        {
+          who: 'hr',
+          text: 'Only the corner office has a window. Nobody down here has ever seen it.',
+        },
+        {
+          who: 'hr',
+          text: 'But work hard, climb the ladder, and who knows! Probably not you. But who knows!',
+        },
+        { who: 'hr', text: 'Before you can start, I need three teeny things from you.' },
+        { who: 'hr', text: 'An ID photo, a quick medical, and you meet your mentor.' },
+        { who: 'hr', text: "It's dangerous to onboard alone. Take this." },
+        { who: 'hr', text: "It's your checklist. Don't lose it. You don't have pockets." },
+      ]);
+      api.career.stamp('goal');
+      api.checklist.show('Onboarding checklist', CHECKLIST);
+      await api.say([{ who: 'hr', text: "I'll be at the exit! Chop chop!" }]);
+      await hr.pop(false);
+    });
 
   // Turned back at the exit until the checklist is done and HR has signed it.
   api.guardExit(
@@ -387,7 +397,7 @@ function addGrazer(api: SceneApi, guarding: Px): void {
 
 /**
  * The secret ending: take Gary's advice ("just dry up and wait it out") and do exactly
- * that, on his rock. Five hundred million years later, he wakes up in the sun, without
+ * that, on his rock. Billions of years later, he wakes up in the sun, without
  * having climbed a single rung. (He can wake up and go back to work, too.)
  */
 async function waitItOut(api: SceneApi, rock: Px, height: number): Promise<void> {
@@ -410,7 +420,7 @@ async function waitItOut(api: SceneApi, rock: Px, height: number): Promise<void>
     { who: 'narrator', text: 'You curl up tight. You dry out. You wait.' },
     { who: 'gary', text: '...Huh. Someone listened. First time.' },
   ]);
-  await api.card('500 million years later', 'Give or take');
+  await api.card('3.6 billion years later', 'Give or take');
   const picked = await api.ending(
     {
       title: 'Wait It Out',
