@@ -1163,33 +1163,52 @@ html {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 6px 12px 6px 8px;
+  padding: 6px 14px 6px 8px;
   border: 2.5px solid var(--graphite);
   border-radius: 8px 12px 10px 6px;
   background: var(--paper);
   box-shadow: 2px 3px 0 rgb(36 29 44 / 35%);
   color: var(--graphite);
   font-family: var(--font-hand);
-  font-size: 22px;
-  font-weight: 700;
   rotate: -1.5deg;
-  cursor: var(--cursor-use, pointer);
+  pointer-events: none;
   transition:
     background 0.4s,
     color 0.4s;
 }
 
-.shift-badge:focus-visible {
-  outline: 3px solid #8fbbe3;
+.shift-text {
+  display: grid;
+  line-height: 1.05;
 }
 
-.shift-badge kbd {
-  padding: 0 6px;
-  border: 2px solid currentColor;
-  border-radius: 5px;
-  font-family: inherit;
-  font-size: 15px;
-  opacity: 0.7;
+.shift-label {
+  font-size: 16px;
+  opacity: 0.75;
+}
+
+.shift-time {
+  font-size: 26px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Time passing: the badge gives a little hop. */
+.shift-badge.tick {
+  animation: shift-tick 0.5s ease;
+}
+
+@keyframes shift-tick {
+  30% {
+    translate: 0 -5px;
+    scale: 1.06;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shift-badge.tick {
+    animation: none;
+  }
 }
 
 /* The sun: a yellow disc. At night, the badge goes dark and the disc becomes a moon. */

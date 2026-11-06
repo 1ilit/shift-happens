@@ -92,7 +92,6 @@ export class PaintedScene implements Scene {
   private readonly disposables: { dispose(): void }[] = [];
   /** Everything drawn that the night darkens (the backdrop, cut-outs, props). */
   private readonly tinted: MeshBasicMaterial[] = [];
-  private readonly shiftBlocks: (() => string | null)[] = [];
   /** 0 = full day light, 1 = full night; glides toward the shift that's on. */
   private nightness = 0;
   /** Distance walked since the last footstep. */
@@ -240,7 +239,6 @@ export class PaintedScene implements Scene {
       }
     }
 
-    if (input.wasPressed('shift') || this.options.shift.takeRequest()) this.requestShift();
     for (const actor of this.actors) {
       actor.onDuty = actor.shift === null || actor.shift === this.options.shift.now;
     }
@@ -357,43 +355,35 @@ export class PaintedScene implements Scene {
       get now() {
         return clock.now;
       },
-      get unlocked() {
-        return clock.unlocked;
+      get hour() {
+        return clock.hour;
       },
-      unlock: () => clock.unlock(),
+      get clockedIn() {
+        return clock.clockedIn;
+      },
+      clockIn: () => clock.clockIn(),
+      advance: (hours) => clock.advance(hours),
+      change: (shift, hour) => this.changeShift(shift, hour),
       onChange: (listener) => {
         this.cleanups.push(clock.onChange(listener));
       },
-      block: (reason) => this.shiftBlocks.push(reason),
     };
   }
 
   /**
-   * SHIFT pressed (or the badge clicked): the crews change over, if the blob has clocked
-   * in and nothing is in the way. Ignored mid-conversation or mid-cutscene.
+   * The crews change over (at the time clock): the light shifts, a stamp goes across the
+   * top, and a bell or a chime. Resolves once the light has settled.
    */
-  private requestShift(): void {
-    if (this.dialogue.open || this.busy > 0 || this.arriving) return;
-    const clock = this.options.shift;
-    if (!clock.unlocked) {
-      const line =
-        this.spec.lockedShift ?? "You can't change shifts. You haven't even clocked in yet.";
-      void this.cutscene(() => this.dialogue.say([{ who: 'narrator', text: line }]));
-      return;
-    }
-    const blocked = this.shiftBlocks.map((reason) => reason()).find((line) => line);
-    if (blocked) {
-      void this.cutscene(() => this.dialogue.say([{ who: 'narrator', text: blocked }]));
-      return;
-    }
-    void this.cutscene(async () => {
+  private changeShift(shift: Shift, hour: number): Promise<void> {
+    return this.cutscene(async () => {
       this.player.stop();
-      clock.toggle();
-      audio.play(clock.now === 'night' ? 'night' : 'bell');
-      audio.setNight(clock.now === 'night');
-      if (clock.now === 'night') this.options.achievements.unlock('nightowl');
-      this.shiftToast(clock.now);
-      await this.until(() => Math.abs(this.nightness - (clock.now === 'night' ? 1 : 0)) < 0.02);
+      const clock = this.options.shift;
+      clock.set(shift, hour);
+      audio.play(shift === 'night' ? 'night' : 'bell');
+      audio.setNight(shift === 'night');
+      if (shift === 'night') this.options.achievements.unlock('nightowl');
+      this.shiftToast(shift);
+      await this.until(() => Math.abs(this.nightness - (shift === 'night' ? 1 : 0)) < 0.02);
     });
   }
 

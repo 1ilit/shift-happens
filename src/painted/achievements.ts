@@ -34,12 +34,7 @@ export const ACHIEVEMENTS = {
   hotdesk: { title: 'Hot Desk', description: 'Send the Recruiter packing.' },
   notes: {
     title: 'Ships in the Night',
-    description: 'Carry notes between Pam (days) and Dennis (nights).',
-  },
-  snooze: {
-    title: 'Rise and Shine',
-    description: 'Wake the Recruiter with a vent.',
-    hidden: true,
+    description: 'Get a note from Pam (days) to Dennis (nights) and back.',
   },
   powerhouse: { title: 'The Powerhouse of the Cell', description: 'Find your energy department.' },
   hired: { title: 'Signed, Sealed, Engulfed', description: 'Sign your labor contract.' },

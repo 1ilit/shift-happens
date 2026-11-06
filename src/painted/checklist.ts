@@ -13,6 +13,7 @@ export class Checklist {
   private readonly list: HTMLElement;
   private readonly rows = new Map<string, HTMLElement>();
   private readonly done = new Set<string>();
+  private readonly listeners = new Set<(id: string) => void>();
 
   constructor(overlay: HTMLElement) {
     this.element = document.createElement('aside');
@@ -38,11 +39,18 @@ export class Checklist {
     this.element.hidden = false;
   }
 
+  /** Calls `listener` with each item's id as it's ticked; returns a function that stops it. */
+  onTick(listener: (id: string) => void): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
   tick(id: string): void {
     if (this.done.has(id)) return;
     this.done.add(id);
     this.rows.get(id)?.classList.add('ticked');
     audio.play('tick');
+    for (const listener of this.listeners) listener(id);
   }
 
   /** Whether an item is on the current list. */

@@ -34,20 +34,20 @@ export interface Hotspot {
   shift?: Shift;
 }
 
-/** The day and night shifts, as a script sees them. */
+/** The workday, as a script sees it: the shift, the hour, and changing over. */
 export interface ShiftApi {
   readonly now: Shift;
-  /** Whether the blob has clocked in (and so can change shifts). */
-  readonly unlocked: boolean;
-  /** Clocks him in: SHIFT works from now on. */
-  unlock(): void;
+  /** The hour of the day, 0..24 (with fractions). */
+  readonly hour: number;
+  /** Whether the blob has clocked in (the corner badge shows the time once he has). */
+  readonly clockedIn: boolean;
+  clockIn(): void;
+  /** Time passes: work got done. */
+  advance(hours: number): void;
+  /** The crews change over (at the time clock), starting at `hour`. */
+  change(shift: Shift, hour: number): Promise<void>;
   /** Calls `listener` on every shift change (while this scene is around). */
   onChange(listener: (shift: Shift) => void): void;
-  /**
-   * While `reason` returns a line, pressing SHIFT just says it instead of changing over
-   * (HR mid-speech, say).
-   */
-  block(reason: () => string | null): void;
 }
 
 /**

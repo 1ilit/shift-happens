@@ -37,8 +37,6 @@ export interface PaintedSceneSpec {
   night?: { tint: number; sky: number; ground: number };
   /** The background music while here. */
   music?: TrackId;
-  /** What the narrator says when SHIFT is pressed before the blob has clocked in. */
-  lockedShift?: string;
   /** Drifting specks in the water. */
   snow: { count: number; color: number };
   /** What happens in the scene: characters, things to click, dialogue. */

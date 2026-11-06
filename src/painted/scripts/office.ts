@@ -83,10 +83,13 @@ export async function officeScript(api: SceneApi): Promise<void> {
   recruiter.lookAt = () => [player.pos[0], player.pos[1] - 60];
   let mitoFound = false;
 
-  addCoworkers(api);
+  const notes: { stage: NoteStage } = { stage: 'none' };
+  addCoworkers(api, notes);
   addLyso(api);
   addLumi(api);
   api.addProp(timeClock(), TIME_CLOCK, TIME_CLOCK_SIZE);
+  // Where the day is up to: on the clock, the 5 o'clock bell, the night, dawn, done.
+  let phase: 'arrived' | 'day' | 'five' | 'night' | 'dawn' | 'done' = 'arrived';
   api.addHotspot({
     id: 'time-clock',
     label: 'Time clock',
@@ -94,41 +97,29 @@ export async function officeScript(api: SceneApi): Promise<void> {
     radius: [70, 110],
     standAt: [TIME_CLOCK[0] + 20, TIME_CLOCK[1] + 140],
     use: async () => {
-      if (api.shift.unlocked) {
-        audio.play('punch');
-        await api.say([
-          { who: 'narrator', text: '*ka-CHUNK*. Clocked in. Again. Day 1.' },
-          { who: 'narrator', text: 'It is always Day 1. Day 2 is scheduled for the Cambrian.' },
-        ]);
-        return;
+      switch (phase) {
+        case 'arrived':
+          await clockIn();
+          return;
+        case 'five':
+          await nightShift();
+          return;
+        case 'dawn':
+          await morning();
+          return;
+        default:
+          await api.say([
+            {
+              who: 'narrator',
+              text:
+                phase === 'night'
+                  ? 'Not yet. The night is young. Your work is not done.'
+                  : phase === 'done'
+                    ? 'Clocked out. A whole day and a whole night. Day 2 is real now.'
+                    : 'You are on the clock. The clock knows. The clock always knows.',
+            },
+          ]);
       }
-      await api.say([
-        {
-          who: 'narrator',
-          text: "The time clock. It says nine o'clock. It always says nine o'clock.",
-        },
-        { who: 'narrator', text: 'You wriggle your brand-new punch card into the slot.' },
-      ]);
-      audio.play('punch');
-      await api.say([{ who: 'narrator', text: '*ka-CHUNK*' }]);
-      api.shift.unlock();
-      api.checklist.tick('clock');
-      api.achieve('clockin');
-      await api.say([
-        { who: 'hr', text: '(from very far away) Clocked in! Your very first shift!' },
-        {
-          who: 'hr',
-          text: '(from very far away) We run two: day crew, night crew. Same office, different everybody.',
-        },
-        {
-          who: 'hr',
-          text: '(from very far away) Life never stops, sweetie. Neither does Life, Inc.',
-        },
-        {
-          who: 'narrator',
-          text: '(Press SHIFT, or click the card in the corner, to change shifts.)',
-        },
-      ]);
     },
   });
   const printer = addPrinter(api);
@@ -190,31 +181,106 @@ export async function officeScript(api: SceneApi): Promise<void> {
     standAt: [DESK[0], DESK[1] + 190],
     use: () => api.closeUp(deskCloseUp(api)),
   });
-  const recruiterState = addRecruiter(api, recruiter);
+  const recruiterVents = addRecruiter(api, recruiter);
   addMito(
     api,
     mito,
-    () => recruiterState.gone,
+    () => recruiterVents.state.gone,
     () => (mitoFound = true),
   );
 
   addFlagellum(api);
 
-  // Can't leave until the intern tasks are done and HR has signed off.
+  // Work moves the clock: each task done takes a while.
+  api.onDispose(
+    api.checklist.onTick((id) => {
+      const hours = TASK_HOURS[id];
+      if (hours && api.shift.clockedIn) api.shift.advance(hours);
+    }),
+  );
+
+  // Can't leave until both shifts are worked and HR has signed off.
   let promoted = false;
   api.guardExit(
     () => promoted,
     async () => {
-      await api.say([
-        {
-          who: 'hr',
-          text: mitoFound
-            ? '(from very far away) Intern tasks first, Intern!'
-            : '(from very far away) Energy target, new hire! End of day!',
-        },
-      ]);
+      const line = !mitoFound
+        ? '(from very far away) Energy target, new hire! End of day!'
+        : phase === 'day'
+          ? '(from very far away) Intern tasks first, Intern!'
+          : '(from very far away) Shift is not over, sweetie! Check your list!';
+      await api.say([{ who: 'hr', text: line }]);
     },
   );
+
+  /** 9:00 AM: punching in for the first time. */
+  const clockIn = async (): Promise<void> => {
+    await api.say([
+      {
+        who: 'narrator',
+        text: "The time clock. It says nine o'clock. It always says nine o'clock.",
+      },
+      { who: 'narrator', text: 'You wriggle your brand-new punch card into the slot.' },
+    ]);
+    audio.play('punch');
+    await api.say([{ who: 'narrator', text: '*ka-CHUNK*' }]);
+    api.shift.clockIn();
+    phase = 'day';
+    api.checklist.tick('clock');
+    api.achieve('clockin');
+    recruiterVents.nineOClock();
+    await api.say([
+      { who: 'narrator', text: 'Somewhere in the plaza, every vent goes off at once. Nine sharp.' },
+      { who: 'hr', text: '(from very far away) On the clock! Your very first shift!' },
+      { who: 'hr', text: '(from very far away) Time flies when you work. So: work!' },
+    ]);
+  };
+
+  /** 5:00 PM, punched out... and straight back in for the night. */
+  const nightShift = async (): Promise<void> => {
+    audio.play('punch');
+    await api.say([{ who: 'narrator', text: '*ka-CHUNK* Out. *ka-CHUNK* Back in.' }]);
+    api.checklist.tick('punch');
+    phase = 'night';
+    await api.shift.change('night', 21);
+    api.checklist.show('Night shift', NIGHT_TASKS);
+    await api.say([
+      { who: 'narrator', text: 'The day crew goes home. The night crew clocks in.' },
+      {
+        who: 'narrator',
+        text: 'The office is a different place at night. Same rocks. Different everybody.',
+      },
+    ]);
+  };
+
+  /** 5:00 AM: the night's work done, punching out into Tuesday. */
+  const morning = async (): Promise<void> => {
+    audio.play('punch');
+    await api.say([{ who: 'narrator', text: '*ka-CHUNK* Clocked out.' }]);
+    phase = 'done';
+    await api.shift.change('day', 9);
+    api.checklist.tick('dawn');
+    hr.pos = [player.pos[0] + 220, player.pos[1]];
+    await hr.pop(true);
+    await api.say([
+      { who: 'hr', text: 'Good morning! You worked a whole day AND a whole night!' },
+      { who: 'hr', text: 'Printer, coffee, Steve, couch, AND the night shift. On Day 1.' },
+      { who: 'pam', text: '(from her desk) A NOTE! From the night person!' },
+      { who: 'pam', text: '"Wasn\'t me. It was the janitor." ...THE JANITOR?' },
+      { who: 'hr', text: 'Which means... a promotion!' },
+      ...(suggested
+        ? [
+            { who: 'hr' as const, text: "Oh, and someone suggested 'legs'. Anonymously." },
+            { who: 'hr' as const, text: 'Noted! Shelved. Revisit in about 500 million years.' },
+          ]
+        : []),
+    ]);
+    api.achieve('notes');
+    await api.card('Promoted!', 'Intern → Associate');
+    await api.say([{ who: 'hr', text: 'Off you go, Associate! The exit is that way.' }]);
+    promoted = true;
+    await hr.pop(false);
+  };
 
   await api.arrived;
   await api.cutscene(async () => {
@@ -226,10 +292,10 @@ export async function officeScript(api: SceneApi): Promise<void> {
       { who: 'hr', text: "Your first target: energy. Make some. That's the whole job." },
       { who: 'you', text: '...?', mood: 'surprised' },
       { who: 'hr', text: "Oh, right. Your energy department is vacant. That's... a you problem." },
-      { who: 'hr', text: 'Find one by end of day! Or end of night. We run both.' },
+      { who: 'hr', text: 'Find one by end of day!' },
       { who: 'hr', text: "But first: clock in! Time clock's right by the door. Chop chop!" },
     ]);
-    api.checklist.show('First shift', [
+    api.checklist.show('Monday', [
       { id: 'clock', label: 'Clock in' },
       { id: 'energy', label: 'Find an energy department' },
     ]);
@@ -265,7 +331,7 @@ export async function officeScript(api: SceneApi): Promise<void> {
     await api.card('Hired!', 'Intern (unpaid)');
     await api.say([
       { who: 'hr', text: 'Welcome aboard, Intern! Here is your task list.' },
-      { who: 'hr', text: 'Find me by the exit when it is done. Chop chop!' },
+      { who: 'hr', text: 'Get it done by five. That is when the bell rings. Chop chop!' },
     ]);
     api.checklist.show('Intern tasks', INTERN_TASKS);
     // Anything already done counts.
@@ -273,32 +339,71 @@ export async function officeScript(api: SceneApi): Promise<void> {
     await hr.pop(false);
   });
 
-  // The sign-off: HR waits by the exit for the finished task list.
-  await api.until(() => api.checklist.allDone && player.pos[0] > SIGN_OFF_X);
+  // Five o'clock: the bell, and the news that interns work nights too.
+  await api.until(() => api.checklist.allDone && !api.isBusy());
   await api.cutscene(async () => {
     player.stop();
     api.achieve('intern');
+    audio.play('bell');
+    await api.say([{ who: 'narrator', text: "*DING DING* Five o'clock. The end-of-shift bell." }]);
     hr.pos = [player.pos[0] + 220, player.pos[1]];
     await hr.pop(true);
     await api.say([
       { who: 'hr', text: 'Printer fixed, coffee brewed, Steve reunited, couch watered!' },
-      { who: 'hr', text: 'Intern of the month. And it is only Day 1. It is always Day 1.' },
-      { who: 'hr', text: 'Which means... a promotion!' },
-      ...(suggested
-        ? [
-            { who: 'hr' as const, text: "Oh, and someone suggested 'legs'. Anonymously." },
-            { who: 'hr' as const, text: 'Noted! Shelved. Revisit in about 500 million years.' },
-          ]
-        : []),
+      { who: 'hr', text: 'Intern of the month. Which means... the night shift!' },
+      { who: 'you', text: '...?!', mood: 'surprised' },
+      { who: 'hr', text: 'Interns cover both. Clause 2. "Hours: now until extinction."' },
+      { who: 'hr', text: 'Punch out, punch right back in. Chop chop!' },
+      { who: 'pam', text: '(from her desk) Ooh, wait! Before I go home!' },
+      { who: 'pam', text: 'Give this to the night guy? Dennis? We share a desk. Never met.' },
+      { who: 'pam', text: "It's about my yogurt. He knows what he did." },
     ]);
-    audio.play('bell');
-    await api.say([{ who: 'narrator', text: '*DING DING* The end-of-shift bell.' }]);
-    await api.card('Promoted!', 'Intern → Associate');
-    await api.say([{ who: 'hr', text: 'Off you go, Associate! The exit is that way.' }]);
-    promoted = true;
+    api.holding.take('note-pam', "Pam's sticky note");
+    notes.stage = 'to-dennis';
+    phase = 'five';
+    api.checklist.show('End of shift', [{ id: 'punch', label: 'Punch out (and back in)' }]);
     await hr.pop(false);
   });
+
+  // The night's work done: dawn, and the time clock again.
+  await api.until(
+    () =>
+      phase === 'night' &&
+      api.checklist.isDone('note') &&
+      api.checklist.isDone('desk') &&
+      !api.isBusy(),
+  );
+  await api.cutscene(async () => {
+    audio.play('bell');
+    await api.say([
+      { who: 'narrator', text: '*DING DING* Five in the morning.' },
+      { who: 'narrator', text: 'Somewhere very far above, the sun is coming up.' },
+      { who: 'lyso', text: '(from the plaza) Go home, kid. ...Kidding. Punch out.' },
+    ]);
+    phase = 'dawn';
+  });
 }
+
+/** Where the yogurt note is: with Pam, going to Dennis, his reply going back, delivered. */
+type NoteStage = 'none' | 'to-dennis' | 'to-desk' | 'done';
+
+/** How many hours each finished task takes off the clock. */
+const TASK_HOURS: Partial<Record<string, number>> = {
+  energy: 2,
+  jam: 1.5,
+  coffee: 1.5,
+  flagellum: 1.5,
+  sponge: 1.5,
+  note: 4,
+  desk: 4,
+};
+
+/** The night shift's list: Pam's note to Dennis, and his reply back. */
+const NIGHT_TASKS = [
+  { id: 'note', label: "Give Pam's note to Dennis" },
+  { id: 'desk', label: "Leave his reply on Pam's desk" },
+  { id: 'dawn', label: 'Punch out at dawn' },
+] as const;
 
 /** The intern's task list, handed over with the contract. */
 const INTERN_TASKS = [
@@ -307,9 +412,6 @@ const INTERN_TASKS = [
   { id: 'flagellum', label: "Return Steve's flagellum" },
   { id: 'sponge', label: 'Water the couch' },
 ] as const;
-
-/** Walking past here with the task list done brings HR over for the sign-off. */
-const SIGN_OFF_X = 4000;
 
 /**
  * Steve's lost flagellum: a long wiggly whip lying out in the plaza, past the vents. Once
@@ -353,7 +455,7 @@ function addFlagellum(api: SceneApi): void {
 }
 
 /** Coworkers standing around the floor, each good for a line or two. */
-function addCoworkers(api: SceneApi): void {
+function addCoworkers(api: SceneApi, notes: { stage: NoteStage }): void {
   const { player } = api;
   const look = (a: Actor): void => {
     a.lookAt = () => [player.pos[0], player.pos[1] - 60];
@@ -367,8 +469,6 @@ function addCoworkers(api: SceneApi): void {
   for (const a of [pam, dennis, gary]) look(a);
   let pamTalks = 0;
   let dennisTalks = 0;
-  // Pam (days) and Dennis (nights) share a desk and have never met; you carry the notes.
-  let notes: 'none' | 'to-dennis' | 'to-pam' | 'done' = 'none';
 
   api.addHotspot({
     id: 'pam',
@@ -380,32 +480,6 @@ function addCoworkers(api: SceneApi): void {
     standAt: [COWORKERS.pam[0] + 150, COWORKERS.pam[1] + 70],
     use: () => {
       pamTalks++;
-      if (notes === 'to-pam' && api.holding.has('note-dennis')) {
-        notes = 'done';
-        api.holding.drop();
-        api.achieve('notes');
-        return api.say([
-          { who: 'pam', text: 'A reply! From the night person! Read it, read it!' },
-          { who: 'narrator', text: '"Dear day person. Wasn\'t me. It was the janitor."' },
-          { who: 'pam', text: 'The JANITOR? The janitor ate my yogurt?' },
-          { who: 'pam', text: 'Is that even allowed? Is that a lysosome thing?' },
-        ]);
-      }
-      if (notes === 'none' && pamTalks >= 2) {
-        if (!api.holding.empty) {
-          return api.say([
-            { who: 'pam', text: 'I need a favour, but you look busy. And full. Come back empty!' },
-          ]);
-        }
-        notes = 'to-dennis';
-        api.holding.take('note-pam', "Pam's sticky note");
-        return api.say([
-          { who: 'pam', text: 'Oh! Can you give this to the night shift? To Dennis?' },
-          { who: 'pam', text: "We share a desk. I've never met him. He works nights." },
-          { who: 'pam', text: "It's about my yogurt. He knows what he did." },
-          { who: 'narrator', text: 'You take the sticky note. It is very sticky.' },
-        ]);
-      }
       return api.say(
         pamTalks === 1
           ? [
@@ -428,6 +502,31 @@ function addCoworkers(api: SceneApi): void {
       );
     },
   });
+  // Pam's half of the desk, on the night shift: where the reply goes.
+  api.addHotspot({
+    id: 'pam-desk',
+    label: "Pam's desk",
+    shift: 'night',
+    at: [COWORKERS.pam[0], COWORKERS.pam[1] - 30],
+    radius: [80, 60],
+    standAt: [COWORKERS.pam[0] + 150, COWORKERS.pam[1] + 70],
+    use: async () => {
+      if (notes.stage === 'to-desk' && api.holding.has('note-dennis')) {
+        notes.stage = 'done';
+        api.holding.drop();
+        await api.say([
+          { who: 'narrator', text: "You stick Dennis's reply on Pam's side of the desk." },
+          { who: 'narrator', text: "Right on her mug. WORLD'S OKAYEST CELL." },
+        ]);
+        api.checklist.tick('desk');
+        return;
+      }
+      await api.say([
+        { who: 'narrator', text: "Pam's desk. A mug: WORLD'S OKAYEST CELL." },
+        { who: 'narrator', text: 'A yogurt-shaped gap in the clutter.' },
+      ]);
+    },
+  });
   api.addHotspot({
     id: 'dennis',
     cursor: 'talk',
@@ -436,24 +535,27 @@ function addCoworkers(api: SceneApi): void {
     at: () => [dennis.pos[0], dennis.pos[1] - 50],
     radius: [70, 70],
     standAt: [COWORKERS.dennis[0] - 30, COWORKERS.dennis[1] - 120],
-    use: () => {
-      if (notes === 'to-dennis' && api.holding.has('note-pam')) {
-        notes = 'to-pam';
+    use: async () => {
+      if (notes.stage === 'to-dennis' && api.holding.has('note-pam')) {
+        notes.stage = 'to-desk';
         api.holding.take('note-dennis', "Dennis's reply");
-        return api.say([
+        await api.say([
           { who: 'narrator', text: 'You hand Dennis the sticky note.' },
           { who: 'dennis', text: '"Dear night person. Stop eating my yogurt." Huh.' },
           { who: 'dennis', text: "I don't eat yogurt. I'm a cell. I engulf yogurt. Different." },
-          { who: 'dennis', text: 'And I never have. Here. Give her this.' },
+          { who: 'dennis', text: 'And I never have. Here. Stick this on her side of the desk.' },
           { who: 'narrator', text: 'He scribbles a reply. You are now holding a different note.' },
         ]);
+        api.checklist.tick('note');
+        return;
       }
       dennisTalks++;
       if (dennisTalks >= 3) {
         api.achieve('doge');
-        return api.say([{ who: 'dennis', text: 'such queue. very wait. wow.' }]);
+        await api.say([{ who: 'dennis', text: 'such queue. very wait. wow.' }]);
+        return;
       }
-      return api.say(
+      await api.say(
         dennisTalks === 1
           ? [
               { who: 'dennis', text: 'Night shift. Nobody comes by on the night shift.' },
@@ -479,7 +581,7 @@ function addCoworkers(api: SceneApi): void {
       api.say([
         { who: 'gary', text: 'Told you. Eventually.' },
         { who: 'gary', text: "Tip: the vents go off left to right. The big one can't count." },
-        { who: 'gary', text: 'And at nine sharp they all go at once. Ask anyone who naps on one.' },
+        { who: 'gary', text: 'And at nine sharp they all go at once. Every morning. Like coffee.' },
       ]),
   });
 }
@@ -560,9 +662,13 @@ function addPrinter(api: SceneApi): { isFixed: () => boolean } {
 /**
  * The Recruiter: prowls the plaza, slides after the blob when he comes in, and swallows
  * him if it catches him (then spits him back out at the plaza's edge: not a culture fit).
- * The vents erupt in turn; caught on one, it shrinks back. Three hits and it gives up.
+ * The vents erupt in turn (once the blob is on the clock); caught on one, it shrinks
+ * back. Three hits and it gives up.
  */
-function addRecruiter(api: SceneApi, recruiter: Actor): { gone: boolean } {
+function addRecruiter(
+  api: SceneApi,
+  recruiter: Actor,
+): { state: { gone: boolean }; nineOClock: () => void } {
   const { player } = api;
   const state = { gone: false, hits: 0, met: false };
   const home: Px = [...recruiter.pos];
@@ -573,22 +679,6 @@ function addRecruiter(api: SceneApi, recruiter: Actor): { gone: boolean } {
   /** Seconds left of nine o'clock: every vent erupting at once, as the day shift starts. */
   let morning = 0;
   const erupting = VENTS.map(() => false);
-  let asleep = false;
-  const sleep = (on: boolean): void => {
-    asleep = on;
-    recruiter.stop();
-    recruiter.character.setMood(on ? 'sleepy' : 'neutral');
-  };
-  api.shift.onChange((shift) => {
-    if (state.gone) return;
-    if (shift === 'night') {
-      sleep(true);
-      return;
-    }
-    morning = ERUPT + 0.3;
-    burned.clear();
-  });
-  if (api.shift.now === 'night') sleep(true);
 
   api.addHotspot({
     id: 'recruiter',
@@ -599,14 +689,7 @@ function addRecruiter(api: SceneApi, recruiter: Actor): { gone: boolean } {
     standAt: () => [recruiter.pos[0] - 260, recruiter.pos[1]],
     active: () => !state.gone,
     use: () =>
-      api.say(
-        asleep
-          ? [
-              { who: 'recruiter', text: '(asleep) ...mmm... synergy... ...circle back...' },
-              { who: 'narrator', text: 'It is fast asleep. It is right where it stopped.' },
-            ]
-          : [{ who: 'recruiter', text: 'Come a liiittle closer! I only want to TALK.' }],
-      ),
+      api.say([{ who: 'recruiter', text: 'Come a liiittle closer! I only want to TALK.' }]),
   });
   VENTS.forEach((v, i) =>
     api.addHotspot({
@@ -625,7 +708,7 @@ function addRecruiter(api: SceneApi, recruiter: Actor): { gone: boolean } {
   /** 0 resting, 0..1 rumbling (warming up), 1 erupting. */
   const ventHeat = (i: number): number => {
     if (morning > 0) return 1;
-    if (api.shift.now === 'night') return 0;
+    if (!api.shift.clockedIn || api.shift.now === 'night') return 0;
     const t = (((clock - i * VENT_STAGGER) % VENT_CYCLE) + VENT_CYCLE) % VENT_CYCLE;
     if (t < RUMBLE) return (t / RUMBLE) * 0.35;
     if (t < RUMBLE + ERUPT) return 1;
@@ -633,14 +716,13 @@ function addRecruiter(api: SceneApi, recruiter: Actor): { gone: boolean } {
   };
 
   api.onStep((dt) => {
-    // The cycle is paused at night (the vents are off), and picks up after nine o'clock.
-    if (morning > 0 && !api.isBusy()) {
+    // Off until he clocks in (then all at once, at nine sharp), and off at night.
+    if (morning > 0) {
       morning -= dt;
       if (morning <= 0) clock = RUMBLE + ERUPT;
-    } else if (api.shift.now === 'day') {
+    } else if (api.shift.clockedIn && api.shift.now === 'day') {
       clock += dt;
     }
-    if (asleep && api.shift.now === 'day' && morning <= 0 && !api.isBusy()) sleep(false);
     VENTS.forEach((v, i) => {
       const heat = ventHeat(i);
       glows[i]?.set(heat === 1 ? 0.9 + Math.sin(clock * 30) * 0.1 : heat);
@@ -654,9 +736,7 @@ function addRecruiter(api: SceneApi, recruiter: Actor): { gone: boolean } {
         burned.delete(i);
         return;
       }
-      if (burned.has(i)) return;
-      // Nine o'clock waits for the shift change to finish.
-      if (api.isBusy()) return;
+      if (burned.has(i) || api.isBusy()) return;
       // The Recruiter caught on an erupting vent (only counts once it's after you).
       if (
         state.met &&
@@ -685,7 +765,7 @@ function addRecruiter(api: SceneApi, recruiter: Actor): { gone: boolean } {
       }
     });
 
-    if (state.gone || api.isBusy() || asleep) return;
+    if (state.gone || api.isBusy()) return;
     const inPlaza = player.pos[0] > PLAZA.from && player.pos[0] < PLAZA.to + 200;
     // First sight: the Recruiter introduces itself.
     if (inPlaza && !state.met) {
@@ -734,13 +814,6 @@ function addRecruiter(api: SceneApi, recruiter: Actor): { gone: boolean } {
 
   const hitRecruiter = (vent: Px): Promise<void> =>
     api.cutscene(async () => {
-      const rudeAwakening = asleep;
-      if (asleep) {
-        sleep(false);
-        // One rude awakening per morning: the blast is over once it's up.
-        morning = 0;
-        clock = RUMBLE + ERUPT;
-      }
       state.hits++;
       recruiter.stop();
       recruiter.character.boing(1.2);
@@ -749,13 +822,6 @@ function addRecruiter(api: SceneApi, recruiter: Actor): { gone: boolean } {
       const away = Math.sign(recruiter.pos[0] - vent[0]) || 1;
       await hop(api, recruiter, clampToWalkable(OFFICE_LANES, [vent[0] + away * 260, vent[1]]), 0);
       recruiter.size = 1 - state.hits * 0.15;
-      if (rudeAwakening) {
-        api.achieve('snooze');
-        await api.say([
-          { who: 'recruiter', text: '...five more minutes... AAAH! HOT! HOT!' },
-          { who: 'recruiter', text: 'Who schedules an eruption at NINE SHARP?!' },
-        ]);
-      }
       const lines = [
         [{ who: 'recruiter' as const, text: 'OW! Hot desk! HOT DESK!' }],
         [{ who: 'recruiter' as const, text: 'Okay, this is a very hostile work environment.' }],
@@ -775,7 +841,14 @@ function addRecruiter(api: SceneApi, recruiter: Actor): { gone: boolean } {
       }
     });
 
-  return state;
+  return {
+    state,
+    // Facilities turns the vents on at nine sharp: every one at once.
+    nineOClock: () => {
+      morning = ERUPT + 0.3;
+      burned.clear();
+    },
+  };
 }
 
 /** Mito: rude, small, orange, and exactly the shape of the empty spot. */
@@ -798,13 +871,9 @@ function addMito(api: SceneApi, mito: Actor, unguarded: () => boolean, onFound: 
     standAt: [MITO_SPOT[0] - 150, MITO_SPOT[1]],
     active: () => !swallowed,
     use: async () => {
-      if (!unguarded() && api.shift.now === 'night') {
+      if (!api.shift.clockedIn) {
         await api.say([
-          { who: 'mito', text: "Shh. It's asleep. If you wake it, I'm telling HR." },
-          {
-            who: 'mito',
-            text: 'Also, I do not take meetings after hours. Come back when it is gone.',
-          },
+          { who: 'mito', text: "You're not even on the clock. I don't talk to volunteers." },
         ]);
         return;
       }
@@ -878,7 +947,7 @@ function addLyso(api: SceneApi): void {
     standAt: [LYSO_SPOT[0] - 150, LYSO_SPOT[1] - 40],
     use: () => {
       talks++;
-      if (api.achieved('notes') && talks > 1) {
+      if (talks > 1 && (api.holding.has('note-dennis') || api.checklist.isDone('desk'))) {
         return api.say([
           { who: 'lyso', text: 'The yogurt? ...Look. I am a lysosome.' },
           { who: 'lyso', text: 'I break things down. It is literally in my job description.' },
@@ -900,11 +969,8 @@ function addLyso(api: SceneApi): void {
               { who: 'lyso', text: 'All at once. Very loud. Do not stand on one.' },
             ]
           : [
-              {
-                who: 'lyso',
-                text: 'The big one? It sleeps wherever it stops. Usually somewhere warm.',
-              },
-              { who: 'lyso', text: 'Mm. Somewhere warm. At nine. ...Not my department.' },
+              { who: 'lyso', text: 'Night shift is the best shift. Nobody watches you.' },
+              { who: 'lyso', text: 'Except Lumi. Lumi is always watching. She glows about it.' },
             ],
       );
     },
@@ -944,8 +1010,8 @@ function addLumi(api: SceneApi): void {
         ]);
       }
       return api.say([
-        { who: 'lumi', text: 'The big one in the plaza sleeps wherever it stops. Every night.' },
-        { who: 'lumi', text: 'I write it up. Nobody reads it. I am my own flashlight, and still.' },
+        { who: 'lumi', text: 'Night shift tip: nothing ever happens. That is the tip.' },
+        { who: 'lumi', text: 'I write it up anyway. Nobody reads it. I am my own flashlight.' },
       ]);
     },
   });
