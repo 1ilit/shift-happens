@@ -39,6 +39,9 @@ export class DialogueBox {
   private shown = -1;
   private clock = 0;
   private finish: (() => void) | null = null;
+  /** While a choice is on offer: the buttons, and who's waiting for the answer. */
+  private readonly choices = document.createElement('div');
+  private choosing: ((index: number) => void) | null = null;
 
   constructor(
     overlay: HTMLElement,
@@ -63,7 +66,14 @@ export class DialogueBox {
     const next = document.createElement('span');
     next.className = 'talk-next';
     next.setAttribute('aria-hidden', 'true');
-    body.append(this.name, this.text, next);
+    this.choices.className = 'talk-choices';
+    this.choices.hidden = true;
+    body.append(this.name, this.text, next, this.choices);
+    window.addEventListener('keydown', (e) => {
+      const n = Number(e.key);
+      if (!this.choosing || !this.choices.childElementCount || this.choices.hidden) return;
+      if (n >= 1 && n <= this.choices.childElementCount) this.pick(n - 1);
+    });
     this.element.append(this.frame, body);
     overlay.append(this.element);
   }
@@ -84,6 +94,49 @@ export class DialogueBox {
     });
   }
 
+  /**
+   * A line with a choice under it; resolves with the picked option's index (buttons, or
+   * the number keys).
+   */
+  choose(line: Line, options: readonly string[]): Promise<number> {
+    this.finish?.();
+    return new Promise((resolve) => {
+      this.lines = [line];
+      this.index = 0;
+      this.finish = () => undefined;
+      this.choosing = resolve;
+      this.choices.replaceChildren(
+        ...options.map((text, i) => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'talk-choice';
+          button.textContent = `${i + 1}. ${text}`;
+          button.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this.pick(i);
+          });
+          return button;
+        }),
+      );
+      this.choices.hidden = true;
+      this.element.classList.add('choosing');
+      this.element.hidden = false;
+      this.showLine();
+    });
+  }
+
+  private pick(index: number): void {
+    const done = this.choosing;
+    if (!done) return;
+    audio.play('click');
+    this.choosing = null;
+    this.choices.hidden = true;
+    this.element.classList.remove('choosing');
+    this.element.hidden = true;
+    this.finish = null;
+    done(index);
+  }
+
   /** Finishes typing the current line, or moves on to the next one. */
   advance(): void {
     if (this.open) audio.play('click');
@@ -92,8 +145,12 @@ export class DialogueBox {
     if (line && this.letters < line.text.length) {
       this.letters = line.text.length;
       this.render();
+      this.element.classList.add('done');
+      if (this.choosing) this.choices.hidden = false;
       return;
     }
+    // A choice waits for an answer, not a click.
+    if (this.choosing) return;
     this.index++;
     if (this.index < this.lines.length) {
       this.showLine();
@@ -119,7 +176,9 @@ export class DialogueBox {
     // Only touch the page when another letter has appeared (each change costs a layout).
     if (this.letters === this.shown) return;
     this.render();
-    this.element.classList.toggle('done', this.letters >= line.text.length);
+    const typed = this.letters >= line.text.length;
+    this.element.classList.toggle('done', typed);
+    if (this.choosing && typed) this.choices.hidden = false;
   }
 
   /** A little blip of a voice every other letter (a soft pencil tap for the narrator). */

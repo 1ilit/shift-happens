@@ -30,6 +30,10 @@ import { DepthLayers } from './depth-layers';
 import { DialogueBox } from './dialogue';
 import type { Hotspot, SceneApi, Spot } from './scene-api';
 import type { Shift, ShiftClock } from './shift';
+import type { Career } from './career';
+import { showEnding } from './ending';
+import { writeNote } from './note-input';
+import { Snooze } from './snooze';
 import type { PaintedSceneSpec } from './scene-spec';
 import { clampToWalkable, type Px } from './walk';
 
@@ -60,6 +64,8 @@ export interface PaintedSceneOptions {
   holding: Holding;
   /** Day shift or night shift, shared by every scene. */
   shift: ShiftClock;
+  /** The blob's goal, his day-off request, and who he's helped. */
+  career: Career;
   /** Called once when the blob walks off through the scene's exit. */
   onExit: () => void;
   /** Called when the script sends the blob somewhere else (a side area). */
@@ -94,6 +100,8 @@ export class PaintedScene implements Scene {
   private readonly tinted: MeshBasicMaterial[] = [];
   /** 0 = full day light, 1 = full night; glides toward the shift that's on. */
   private nightness = 0;
+  /** Sleepers, snoring. */
+  private readonly snoozes: Snooze[] = [];
   /** Distance walked since the last footstep. */
   private stride = 0;
   private readonly arrived: Promise<void>;
@@ -294,6 +302,7 @@ export class PaintedScene implements Scene {
     this.camera.updateProjectionMatrix();
 
     this.updateNight(dt);
+    for (const snooze of this.snoozes) snooze.update(dt, this.player.pos);
     for (const actor of this.actors) actor.render(dt, this.time, this.scaleAt, alpha);
     this.dialogue.update(dt);
     this.updateHover();
@@ -304,6 +313,7 @@ export class PaintedScene implements Scene {
   // ---- Script API ----
 
   private api(): SceneApi {
+    const { career } = this.options;
     return {
       player: this.player,
       checklist: this.checklist,
@@ -343,6 +353,34 @@ export class PaintedScene implements Scene {
         }),
       overlay: this.options.overlay,
       shift: this.shiftApi(),
+      choose: (line, options) => this.dialogue.choose(line, options),
+      write: (options) => writeNote(this.options.overlay, options),
+      snooze: (at, asleep) => {
+        const snooze = new Snooze(this.world, () => resolve(at), asleep);
+        this.snoozes.push(snooze);
+        this.disposables.push(snooze);
+      },
+      career: {
+        get request() {
+          return career.request;
+        },
+        stamp: (stage) => career.stamp(stage),
+        helped: (who) => career.helped(who),
+      },
+      ending: async (spec, achievement) => {
+        const { achievements } = this.options;
+        achievements.unlock(achievement);
+        const found = (['endgary', 'enddayoff', 'endoffice'] as const).filter((id) =>
+          achievements.has(id),
+        ).length;
+        const picked = await showEnding(this.options.overlay, spec, found);
+        if (picked === 'restart') {
+          window.location.href = window.location.pathname;
+          return new Promise<'back'>(() => undefined);
+        }
+        audio.music(this.spec.music ?? null);
+        return 'back';
+      },
       addProp: (drawing, at, size) => this.addProp(drawing, at, size),
       onDispose: (cleanup) => this.cleanups.push(cleanup),
       guardExit: (canLeave, onBlocked) => (this.exitGuard = { canLeave, onBlocked }),

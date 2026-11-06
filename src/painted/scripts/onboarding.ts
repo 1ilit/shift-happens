@@ -63,11 +63,23 @@ export async function onboardingScript(api: SceneApi): Promise<void> {
       },
       { who: 'hr', text: "Welcome to Life, Inc.! I'm HR. I'm here to help. Legally." },
       { who: 'you', text: '...', mood: 'neutral' },
+      { who: 'narrator', text: 'You point a pseudopod straight up. Toward the light.' },
+      { who: 'you', text: '?', mood: 'surprised' },
+      { who: 'hr', text: "Oh, that? That's the Surface, sweetie. The sun. Executive level." },
+      {
+        who: 'hr',
+        text: 'Only the corner office has a window. Nobody down here has ever seen it.',
+      },
+      {
+        who: 'hr',
+        text: 'But work hard, climb the ladder, and who knows! Probably not you. But who knows!',
+      },
       { who: 'hr', text: 'Before you can start, I need three teeny things from you.' },
       { who: 'hr', text: 'An ID photo, a quick medical, and you meet your mentor.' },
       { who: 'hr', text: "It's dangerous to onboard alone. Take this." },
       { who: 'hr', text: "It's your checklist. Don't lose it. You don't have pockets." },
     ]);
+    api.career.stamp('goal');
     api.checklist.show('Onboarding checklist', CHECKLIST);
     await api.say([{ who: 'hr', text: "I'll be at the exit! Chop chop!" }]);
     await hr.pop(false);
@@ -211,6 +223,11 @@ function addGary(api: SceneApi): void {
   awake.hide();
   awake.lookAt = () => [api.player.pos[0], api.player.pos[1] - 60];
   let state: 'on-rock' | 'carried' | 'under-drip' | 'awake' = 'on-rock';
+  // Snoring, very slowly, until he's revived (even while being carried).
+  api.snooze(
+    () => [dry.pos[0] + 30, dry.pos[1] - dry.lift - 40],
+    () => state !== 'awake' && dry.visible,
+  );
 
   // While carried, he rides on the blob's head.
   api.onStep(() => {
@@ -278,7 +295,19 @@ function addGary(api: SceneApi): void {
       ]);
       api.checklist.tick('mentor');
       api.achieve('mentor');
+      api.career.helped('gary');
     },
+  });
+
+  // His rock, empty now. Gary's advice, taken very literally, ends the game early.
+  api.addHotspot({
+    id: 'gary-rock',
+    label: "Gary's rock",
+    at: [GARY_ROCK[0], GARY_ROCK[1] - 60],
+    radius: [110, 70],
+    standAt: [GARY_ROCK[0], GARY_ROCK[1] + 170],
+    active: () => state === 'awake',
+    use: () => waitItOut(api, onRock, rockTop),
   });
 
   api.addHotspot({
@@ -354,4 +383,54 @@ function addGrazer(api: SceneApi, guarding: Px): void {
       api.player.character.setMood(api.player.restMood);
     });
   });
+}
+
+/**
+ * The secret ending: take Gary's advice ("just dry up and wait it out") and do exactly
+ * that, on his rock. Five hundred million years later, he wakes up in the sun, without
+ * having climbed a single rung. (He can wake up and go back to work, too.)
+ */
+async function waitItOut(api: SceneApi, rock: Px, height: number): Promise<void> {
+  const { player } = api;
+  const first = await api.choose(
+    { who: 'narrator', text: "A warm, flat rock. Gary's spot. Gary's advice, still in your ears." },
+    ['Dry up and wait it out', 'Not today'],
+  );
+  if (first !== 0) return;
+  const sure = await api.choose(
+    { who: 'narrator', text: 'Really? Things might get bad. Or good. You would never know.' },
+    ['Wait it out', 'Actually, no'],
+  );
+  if (sure !== 0) return;
+  const from: Px = [...player.pos];
+  await hop(api, player, rock, height);
+  player.restMood = 'sleepy';
+  player.character.setMood('sleepy');
+  await api.say([
+    { who: 'narrator', text: 'You curl up tight. You dry out. You wait.' },
+    { who: 'gary', text: '...Huh. Someone listened. First time.' },
+  ]);
+  await api.card('500 million years later', 'Give or take');
+  const picked = await api.ending(
+    {
+      title: 'Wait It Out',
+      lines: [
+        'You wake up on warm sand. The water is gone.',
+        'Above you, enormous and gold, is the sun.',
+        'You never climbed a single rung. You never even finished onboarding.',
+        'Gary, beside you: "Told you. Works every time."',
+        'HR, very faintly, from somewhere: "...We will be noting this in your file."',
+      ],
+      canGoBack: true,
+    },
+    'endgary',
+  );
+  if (picked === 'back') {
+    player.restMood = 'neutral';
+    player.character.setMood('surprised');
+    await hop(api, player, from, 0);
+    await api.say([
+      { who: 'narrator', text: '...You blink. Still the reef. Still Day 1. That was a weird nap.' },
+    ]);
+  }
 }

@@ -10,6 +10,7 @@ import { IntroCrawl } from './intro-crawl';
 import { PaintedScene } from './painted-scene';
 import { SCENES, type SceneId } from './scenes';
 import { ShiftClock } from './shift';
+import { Career } from './career';
 import type { Px } from './walk';
 
 /** The main scenes in story order; walking off one's exit leads to the next. */
@@ -42,6 +43,7 @@ export class Story {
   private readonly achievements: Achievements;
   private readonly holding: Holding;
   private readonly shift: ShiftClock;
+  private readonly career: Career;
   /** Scenes still in play (the current main scene, kept while visiting a side area). */
   private readonly live = new Map<SceneId, PaintedScene>();
   private busy = false;
@@ -55,6 +57,7 @@ export class Story {
     this.achievements = new Achievements(ui.overlay);
     this.holding = new Holding(ui.overlay);
     this.shift = new ShiftClock(ui.overlay);
+    this.career = new Career();
     listenForKonamiCode(() => this.achievements.unlock('konami'));
     warmPortraits();
     installSoundButton(ui.overlay);
@@ -71,6 +74,9 @@ export class Story {
   /** Straight into a main scene by its position in the story (0 = the Vent; for development). */
   jumpTo(index: number): void {
     const id = MAIN[Math.max(0, Math.min(MAIN.length - 1, index))] ?? 'vent';
+    // Skipping ahead: he's already seen the light (and learned what it is).
+    if (id === 'onboarding') this.career.stamp('wish');
+    if (id === 'office') this.career.stamp('goal');
     this.scenes.switchTo(this.scene(id));
   }
 
@@ -92,6 +98,7 @@ export class Story {
       achievements: this.achievements,
       holding: this.holding,
       shift: this.shift,
+      career: this.career,
       onExit: () => this.leave(id),
       travel: (to) => this.visit(to),
     });

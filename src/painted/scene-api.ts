@@ -8,6 +8,9 @@ import type { Holding } from './holding';
 import type { CloseUpSpec } from './close-up';
 import type { Drawing } from '../render/blob/blob-decals';
 import type { Shift } from './shift';
+import type { RequestStamp } from './career';
+import type { EndingSpec } from './ending';
+import type { NoteOptions } from './note-input';
 import type { Px } from './walk';
 
 /** A point that may move (to follow an actor). */
@@ -92,6 +95,26 @@ export interface SceneApi {
   closeUp(spec: CloseUpSpec): Promise<void>;
   /** A big title card in the middle of the screen, for a moment. */
   card(title: string, subtitle?: string): Promise<void>;
+  /**
+   * Someone asleep: z's drifting up from a point (just above their head) and a snore,
+   * while `asleep` says so.
+   */
+  snooze(at: Spot, asleep: () => boolean): void;
+  /** A card to write on (a suggestion, say); resolves with the text, or null. */
+  write(options: NoteOptions): Promise<string | null>;
+  /** A line with a choice under it; resolves with the picked option's index. */
+  choose(line: Line, options: readonly string[]): Promise<number>;
+  /** Why he's climbing, how his day-off request is doing, and who he helped. */
+  readonly career: {
+    readonly request: RequestStamp | null;
+    stamp(stage: RequestStamp): void;
+    helped(who: string): void;
+  };
+  /**
+   * One of the endings: its screen, and its achievement. Resolves 'back' if the player
+   * goes back into the game (early endings only); starting over reloads the game.
+   */
+  ending(spec: EndingSpec, achievement: 'endgary' | 'enddayoff' | 'endoffice'): Promise<'back'>;
   /** Day shift and night shift. */
   readonly shift: ShiftApi;
   /**

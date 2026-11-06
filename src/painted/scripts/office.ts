@@ -27,12 +27,14 @@ import type { Actor } from '../actor';
 import { LensView } from '../lens-view';
 import { setIdPhoto } from '../cast';
 import { TIME_CLOCK_SIZE, timeClock } from '../props';
+import type { Line } from '../cast';
 import type { SceneApi } from '../scene-api';
 import { clampToWalkable, type Px } from '../walk';
 import { deskCloseUp } from './desk';
 import { hop } from './moves';
 import { printerJamCloseUp } from './printer-jam';
 import { contractCloseUp } from './contract';
+import { dayOffCloseUp } from './day-off';
 
 /**
  * Scene 3, "First Shift": HR shows the blob his desk and his first target (energy), but
@@ -122,7 +124,7 @@ export async function officeScript(api: SceneApi): Promise<void> {
       }
     },
   });
-  const printer = addPrinter(api);
+  const printer = addPrinter(api, () => mitoFound);
   // Motivational posters on the back wall.
   const poster = (id: string, at: Px, lines: string[]): void =>
     api.addHotspot({
@@ -150,8 +152,8 @@ export async function officeScript(api: SceneApi): Promise<void> {
     standAt: [BREAK_DOOR[0], BREAK_DOOR[1] + 20],
     use: () => api.travel('breakroom'),
   });
-  // The suggestion box: HR reads the suggestion out at the promotion.
-  let suggested = false;
+  // The suggestion box: write anything; HR reads it out at the promotion.
+  let suggested: string | null = null;
   api.addHotspot({
     id: 'suggestions',
     label: 'Suggestion box',
@@ -163,12 +165,22 @@ export async function officeScript(api: SceneApi): Promise<void> {
         await api.say([{ who: 'narrator', text: 'The box is full. It is always full.' }]);
         return;
       }
-      suggested = true;
-      api.achieve('legs');
+      await api.say([{ who: 'narrator', text: 'A suggestion box. Anonymous, it says.' }]);
+      const text = await api.write({
+        title: 'Suggestion box',
+        hint: 'Anonymous. Probably.',
+        placeholder: 'Your big idea...',
+        maxLength: 60,
+      });
+      if (!text) {
+        await api.say([{ who: 'narrator', text: 'Maybe later. Suggestions keep.' }]);
+        return;
+      }
+      suggested = text;
+      if (/\blegs?\b/i.test(text)) api.achieve('legs');
       await api.say([
-        { who: 'narrator', text: 'A suggestion box. Anonymous, it says.' },
         { who: 'you', text: '...!', mood: 'determined' },
-        { who: 'narrator', text: 'You wriggle in a suggestion: LEGS.' },
+        { who: 'narrator', text: `You wriggle in your suggestion: "${text}"` },
         { who: 'narrator', text: 'Somewhere, HR feels a disturbance.' },
       ]);
     },
@@ -268,16 +280,34 @@ export async function officeScript(api: SceneApi): Promise<void> {
       { who: 'pam', text: '(from her desk) A NOTE! From the night person!' },
       { who: 'pam', text: '"Wasn\'t me. It was the janitor." ...THE JANITOR?' },
       { who: 'hr', text: 'Which means... a promotion!' },
-      ...(suggested
-        ? [
-            { who: 'hr' as const, text: "Oh, and someone suggested 'legs'. Anonymously." },
-            { who: 'hr' as const, text: 'Noted! Shelved. Revisit in about 500 million years.' },
-          ]
-        : []),
+      ...(suggested ? hrReadsSuggestion(suggested) : []),
     ]);
     api.achieve('notes');
     await api.card('Promoted!', 'Intern → Associate');
-    await api.say([{ who: 'hr', text: 'Off you go, Associate! The exit is that way.' }]);
+    // The first perk of being an Associate: you may ask for a day off.
+    await api.say([
+      { who: 'hr', text: 'And Associates get a perk: you may request time off!' },
+      { who: 'you', text: '!!', mood: 'happy' },
+      { who: 'hr', text: 'Request. Not get. Here is the form.' },
+    ]);
+    const form = dayOffCloseUp(api);
+    await api.closeUp(form.spec);
+    while (!form.isSigned()) {
+      await api.say([
+        { who: 'hr', text: 'Reason and signature, sweetie. HR always wants a reason.' },
+      ]);
+      await api.closeUp(form.spec);
+    }
+    await api.say([{ who: 'hr', text: 'To... see the sun. Aww. Ambitious!' }]);
+    audio.play('punch');
+    api.career.stamp('SUBMITTED');
+    await api.say([
+      { who: 'narrator', text: '*THUNK* SUBMITTED.' },
+      { who: 'hr', text: 'It goes all the way to the top. Where the window is.' },
+      { who: 'hr', text: 'Approval takes a few eras. Keep climbing and it might go faster!' },
+      { who: 'mito', text: '(muffled) It will not go faster.' },
+      { who: 'hr', text: 'Off you go, Associate! The exit is that way.' },
+    ]);
     promoted = true;
     await hr.pop(false);
   };
@@ -514,6 +544,7 @@ function addCoworkers(api: SceneApi, notes: { stage: NoteStage }): void {
       if (notes.stage === 'to-desk' && api.holding.has('note-dennis')) {
         notes.stage = 'done';
         api.holding.drop();
+        api.career.helped('pam-dennis');
         await api.say([
           { who: 'narrator', text: "You stick Dennis's reply on Pam's side of the desk." },
           { who: 'narrator', text: "Right on her mug. WORLD'S OKAYEST CELL." },
@@ -590,7 +621,7 @@ function addCoworkers(api: SceneApi, notes: { stage: NoteStage }): void {
  * The printer: a cell stuck halfway through dividing for three days, its two halves
  * straining against each other. A helpful nudge finishes the job: two printers, now.
  */
-function addPrinter(api: SceneApi): { isFixed: () => boolean } {
+function addPrinter(api: SceneApi, energised: () => boolean): { isFixed: () => boolean } {
   const { player } = api;
   const halves = [-1, 1].map((side) => {
     const half = api.addActor(PRINTER_LOOK, [PRINTER[0] + side * 30, PRINTER[1]], 40 + side);
@@ -620,6 +651,22 @@ function addPrinter(api: SceneApi): { isFixed: () => boolean } {
         await api.say([
           { who: 'narrator', text: 'Two printers. Twice the paper jams.' },
           { who: 'printer', text: '(both halves) PC LOAD LETTER.' },
+        ]);
+        return;
+      }
+      if (!energised()) {
+        await api.say([
+          {
+            who: 'narrator',
+            text: 'The office printer. It has been trying to divide for three days.',
+          },
+          { who: 'printer', text: 'Nnnnnngh.' },
+          { who: 'narrator', text: 'A sticky note on it says PAPER JAM.' },
+          { who: 'narrator', text: 'You look at it. You are far too tired to deal with this.' },
+          {
+            who: 'narrator',
+            text: 'You have no energy department. Nobody fixes printers without one.',
+          },
         ]);
         return;
       }
@@ -1015,4 +1062,23 @@ function addLumi(api: SceneApi): void {
       ]);
     },
   });
+}
+
+/** HR, at the promotion, reading out the anonymous suggestion (and filing it). */
+function hrReadsSuggestion(text: string): Line[] {
+  const legs = /\blegs?\b/i.test(text);
+  const replies = [
+    'Noted! Shelved. Revisit in about 500 million years.',
+    'Love it. Forwarding it to the top. The very top. Where suggestions go.',
+    'Bold! Filed under "later". Later is a geological era.',
+  ];
+  return [
+    { who: 'hr', text: `Oh, and someone suggested: "${text}". Anonymously.` },
+    {
+      who: 'hr',
+      text: legs
+        ? 'Legs! Noted! Shelved. Revisit in about 500 million years.'
+        : (replies[text.length % replies.length] ?? 'Noted!'),
+    },
+  ];
 }

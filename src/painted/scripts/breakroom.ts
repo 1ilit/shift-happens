@@ -186,6 +186,7 @@ export function breakroomScript(api: SceneApi): void {
     use: async () => {
       if (api.holding.has('flagellum')) {
         api.holding.drop();
+        api.career.helped('steve');
         steve.restMood = 'happy';
         steve.character.setMood('happy');
         steve.character.boing(1.2);

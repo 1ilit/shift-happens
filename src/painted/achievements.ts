@@ -25,7 +25,11 @@ export const ACHIEVEMENTS = {
     description: 'Squeak the duck three times.',
     hidden: true,
   },
-  legs: { title: 'Visionary', description: 'Suggest legs. 500 million years early.' },
+  legs: {
+    title: 'Visionary',
+    description: 'Suggest legs. 500 million years early.',
+    hidden: true,
+  },
   culture: {
     title: 'Not a Culture Fit',
     description: 'Get acquired by the Recruiter.',
@@ -43,6 +47,13 @@ export const ACHIEVEMENTS = {
   flagellum: { title: 'Lost & Found', description: "Return Steve's flagellum." },
   sponge: { title: 'Facilities Management', description: 'Water the couch.' },
   intern: { title: 'Intern of the Month', description: 'Finish every intern task.' },
+  endgary: {
+    title: 'Ending: Wait It Out',
+    description: "Take Gary's advice. Literally.",
+    hidden: true,
+  },
+  enddayoff: { title: 'Ending: The Day Off', description: 'See the sun.' },
+  endoffice: { title: 'Ending: The Corner Office', description: 'Take the job.' },
   respects: { title: 'F', description: 'Pay your respects to Steve.', hidden: true },
   cake: { title: 'The Cake Is a Lie', description: 'Insist on the cake.', hidden: true },
   fine: { title: 'This Is Fine', description: 'Find the calmest cell in the vent.', hidden: true },

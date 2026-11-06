@@ -1335,3 +1335,196 @@ html {
 .sound-button:focus-visible {
   outline: 3px solid #8fbbe3;
 }
+
+/* ---- Choices in the dialogue box ---- */
+
+.talk-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-top: 10px;
+}
+
+.talk-choice {
+  padding: 4px 14px 6px;
+  border: 2.5px solid var(--graphite);
+  border-radius: 8px 12px 9px 6px;
+  background: #fff6d8;
+  color: var(--graphite);
+  font-family: var(--font-hand);
+  font-size: 22px;
+  font-weight: 700;
+  cursor: var(--cursor-use, pointer);
+}
+
+.talk-choice:hover,
+.talk-choice:focus-visible {
+  background: #ffe6a6;
+  outline: none;
+  rotate: -1deg;
+}
+
+.talk.choosing .talk-next {
+  display: none;
+}
+
+/* ---- Endings ---- */
+
+.ending {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 30%, #fff2c4, #f3d9a8 55%, #d9b48a);
+  animation: ending-in 1.6s ease both;
+}
+
+.ending-card {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  max-width: 620px;
+  color: #3a2c30;
+  font-family: var(--font-hand);
+  text-align: center;
+}
+
+.ending-card small {
+  font-size: 22px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+
+.ending-card h2 {
+  margin: 0 0 8px;
+  font-size: clamp(44px, 7vw, 76px);
+  line-height: 1;
+}
+
+.ending-card p,
+.ending-count,
+.ending-buttons {
+  margin: 0;
+  font-size: clamp(20px, 2.4vw, 28px);
+  animation: ending-line 1s ease both;
+}
+
+.ending-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.ending-buttons button {
+  padding: 6px 20px 8px;
+  border: 2.5px solid #3a2c30;
+  border-radius: 9px 12px 8px 14px;
+  background: #fff9e8;
+  color: #3a2c30;
+  font: 700 24px var(--font-hand);
+  cursor: var(--cursor-use, pointer);
+}
+
+.ending-buttons button:hover,
+.ending-buttons button:focus-visible {
+  background: #ffe6a6;
+}
+
+@keyframes ending-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ending-line {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ending,
+  .ending-card p,
+  .ending-count,
+  .ending-buttons {
+    animation: none;
+  }
+}
+
+/* ---- Writing a note (the suggestion box) ---- */
+
+.note-input {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(6 4 12 / 55%);
+}
+
+.note-card {
+  display: grid;
+  gap: 10px;
+  width: min(460px, 100%);
+  padding: 18px 22px 20px;
+  border: 2.5px solid var(--graphite);
+  border-radius: 8px 14px 10px 12px;
+  background: var(--paper);
+  box-shadow: 3px 4px 0 rgb(36 29 44 / 40%);
+  color: var(--graphite);
+  font-family: var(--font-hand);
+  rotate: -0.8deg;
+}
+
+.note-card h2 {
+  margin: 0;
+  font-size: 34px;
+}
+
+.note-card label {
+  font-size: 20px;
+  opacity: 0.7;
+}
+
+.note-card input {
+  padding: 6px 10px;
+  border: 0;
+  border-bottom: 2.5px solid var(--graphite);
+  background: transparent;
+  color: var(--graphite);
+  font: 700 26px var(--font-hand);
+}
+
+.note-card input:focus {
+  outline: none;
+  background: rgb(255 246 216 / 70%);
+}
+
+.note-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.note-buttons button {
+  padding: 4px 16px 6px;
+  border: 2.5px solid var(--graphite);
+  border-radius: 8px 12px 9px 6px;
+  background: #fff6d8;
+  color: var(--graphite);
+  font: 700 22px var(--font-hand);
+  cursor: var(--cursor-use, pointer);
+}
+
+.note-buttons button:hover,
+.note-buttons button:focus-visible {
+  background: #ffe6a6;
+  outline: none;
+}

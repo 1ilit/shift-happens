@@ -243,6 +243,44 @@ export const SOUNDS = {
     );
     tone(ctx, out, t, { freq: hz(22), duration: 1.2, volume: 0.08 * o.volume, delay: 0.4 });
   },
+  /** A snore: a fluttery breath in, then a soft whistly puff out. */
+  snore: (ctx, out, t, o) => {
+    tone(ctx, out, t, {
+      freq: 74 * o.pitch,
+      to: 92 * o.pitch,
+      type: 'sawtooth',
+      attack: 0.5,
+      duration: 1.1,
+      volume: 0.09 * o.volume,
+      cutoff: 420,
+      vibrato: [26, 9],
+    });
+    noise(ctx, out, t, {
+      freq: 320,
+      to: 620,
+      q: 1.5,
+      attack: 0.5,
+      duration: 1.1,
+      volume: 0.05 * o.volume,
+    });
+    noise(ctx, out, t, {
+      freq: 1400,
+      to: 700,
+      q: 0.8,
+      attack: 0.15,
+      duration: 0.9,
+      volume: 0.035 * o.volume,
+      delay: 1.35,
+    });
+    tone(ctx, out, t, {
+      freq: 980 * o.pitch,
+      to: 1350 * o.pitch,
+      attack: 0.1,
+      duration: 0.5,
+      volume: 0.025 * o.volume,
+      delay: 1.45,
+    });
+  },
   /** A drip of water. */
   drip: (ctx, out, t, o) => {
     tone(ctx, out, t, {
