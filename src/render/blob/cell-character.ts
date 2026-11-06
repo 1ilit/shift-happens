@@ -92,7 +92,11 @@ export class CellCharacter {
     const bodyMat = pencilMaterial(lookSpec.light, lookSpec.shade, seed);
     this.body = new Mesh(geometry, bodyMat);
     const outlineMat = sketchOutline(OUTLINE, 0.018);
-    this.bodyGroup.add(new Mesh(geometry, outlineMat), this.body);
+    const outline = new Mesh(geometry, outlineMat);
+    // The body reshapes every frame; skip re-measuring its bounds just for culling.
+    this.body.frustumCulled = false;
+    outline.frustumCulled = false;
+    this.bodyGroup.add(outline, this.body);
     this.disposables.push(geometry, bodyMat, outlineMat);
 
     this.addEyes();
@@ -151,8 +155,9 @@ export class CellCharacter {
     if (state.look) {
       lookTarget = state.look;
     } else if (this.idle > 2.5) {
+      // A slow, easy look around (not darting side to side).
       this.glance += dt;
-      lookTarget = [Math.sin(this.glance * 1.3) > 0 ? -1 : 1, 0];
+      lookTarget = [Math.sin(this.glance * 0.5) * 0.8, Math.sin(this.glance * 0.31) * 0.25];
     } else {
       lookTarget = [state.facing * 0.7, 0];
     }
@@ -214,7 +219,6 @@ export class CellCharacter {
     }
     pos.needsUpdate = true;
     this.body.geometry.computeVertexNormals();
-    this.body.geometry.computeBoundingSphere();
   }
 
   /** The eyes, each with a glint left as bare paper. They move and blink together. */

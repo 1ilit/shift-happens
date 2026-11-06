@@ -1,4 +1,4 @@
-import { Group, Mesh } from 'three';
+import { Group, Mesh, type Object3D } from 'three';
 import type { Lane } from '../art/scenes/paths';
 import { CellCharacter } from '../render/blob/cell-character';
 import type { CellLook } from '../render/blob/cell-look';
@@ -19,6 +19,8 @@ export const FEET_DEPTH = 10;
 const POP_TIME = 0.45;
 /** Seconds to fade out (or in) at a shift change. */
 const DUTY_FADE = 0.5;
+/** Moves bigger than this (painting pixels) in one step are jumps, drawn without smoothing. */
+const SNAP_DISTANCE = 60;
 
 /** Size in pixels per model unit at a given depth (y) in the scene. */
 export type DepthScale = (y: number) => number;
@@ -32,6 +34,8 @@ export class Actor {
   readonly character: CellCharacter;
   readonly rig = new Group();
   pos: Px;
+  /** Where it was at the start of the last fixed step (to draw smoothly between steps). */
+  private prevPos: Px;
   facing = 1;
   moving = false;
   /** How high off the ground, in painting pixels (hopping onto something, being carried). */
@@ -60,6 +64,8 @@ export class Actor {
   private popDone: (() => void) | null = null;
   /** 0 (clocked out) .. 1 (on duty); fades when the shift changes. */
   private duty = 1;
+  /** Its meshes and their own draw order within it (gathered on first draw). */
+  private meshes: { mesh: Object3D; own: number }[] | null = null;
   private dutyKnown = false;
 
   constructor(
@@ -69,6 +75,7 @@ export class Actor {
     seed = 1,
   ) {
     this.pos = [...at];
+    this.prevPos = [...at];
     this.character = new CellCharacter(look, seed);
     this.character.root.rotation.x = VIEW_TILT;
     this.rig.add(this.character.root);
@@ -124,6 +131,8 @@ export class Actor {
 
   /** Moves along, called once per fixed step. */
   step(dt: number, scaleAt: DepthScale, frontScale: number): void {
+    this.prevPos[0] = this.pos[0];
+    this.prevPos[1] = this.pos[1];
     this.moving = false;
     if (!this.target) return;
     const speed = WALK_SPEED * this.speed * (scaleAt(this.pos[1]) / frontScale);
@@ -147,8 +156,20 @@ export class Actor {
     }
   }
 
+  /**
+   * Where to draw it: part way between the last two fixed steps (`alpha` 0..1), so it
+   * glides smoothly on screens faster than the simulation. A jump (being moved by a
+   * script) isn't smoothed.
+   */
+  drawPos(alpha: number): Px {
+    const [px, py] = this.prevPos;
+    const [x, y] = this.pos;
+    if (Math.abs(x - px) + Math.abs(y - py) > SNAP_DISTANCE) return [x, y];
+    return [px + (x - px) * alpha, py + (y - py) * alpha];
+  }
+
   /** Places and animates the character, called once per rendered frame. */
-  render(dt: number, time: number, scaleAt: DepthScale): void {
+  render(dt: number, time: number, scaleAt: DepthScale, alpha = 1): void {
     this.updatePresence(dt);
     this.updateDuty(dt);
     const pop =
@@ -156,9 +177,10 @@ export class Actor {
         ? Math.sin(this.presence * Math.PI * 0.9) * 1.15
         : this.presence) * this.duty;
     this.rig.visible = this.presence > 0 && this.duty > 0;
-    this.rig.position.set(this.pos[0], -this.pos[1] + this.lift, this.pos[1] * FEET_DEPTH);
-    this.sortByFeet();
-    this.rig.scale.setScalar(scaleAt(this.pos[1]) * this.size * Math.max(0.0001, pop));
+    const [x, y] = this.drawPos(alpha);
+    this.rig.position.set(x, -y + this.lift, y * FEET_DEPTH);
+    this.sortByFeet(y);
+    this.rig.scale.setScalar(scaleAt(y) * this.size * Math.max(0.0001, pop));
     this.character.update(dt, time, {
       moving: this.moving,
       facing: this.facing,
@@ -171,13 +193,14 @@ export class Actor {
    * further forward covers whatever is behind. Each part keeps its order within the
    * character (body, then face pieces on top).
    */
-  private sortByFeet(): void {
-    const feet = this.pos[1];
-    this.rig.traverse((node) => {
-      if (!(node instanceof Mesh)) return;
-      const own = (node.userData.ownOrder ??= node.renderOrder) as number;
-      node.renderOrder = feet + own * 0.01;
-    });
+  private sortByFeet(feet: number): void {
+    if (!this.meshes) {
+      this.meshes = [];
+      this.rig.traverse((node) => {
+        if (node instanceof Mesh) this.meshes?.push({ mesh: node, own: node.renderOrder });
+      });
+    }
+    for (const { mesh, own } of this.meshes) mesh.renderOrder = feet + own * 0.01;
   }
 
   dispose(): void {

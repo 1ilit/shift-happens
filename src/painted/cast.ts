@@ -78,3 +78,29 @@ export interface Line {
   text: string;
   mood?: Mood;
 }
+
+/**
+ * Draws every speaker's portrait ahead of time, one per idle moment, so nobody's first
+ * line stalls the game while their picture is pencilled.
+ */
+export function warmPortraits(): void {
+  const queue = (Object.keys(SPEAKERS) as SpeakerId[]).filter((who) => SPEAKERS[who].look);
+  const next = (): void => {
+    const who = queue.shift();
+    if (!who) return;
+    portraitFor(who);
+    const look = SPEAKERS[who].look;
+    if (look) portrait(look);
+    idle(next);
+  };
+  idle(next);
+}
+
+function idle(run: () => void): void {
+  // Safari has no requestIdleCallback; a short timeout does the same job.
+  if (typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(run, { timeout: 2000 });
+  } else {
+    setTimeout(run, 50);
+  }
+}

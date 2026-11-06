@@ -19,6 +19,8 @@ export class DialogueBox {
   private lines: readonly Line[] = [];
   private index = 0;
   private letters = 0;
+  /** How many letters are on the page (-1: none yet). */
+  private shown = -1;
   private clock = 0;
   private finish: (() => void) | null = null;
 
@@ -96,6 +98,8 @@ export class DialogueBox {
       this.clock -= cost;
       this.letters++;
     }
+    // Only touch the page when another letter has appeared (each change costs a layout).
+    if (this.letters === this.shown) return;
     this.render();
     this.element.classList.toggle('done', this.letters >= line.text.length);
   }
@@ -124,6 +128,7 @@ export class DialogueBox {
   }
 
   private render(): void {
+    this.shown = this.letters;
     const text = this.lines[this.index]?.text ?? '';
     this.typed.textContent = text.slice(0, this.letters);
     this.rest.textContent = text.slice(this.letters);

@@ -8,14 +8,7 @@ export type SpeakerId =
 
 /** Facial expression the speaker's clay face shows for a line. */
 export type Mood =
-  | 'neutral'
-  | 'happy'
-  | 'surprised'
-  | 'annoyed'
-  | 'smug'
-  | 'sad'
-  | 'determined'
-  | 'sleepy';
+  'neutral' | 'happy' | 'surprised' | 'annoyed' | 'smug' | 'sad' | 'determined' | 'sleepy';
 
 export type CutsceneStep =
   /** A full-screen title card, e.g. an act title or a promotion. */

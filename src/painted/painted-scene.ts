@@ -1,3 +1,4 @@
+import type { Texture } from 'three';
 import {
   CanvasTexture,
   Color,
@@ -164,6 +165,7 @@ export class PaintedScene implements Scene {
 
   enter(): void {
     this.ctx.renderer.setPost(null);
+    this.warmUp();
     if ('born' in this.spec.arrival) {
       this.player.character.setMood('surprised');
       void this.player.pop(true);
@@ -172,6 +174,23 @@ export class PaintedScene implements Scene {
       this.started = true;
       void this.spec.script?.(this.api());
     }
+  }
+
+  /**
+   * Sends every texture and shader to the GPU now, while the screen is still faded out,
+   * so the first frames don't stall uploading them one by one.
+   */
+  private warmUp(): void {
+    const { webgl } = this.ctx.renderer;
+    this.world.traverse((node) => {
+      if (!(node instanceof Mesh)) return;
+      const materials = Array.isArray(node.material) ? node.material : [node.material];
+      for (const material of materials) {
+        const { map } = material as { map?: Texture | null };
+        if (map) webgl.initTexture(map);
+      }
+    });
+    webgl.compile(this.world, this.camera);
   }
 
   /** Leaving for now: the scene keeps its state, in case the blob comes back. */
@@ -246,7 +265,7 @@ export class PaintedScene implements Scene {
     }
   }
 
-  render(_alpha: number, frameDt: number): void {
+  render(alpha: number, frameDt: number): void {
     const dt = Math.min(frameDt, 0.1);
     this.time += dt;
     const { webgl } = this.ctx.renderer;
@@ -260,16 +279,9 @@ export class PaintedScene implements Scene {
     // Glide after the blob; on the first frame (or after a jump), start in the right place.
     const settled = this.cameraSettled;
     this.cameraSettled = true;
-    this.cameraX = lerp(
-      this.cameraX,
-      this.clampCamera(this.player.pos[0], viewW),
-      settled ? damp(4, dt) : 1,
-    );
-    this.cameraY = lerp(
-      this.cameraY,
-      this.clampCameraY(this.player.pos[1]),
-      settled ? damp(3, dt) : 1,
-    );
+    const [followX, followY] = this.player.drawPos(alpha);
+    this.cameraX = lerp(this.cameraX, this.clampCamera(followX, viewW), settled ? damp(4, dt) : 1);
+    this.cameraY = lerp(this.cameraY, this.clampCameraY(followY), settled ? damp(3, dt) : 1);
     this.camera.left = this.cameraX - viewW / 2;
     this.camera.right = this.cameraX + viewW / 2;
     this.camera.top = -this.cameraY;
@@ -277,7 +289,7 @@ export class PaintedScene implements Scene {
     this.camera.updateProjectionMatrix();
 
     this.updateNight(dt);
-    for (const actor of this.actors) actor.render(dt, this.time, this.scaleAt);
+    for (const actor of this.actors) actor.render(dt, this.time, this.scaleAt, alpha);
     this.dialogue.update(dt);
     this.updateHover();
     this.atmosphere.update(this.time);

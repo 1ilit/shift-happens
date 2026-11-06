@@ -2,6 +2,7 @@ import type { Scene, SceneManager } from '../core/scene';
 import type { GameContext } from '../game-context';
 import type { Pointer } from '../systems/pointer';
 import { Achievements } from './achievements';
+import { warmPortraits } from './cast';
 import { Checklist } from './checklist';
 import { Holding } from './holding';
 import { IntroCrawl } from './intro-crawl';
@@ -54,6 +55,7 @@ export class Story {
     this.holding = new Holding(ui.overlay);
     this.shift = new ShiftClock(ui.overlay);
     listenForKonamiCode(() => this.achievements.unlock('konami'));
+    warmPortraits();
   }
 
   /** From the very beginning: the crawl, then scene 1 (drawn while the crawl plays). */
