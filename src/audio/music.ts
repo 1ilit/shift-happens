@@ -9,7 +9,7 @@ import { hz, noise, tone } from './synth';
  */
 
 /** How the lead plays a note. */
-type Lead = 'pluck' | 'marimba' | 'rhodes' | 'bell' | 'glide' | 'steel';
+type Lead = 'pluck' | 'marimba' | 'rhodes' | 'bell' | 'glide' | 'steel' | 'kalimba';
 /** How the bass moves. */
 type Bass = 'none' | 'round' | 'bouncy' | 'walking';
 /** What keeps time. */
@@ -131,6 +131,36 @@ export const TRACKS = {
     perc: 'shaker',
     swing: 0.12,
   },
+  /** Act 2, inside the leaf: a sunny greenhouse. Kalimba over a warm pad, a gentle shaker. */
+  leaf: {
+    bpm: 86,
+    chords: [
+      [-33, -21, -14, -10, -2],
+      [-31, -19, -12, -7, -3],
+      [-28, -16, -9, -5, 0],
+      [-31, -19, -12, -8, -3],
+    ],
+    pad: { cutoff: 1500, volume: 0.03, type: 'triangle', waver: true },
+    lead: 'kalimba',
+    density: 0.5,
+    octave: 12,
+    bass: 'round',
+    perc: 'shaker',
+  },
+  /** Under the cuticle: the sun right there. Slow, hushed, shimmering. */
+  canopy: {
+    bpm: 58,
+    chords: [
+      [-33, -21, -14, -10, -2],
+      [-28, -16, -9, -5, 0],
+    ],
+    pad: { cutoff: 2200, volume: 0.04, type: 'sine', waver: true },
+    lead: 'bell',
+    density: 0.25,
+    octave: 24,
+    bass: 'none',
+    perc: 'none',
+  },
 } satisfies Record<string, Track>;
 
 export type TrackId = keyof typeof TRACKS;
@@ -243,6 +273,11 @@ export class MusicPlayer {
         // A steel pan: bright, a quick dip in pitch, and a ringing overtone.
         tone(ctx, out, t, { freq: f * 1.02, to: f, duration: 0.6, volume: 0.05 });
         tone(ctx, out, t, { freq: f * 2.01, duration: 0.35, volume: 0.018 });
+        break;
+      case 'kalimba':
+        // A thumb piano: a soft plink with a quick buzzy overtone.
+        tone(ctx, out, t, { freq: f, duration: 0.7, volume: 0.055 });
+        tone(ctx, out, t, { freq: f * 3.01, duration: 0.08, volume: 0.02 });
         break;
       case 'glide':
         // Whale song: sliding up into the note, slow to swell, slow to fade.

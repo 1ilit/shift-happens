@@ -3,6 +3,9 @@ import {
   DENNIS_LOOK,
   GARY_LOOK,
   HR_LOOK,
+  EUGLENA_LOOK,
+  CHLO_LOOK,
+  GUARD_LOOK,
   BARB_LOOK,
   VELELLA_LOOK,
   LUMI_LOOK,
@@ -31,6 +34,9 @@ export type SpeakerId =
   | 'steve'
   | 'lyso'
   | 'barb'
+  | 'euglena'
+  | 'chlo'
+  | 'guards'
   | 'shuttle'
   | 'lumi'
   | 'narrator';
@@ -54,6 +60,9 @@ export const SPEAKERS: Record<SpeakerId, Speaker> = {
   dennis: { name: 'Dennis', look: DENNIS_LOOK, color: '#c4bcb5' },
   printer: { name: 'The Printer', look: PRINTER_LOOK, color: '#e0d4be' },
   steve: { name: 'Steve', look: STEVE_LOOK, color: '#c9d4b6' },
+  chlo: { name: 'Chlo (Green Energy)', look: CHLO_LOOK, color: '#9fd27a' },
+  guards: { name: 'Guard cells', look: GUARD_LOOK, color: '#b8e09a' },
+  euglena: { name: 'Euglena', look: EUGLENA_LOOK, color: '#9fdc7a' },
   barb: { name: 'Barb (Reception)', look: BARB_LOOK, color: '#f0e6d4' },
   shuttle: { name: 'The Leaf Shuttle', look: VELELLA_LOOK, color: '#8fbbe3' },
   lyso: { name: 'Lyso (Night Janitor)', look: LYSO_LOOK, color: '#dcb0dc' },

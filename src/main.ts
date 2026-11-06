@@ -23,12 +23,13 @@ function element<T extends HTMLElement>(selector: string): T {
 /**
  * Entry point. Default: the fresh start (opening crawl, then the scenes in order).
  * Development options:
- *   ?scene=N  straight into scene N (1 Vent, 2 Onboarding, 3 First Shift, 4 Tide Pool),
- *             or by name: ?scene=office, ?scene=breakroom, ?scene=ledge, ?scene=tidepool
+ *   ?scene=N  straight into scene N (1 Vent, 2 Onboarding, 3 First Shift, 4 Tide Pool,
+ *             5 Leaf), or by name: office, breakroom, ledge, tidepool, leaf, canopy
  *   &at=...   ...and skip ahead inside it to a checkpoint:
  *             onboarding: errands (all three done; walk to the exit for the sign-off)
  *             office: clocked, interns, five, night, dawn
  *             tidepool: clocked, shuttle
+ *             leaf: inside (past the guard cells), five (5 PM, elevator open)
  *   ?map      map of all scenes with paths and key spots labelled
  *   ?paint    background painting preview (&layout for the unpainted shapes, &scene=N)
  *   ?old      the previous version (title, campaign); ?step=N jumps into it

@@ -40,6 +40,8 @@ export const ACHIEVEMENTS = {
     title: 'Ships in the Night',
     description: 'Get a note from Pam (days) to Dennis (nights) and back.',
   },
+  chlo: { title: 'Going Green', description: 'Take on a chloroplast. Mito is thrilled.' },
+  glassceiling: { title: 'Glass Ceiling', description: 'Press up against it.' },
   powerhouse: { title: 'The Powerhouse of the Cell', description: 'Find your energy department.' },
   hired: { title: 'Signed, Sealed, Engulfed', description: 'Sign your labor contract.' },
   jam: { title: 'PC LOAD LETTER', description: 'Fix the printer jam.' },

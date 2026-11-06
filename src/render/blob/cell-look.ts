@@ -2,6 +2,7 @@ import {
   antenna,
   badge,
   beadEye,
+  circle,
   blinkingEye,
   blush,
   cilia,
@@ -13,6 +14,9 @@ import {
   glasses,
   glint,
   mop,
+  whip,
+  grana,
+  headset,
   paperHat,
   sail,
   sunglasses,
@@ -430,4 +434,69 @@ export const VELELLA_LOOK: CellLook = {
   blush: '#b8c8f8',
   antenna: null,
   extras: [{ drawing: sail(), size: 1.5, at: [0.02, 2.9] }],
+};
+
+/**
+ * A guard cell: one of the pair of kidney-shaped cells either side of a stoma, which
+ * swell to open it and slump to shut it. Here, they're security. Leafy green, a little
+ * stern, badges on.
+ */
+export const GUARD_LOOK: CellLook = {
+  light: 0x9fd27a,
+  shade: 0x5f9a46,
+  width: 0.34,
+  height: 0.62,
+  flaps: 0.5,
+  eyes: beads(0.04, 0.08, 1.02),
+  blush: '#e8a0a0',
+  antenna: null,
+  extras: [{ drawing: badge(), size: 0.28, at: [0.14, 0.6] }],
+};
+
+/**
+ * Chlo, team lead of Green Energy: a chloroplast. In a cell, chloroplasts turn sunlight
+ * into sugar; one was once swallowed whole and stayed (like Mito). Lens-shaped, deep
+ * green, stacks of grana showing, headset on. Very busy. Very sunny.
+ */
+export const CHLO_LOOK: CellLook = {
+  light: 0x7cc45a,
+  shade: 0x3f8a34,
+  width: 0.46,
+  height: 0.3,
+  flaps: 0.6,
+  eyes: beads(0.045, 0.1, 1.05),
+  blush: '#f0b0a0',
+  antenna: null,
+  extras: [
+    { drawing: grana(), size: 0.4, at: [0, 0.45] },
+    { drawing: headset(), size: 0.5, at: [0, 1.25] },
+  ],
+};
+
+/** A Green Energy team member: a smaller chloroplast, no headset. */
+export const CHLORO_LOOK: CellLook = {
+  ...CHLO_LOOK,
+  width: 0.34,
+  height: 0.24,
+  extras: [{ drawing: grana(), size: 0.32, at: [0, 0.45] }],
+};
+
+/**
+ * Euglena: green like a plant (it photosynthesises), but it swims and eats like an animal,
+ * so nobody can decide which department it belongs in. Slender, green, a red eyespot,
+ * and a long flagellum.
+ */
+export const EUGLENA_LOOK: CellLook = {
+  light: 0x9fdc7a,
+  shade: 0x5f9a4a,
+  width: 0.28,
+  height: 0.56,
+  flaps: 0.4,
+  eyes: beads(0.04, 0.08, 0.98),
+  blush: '#f0a0a0',
+  antenna: null,
+  extras: [
+    { drawing: (pen) => pen.solid(circle(0, 0, 0.03), '#e04a3a'), size: 0.1, at: [0.02, 1.32] },
+    { drawing: whip('#5f9a4a'), size: 0.7, at: [0.3, 0.3] },
+  ],
 };

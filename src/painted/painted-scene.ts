@@ -70,6 +70,8 @@ export interface PaintedSceneOptions {
   checkpoint?: string | null;
   /** Called once when the blob walks off through the scene's exit. */
   onExit: () => void;
+  /** Called when the script ends the act (from here, or from a side area). */
+  onFinishAct?: () => void;
   /** Called when the script sends the blob somewhere else (a side area). */
   travel?: (to: string) => void;
 }
@@ -104,6 +106,10 @@ export class PaintedScene implements Scene {
   private nightness = 0;
   /** Sleepers, snoring. */
   private readonly snoozes: Snooze[] = [];
+  /** A colour wash over the whole scene (autumn, say): its colour, and how strong (0..1). */
+  private readonly moodColor = new Color(0xffffff);
+  private mood = 0;
+  private moodTarget = 0;
   /** Distance walked since the last footstep. */
   private stride = 0;
   private readonly arrived: Promise<void>;
@@ -358,6 +364,11 @@ export class PaintedScene implements Scene {
       checkpoint: this.options.checkpoint ?? null,
       choose: (line, options) => this.dialogue.choose(line, options),
       write: (options) => writeNote(this.options.overlay, options),
+      tint: (color) => {
+        if (color !== null) this.moodColor.set(color);
+        this.moodTarget = color === null ? 0 : 1;
+      },
+      finishAct: () => this.options.onFinishAct?.(),
       snooze: (at, asleep) => {
         const snooze = new Snooze(this.world, () => resolve(at), asleep);
         this.snoozes.push(snooze);
@@ -451,6 +462,13 @@ export class PaintedScene implements Scene {
         : Math.max(0, this.nightness - step);
     const night = this.spec.night ?? DEFAULT_NIGHT;
     const tint = TINT.set(0xffffff).lerp(NIGHT_TINT.set(night.tint), this.nightness);
+    // A slow colour wash on top, if a script asked for one.
+    const moodStep = dt / MOOD_FADE;
+    this.mood =
+      this.moodTarget > this.mood
+        ? Math.min(1, this.mood + moodStep)
+        : Math.max(0, this.mood - moodStep);
+    if (this.mood > 0) tint.multiply(MOOD.set(0xffffff).lerp(this.moodColor, this.mood));
     for (const m of this.tinted) m.color.copy(tint);
     this.depth.tint(tint);
     this.atmosphere.setNight(this.nightness, night);
@@ -709,6 +727,9 @@ const STRIDE = 70;
 /** Props are drawn in units of this many painting pixels. */
 const PROP_PX = 100;
 const TINT = new Color();
+const MOOD = new Color();
+/** Seconds for a colour wash to come over the scene. */
+const MOOD_FADE = 3;
 const NIGHT_TINT = new Color();
 
 function resolve(spot: Spot): Px {

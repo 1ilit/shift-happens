@@ -100,6 +100,16 @@ export interface SceneApi {
    * while `asleep` says so.
    */
   snooze(at: Spot, asleep: () => boolean): void;
+  /**
+   * Washes the whole scene toward a colour (autumn orange, say), over a few seconds; null
+   * brings it back.
+   */
+  tint(color: number | null): void;
+  /**
+   * Ends the act from wherever he is (even a side area): on to the next act's first
+   * scene, or the end of the game so far.
+   */
+  finishAct(): void;
   /** A card to write on (a suggestion, say); resolves with the text, or null. */
   write(options: NoteOptions): Promise<string | null>;
   /** A line with a choice under it; resolves with the picked option's index. */

@@ -18,6 +18,9 @@ const VOICES: Record<SpeakerId, number | null> = {
   lyso: 1.05,
   lumi: 1.6,
   barb: 1.15,
+  euglena: 1.3,
+  chlo: 1.5,
+  guards: 0.75,
   shuttle: 0.9,
   narrator: null,
 };

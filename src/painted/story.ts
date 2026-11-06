@@ -14,7 +14,7 @@ import { Career } from './career';
 import type { Px } from './walk';
 
 /** The main scenes in story order; walking off one's exit leads to the next. */
-const MAIN: readonly SceneId[] = ['vent', 'onboarding', 'office', 'tidepool'];
+const MAIN: readonly SceneId[] = ['vent', 'onboarding', 'office', 'tidepool', 'leaf'];
 
 /**
  * Side areas reached from a main scene (through a crack, a tunnel...). Leaving one goes
@@ -23,6 +23,7 @@ const MAIN: readonly SceneId[] = ['vent', 'onboarding', 'office', 'tidepool'];
 const SIDE_AREAS: Partial<Record<SceneId, { parent: SceneId; from: Px; to: Px }>> = {
   ledge: { parent: 'onboarding', from: [2060, 440], to: [2040, 560] },
   breakroom: { parent: 'office', from: [1960, 480], to: [1955, 600] },
+  canopy: { parent: 'leaf', from: [2940, 640], to: [2960, 780] },
 };
 
 /** How long the screen takes to fade to black (matches #fade in style.css). */
@@ -125,6 +126,7 @@ export class Story {
       checkpoint: this.checkpoint?.id === id ? this.checkpoint.at : null,
       onExit: () => this.leave(id),
       travel: (to) => this.visit(to),
+      onFinishAct: () => this.finishAct(id),
     });
     this.live.set(id, scene);
     return scene;
@@ -155,6 +157,11 @@ export class Story {
       this.shift.set('day');
       return this.scene(next);
     });
+  }
+
+  /** The act is over (maybe from a side area): on to the scene after its main one. */
+  private finishAct(id: SceneId): void {
+    this.leave(SIDE_AREAS[id]?.parent ?? id);
   }
 
   /** Into a side area; the scene it's entered from stays as it is. */

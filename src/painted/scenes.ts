@@ -42,7 +42,24 @@ import {
   TIDEPOOL_LANES,
   TIDEPOOL_SIZE,
 } from '../art/scenes/tidepool';
+import {
+  AIR_POCKET,
+  drawLeafLayout,
+  GREEN_ENERGY,
+  LEAF_ENTRY,
+  LEAF_LANES,
+  LEAF_SIZE,
+} from '../art/scenes/leaf';
+import {
+  CANOPY_ENTRY,
+  CANOPY_LANES,
+  CANOPY_SIZE,
+  CANOPY_SUN,
+  drawCanopyLayout,
+} from '../art/scenes/canopy';
 import type { PaintedSceneSpec } from './scene-spec';
+import { leafScript } from './scripts/leaf';
+import { canopyScript } from './scripts/canopy';
 import { tidepoolScript } from './scripts/tidepool';
 import { breakroomScript } from './scripts/breakroom';
 import { ledgeScript } from './scripts/ledge';
@@ -197,6 +214,63 @@ export const TIDEPOOL_SCENE: PaintedSceneSpec = {
   script: tidepoolScript,
 };
 
+/** Scene 5 (Act 2): inside the leaf. Green-gold light everywhere; cubicles of palisade cells. */
+export const LEAF_SCENE: PaintedSceneSpec = {
+  size: LEAF_SIZE,
+  drawLayout: drawLeafLayout,
+  lanes: LEAF_LANES,
+  arrival: LEAF_ENTRY,
+  exitX: LEAF_SIZE.width - 120,
+  depth: { backY: 560, frontY: 920 },
+  ambient: { sky: 0xf4ffd8, ground: 0x7a9a58 },
+  glows: [
+    // Light pouring down from the cuticle, between the cubicles (kept above the floor).
+    ...[1500, 2300, 3100, 3800, 4500].map((x) => ({
+      at: [x, 520] as [number, number],
+      size: [200, 800] as [number, number],
+      color: 0x6a7a30,
+    })),
+    {
+      at: [GREEN_ENERGY[0], GREEN_ENERGY[1] - 40] as [number, number],
+      size: [260, 320] as [number, number],
+      color: 0x5a7a20,
+      light: { color: 0xf4ffc0, intensity: 2, distance: 700 },
+    },
+    {
+      at: [AIR_POCKET[0], AIR_POCKET[1] - 10] as [number, number],
+      size: [200, 120] as [number, number],
+      color: 0x304a40,
+      bubbles: { count: 8, rise: 120, color: 0xffffff },
+    },
+  ],
+  snow: { count: 90, color: 0xf8ffd8 },
+  music: 'leaf',
+  script: leafScript,
+};
+
+/** Side area of Scene 5, up the xylem: the cuticle, the glass ceiling, the sun behind it. */
+export const CANOPY_SCENE: PaintedSceneSpec = {
+  size: CANOPY_SIZE,
+  drawLayout: drawCanopyLayout,
+  lanes: CANOPY_LANES,
+  arrival: CANOPY_ENTRY,
+  exitX: 60,
+  exitSide: 'left',
+  depth: { backY: 700, frontY: 960 },
+  ambient: { sky: 0xfff4d0, ground: 0x8aa868 },
+  glows: [
+    {
+      at: [CANOPY_SUN[0], 640] as [number, number],
+      size: [700, 900] as [number, number],
+      color: 0x8a7a40,
+      light: { color: 0xfff0c0, intensity: 2.6, distance: 1200 },
+    },
+  ],
+  snow: { count: 60, color: 0xffffff },
+  music: 'canopy',
+  script: canopyScript,
+};
+
 /** Every scene, by name. */
 export const SCENES = {
   vent: VENT_SCENE,
@@ -205,6 +279,8 @@ export const SCENES = {
   office: OFFICE_SCENE,
   breakroom: BREAKROOM_SCENE,
   tidepool: TIDEPOOL_SCENE,
+  leaf: LEAF_SCENE,
+  canopy: CANOPY_SCENE,
 } as const satisfies Record<string, PaintedSceneSpec>;
 
 export type SceneId = keyof typeof SCENES;

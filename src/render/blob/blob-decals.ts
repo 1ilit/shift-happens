@@ -473,3 +473,45 @@ export function cirri(): Drawing {
     }
   };
 }
+
+/** Grana: little stacks of green discs (where a chloroplast catches its light). */
+export function grana(): Drawing {
+  return (pen) => {
+    for (const [x, y] of [
+      [-0.09, 0.02],
+      [0.0, -0.03],
+      [0.09, 0.02],
+    ] as const) {
+      for (let k = 0; k < 3; k++) {
+        pen.solid(ellipse(x, y + k * 0.025, 0.035, 0.011), '#3f8a34');
+      }
+    }
+  };
+}
+
+/** A headset: a band over the top and a little microphone (for a team lead). */
+export function headset(): Drawing {
+  return (pen) => {
+    const band = new Path2D();
+    band.arc(0, -0.02, 0.16, Math.PI * 1.05, Math.PI * 1.95);
+    pen.line(band, 3);
+    const mic = new Path2D();
+    mic.moveTo(0.15, -0.05);
+    mic.quadraticCurveTo(0.14, -0.15, 0.05, -0.16);
+    pen.line(mic, 2.4);
+    pen.solid(circle(0.04, -0.16, 0.022), '#2a2533');
+    pen.solid(circle(0.155, -0.04, 0.035), '#2a2533');
+  };
+}
+
+/** A long wavy whip of a tail (a flagellum), trailing off to one side. */
+export function whip(color: string): Drawing {
+  return (pen) => {
+    const p = new Path2D();
+    p.moveTo(0, 0);
+    p.bezierCurveTo(0.08, 0.06, 0.12, -0.06, 0.2, 0.0);
+    p.bezierCurveTo(0.26, 0.05, 0.3, -0.02, 0.34, 0.02);
+    pen.line(p, 2.8);
+    pen.solid(circle(0, 0, 0.012), color);
+  };
+}
