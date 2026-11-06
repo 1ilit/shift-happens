@@ -42,13 +42,38 @@ export function breakroomScript(api: SceneApi): void {
   thing('board', 'Notice board', [BREAK.board[0], BREAK.board[1] - 90], [140, 100], () =>
     api.closeUp(boardCloseUp(api)),
   );
-  thing('coffee', 'ATP brewer', [BREAK.coffee[0], BREAK.coffee[1] - 160], [70, 90], () =>
-    narrate(
-      'The ATP brewer. The gauge says EMPTY. It always says EMPTY.',
-      'Someone has stuck a note on it: "Out of ATP AGAIN. Ask Energy."',
-      'You do not have an Energy department. Yet.',
-    ),
-  );
+  /** An intern task that's on the list and not done yet. */
+  const task = (id: string): boolean => api.checklist.has(id) && !api.checklist.isDone(id);
+  const finish = (id: string, achievement: Parameters<SceneApi['achieve']>[0]): void => {
+    api.checklist.tick(id);
+    api.achieve(achievement);
+  };
+
+  thing('coffee', 'ATP brewer', [BREAK.coffee[0], BREAK.coffee[1] - 160], [70, 90], async () => {
+    if (task('coffee')) {
+      await api.say([
+        { who: 'narrator', text: 'The ATP brewer. EMPTY. The note says "Ask Energy."' },
+        { who: 'you', text: '...?', mood: 'surprised' },
+        { who: 'mito', text: '(muffled, from inside you) Ugh. Fine. FINE.' },
+        {
+          who: 'narrator',
+          text: 'Something deep inside you hums. The gauge swings all the way to FULL.',
+        },
+        { who: 'mito', text: '(muffled) That is ONE pot. I am a powerhouse, not a barista.' },
+      ]);
+      finish('coffee', 'coffee');
+      return;
+    }
+    await narrate(
+      ...(api.checklist.isDone('coffee')
+        ? ['FULL. Somewhere inside you, Mito is still grumbling about it.']
+        : [
+            'The ATP brewer. The gauge says EMPTY. It always says EMPTY.',
+            'Someone has stuck a note on it: "Out of ATP AGAIN. Ask Energy."',
+            'You do not have an Energy department. Yet.',
+          ]),
+    );
+  });
   thing('microwave', 'Microwave', [BREAK.microwave[0], BREAK.microwave[1] - 140], [70, 60], () =>
     narrate(
       'A little hot vent in a box. The microwave.',
@@ -56,24 +81,57 @@ export function breakroomScript(api: SceneApi): void {
       'Fish have not been invented. Someone has still tried. The smell is from the future.',
     ),
   );
-  thing('cake', 'Birthday cake', [BREAK.cake[0], BREAK.cake[1] - 140], [60, 60], () =>
-    narrate(
-      '"HAPPY MITOSIS DAY, KEVIN & KEVIN!"',
-      'Kevin divided this morning. Now there are two of him. They are both very confused about whose birthday it is.',
-    ),
-  );
-  thing('cooler', 'Water cooler', [BREAK.cooler[0], BREAK.cooler[1] - 150], [70, 130], () =>
-    narrate(
+  let cakeLooks = 0;
+  thing('cake', 'Birthday cake', [BREAK.cake[0], BREAK.cake[1] - 140], [60, 60], () => {
+    cakeLooks++;
+    if (cakeLooks === 1) {
+      return narrate(
+        '"HAPPY MITOSIS DAY, KEVIN & KEVIN!"',
+        'Kevin divided this morning. Now there are two of him. They are both very confused about whose birthday it is.',
+      );
+    }
+    if (cakeLooks === 3) api.achieve('cake');
+    return cakeLooks === 2
+      ? narrate('You look at the cake again. It looks back. It is not for you.')
+      : narrate('You reach for the cake. There is no cake. There was never any cake.');
+  });
+  thing('cooler', 'Water cooler', [BREAK.cooler[0], BREAK.cooler[1] - 150], [70, 130], async () => {
+    if (task('sponge') && !api.holding.has('water')) {
+      if (api.holding.has('flagellum')) {
+        await narrate('Your pseudopods are full. Steve would like his flagellum back first.');
+        return;
+      }
+      api.holding.take('water', 'A cup of ocean');
+      await narrate(
+        'You fill a little cup from the cooler.',
+        'It is the ocean. You are carrying a cup of the ocean, through the ocean.',
+      );
+      return;
+    }
+    await narrate(
       'The water cooler. It is the ocean, in a jug.',
       'You are also in the ocean. Everyone is. Nobody has the heart to say anything.',
-    ),
-  );
-  thing('couch', 'Couch', [BREAK.couch[0], BREAK.couch[1] - 90], [170, 90], () =>
-    narrate(
-      'The couch. It is a sponge. It is extremely comfy.',
-      'Technically, it is an animal. It is wildly ahead of schedule. Please do not tell HR.',
-    ),
-  );
+    );
+  });
+  thing('couch', 'Couch', [BREAK.couch[0], BREAK.couch[1] - 90], [170, 90], async () => {
+    if (task('sponge') && api.holding.has('water')) {
+      api.holding.drop();
+      await narrate(
+        'You pour the cup of ocean onto the couch.',
+        'The sponge drinks it all up and sighs. It is now 2% bigger and 100% happier.',
+      );
+      finish('sponge', 'sponge');
+      return;
+    }
+    await narrate(
+      ...(task('sponge')
+        ? ['The couch looks a little dry. Sponges like a drink. The water cooler is right there.']
+        : [
+            'The couch. It is a sponge. It is extremely comfy.',
+            'Technically, it is an animal. It is wildly ahead of schedule. Please do not tell HR.',
+          ]),
+    );
+  });
   thing('lamp', 'Lamp', [BREAK.lamp[0], BREAK.lamp[1]], [80, 70], () =>
     narrate(
       'The lamp is a colony of glowing bacteria.',
@@ -111,6 +169,12 @@ export function breakroomScript(api: SceneApi): void {
       { who: 'steve', text: "Then definitely stand next to the vents. That's a tip. From Steve." },
     ],
     [{ who: 'steve', text: "Still on break. Don't tell HR. Or do. They won't notice." }],
+    [
+      { who: 'narrator', text: 'Steve looks very small and very tired.' },
+      { who: 'narrator', text: 'Press F to pay respects.' },
+      { who: 'you', text: 'F', mood: 'sad' },
+      { who: 'steve', text: '...thanks, new hire.' },
+    ],
   ];
   api.addHotspot({
     id: 'steve',
@@ -119,7 +183,25 @@ export function breakroomScript(api: SceneApi): void {
     at: () => [steve.pos[0], steve.pos[1] - 60],
     radius: [80, 80],
     standAt: [BREAK.steve[0] - 170, BREAK.steve[1] + 20],
-    use: () => api.say(steveLines[Math.min(steveTalks++, steveLines.length - 1)] ?? []),
+    use: async () => {
+      if (api.holding.has('flagellum')) {
+        api.holding.drop();
+        steve.restMood = 'happy';
+        steve.character.setMood('happy');
+        steve.character.boing(1.2);
+        await api.say([
+          { who: 'steve', text: 'Is that... my FLAGELLUM?!' },
+          { who: 'steve', text: "I've been going in circles for a week! Literally! In circles!" },
+          { who: 'steve', text: 'Thank you, new hire. I might even go back to work.' },
+          { who: 'steve', text: '...after my break.' },
+        ]);
+        finish('flagellum', 'flagellum');
+        return;
+      }
+      const lines = steveLines[Math.min(steveTalks++, steveLines.length - 1)] ?? [];
+      await api.say(lines);
+      if (steveTalks >= steveLines.length) api.achieve('respects');
+    },
   });
 }
 

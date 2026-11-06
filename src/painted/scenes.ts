@@ -38,6 +38,7 @@ import type { PaintedSceneSpec } from './scene-spec';
 import { breakroomScript } from './scripts/breakroom';
 import { ledgeScript } from './scripts/ledge';
 import { officeScript } from './scripts/office';
+import { ventScript } from './scripts/vent';
 import { onboardingScript } from './scripts/onboarding';
 
 /** Scene 1: the dark vent where the blob is born. Safe, dark and lonely. */
@@ -57,6 +58,7 @@ export const VENT_SCENE: PaintedSceneSpec = {
     light: { color: 0xff9a5a, intensity: 3.2, distance: 650 },
   })),
   snow: { count: 260, color: 0xdfe4f2 },
+  script: ventScript,
 };
 
 /** Scene 2: the warm basin where HR hires him. */

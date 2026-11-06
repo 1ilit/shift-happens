@@ -84,6 +84,7 @@ async function medical(
     },
   ]);
   lens.hide();
+  api.achieve('insides');
   api.checklist.tick('medical');
   await hop(api, player, STAGE_FOOT, 0, STAGE_HEIGHT);
   await api.say([{ who: 'hr', text: 'Back down the crack you go! Chop chop!' }]);

@@ -102,6 +102,9 @@ export const VENTS: readonly Vec[] = [
 /** Where Mito floats, minding its own business. */
 export const MITO_SPOT: Vec = [3660, 985];
 
+/** Steve's lost flagellum, lying at the edge of the plaza. */
+export const FLAGELLUM: Vec = [3060, 1155];
+
 /** Coworkers: Pam on the walkway, Dennis queueing for the printer. */
 export const COWORKERS = { pam: [980, 925] as Vec, dennis: [1275, 1235] as Vec } as const;
 
@@ -119,6 +122,7 @@ const KEY_SPOTS: readonly Vec[] = [
   BREAK_DOOR,
   ...VENTS,
   MITO_SPOT,
+  FLAGELLUM,
   COWORKERS.pam,
   COWORKERS.dennis,
 ];
@@ -149,6 +153,7 @@ export function drawOfficeLayout(): Layout {
     ripples: 150,
   });
   drawVentHoles(art);
+  drawFlagellum(art);
   drawBackWall(art);
   drawBreakDoor(art);
   drawPoster(art, POSTERS.hang, 'HANG IN THERE', drawHangingCell);
@@ -386,4 +391,29 @@ function rectPath(cx: number, cy: number, w: number, h: number): Path2D {
   const p = new Path2D();
   p.rect(cx - w / 2, cy - h / 2, w, h);
   return p;
+}
+
+/** A long, wiggly flagellum lying on the floor (flat: walked over, not around). */
+function drawFlagellum(art: Art): void {
+  const [x, y] = FLAGELLUM;
+  const whip = new Path2D();
+  const steps = 24;
+  const top: [number, number][] = [];
+  const bottom: [number, number][] = [];
+  for (let k = 0; k <= steps; k++) {
+    const t = k / steps;
+    const px = x - 90 + t * 180;
+    const py = y + Math.sin(t * Math.PI * 3) * 14;
+    const w = 7 * (1 - t) + 1.5;
+    top.push([px, py - w]);
+    bottom.push([px, py + w]);
+  }
+  top.forEach(([px, py], k) => (k === 0 ? whip.moveTo(px, py) : whip.lineTo(px, py)));
+  for (let k = bottom.length - 1; k >= 0; k--) {
+    const [px, py] = bottom[k] ?? [x, y];
+    whip.lineTo(px, py);
+  }
+  whip.closePath();
+  art.solid(whip, '#c9d4b6', 2.2);
+  art.solid(ellipsePath(x - 92, y, 12, 10), '#a8b896', 2);
 }

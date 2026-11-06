@@ -6,10 +6,20 @@ export interface CloseUpItem {
   id: string;
   /** Shown beside the cursor when hovering. */
   label: string;
-  /** Centre of its clickable ellipse, in the close-up's model units (y up). */
-  at: readonly [number, number];
+  /** Centre of its clickable ellipse, in the close-up's model units (y up); may move. */
+  at: readonly [number, number] | (() => readonly [number, number]);
   radius: readonly [number, number];
-  use(): Promise<void> | void;
+  /** Unclickable while this returns false. */
+  active?: () => boolean;
+  /** What happens; the view can be redrawn (if the picture changed) or closed. */
+  use(view: CloseUpHandle): Promise<void> | void;
+}
+
+/** What an item can do to the close-up it's in. */
+export interface CloseUpHandle {
+  /** Draws the picture again (it reads whatever state it depends on). */
+  redraw(): void;
+  close(): void;
 }
 
 /** A close look at something: what's on a desk, a notice board, a fridge... */
@@ -20,6 +30,24 @@ export interface CloseUpSpec {
   /** The whole picture, items included, centred on (0, 0), y up. */
   drawing: Drawing;
   items: readonly CloseUpItem[];
+  /**
+   * For close-ups with moving parts: called every frame to draw on a clear layer over the
+   * picture, in model units (y up). `dt` and `time` are in seconds.
+   */
+  animate?: (ctx: CanvasRenderingContext2D, dt: number, time: number) => void;
+  /**
+   * For close-ups you drag things around in. `down` gets a press (model units) and says
+   * whether it grabbed something; if so, `move` and `up` follow until it's let go.
+   */
+  /** Called once it's open, with a handle (to close it from a puzzle, say). */
+  onOpen?: (view: CloseUpHandle) => void;
+  drag?: {
+    /** Something grabbable here? (For the hover cursor and label.) */
+    canGrab?(x: number, y: number): string | null;
+    down(x: number, y: number): boolean;
+    move(x: number, y: number): void;
+    up(): void;
+  };
 }
 
 /** Drawing resolution: canvas pixels per model unit. */
@@ -33,8 +61,12 @@ const PX_PER_UNIT = 360;
 export class CloseUpView {
   readonly closed: Promise<void>;
   private readonly element: HTMLElement;
-  private readonly canvas: HTMLCanvasElement;
+  private canvas: HTMLCanvasElement;
+  private readonly stage: HTMLElement;
   private readonly label: HTMLElement;
+  private frame = 0;
+  /** True while something is being dragged (or was just let go), so it isn't also a click. */
+  private dragging = false;
   private using = false;
   private finish: () => void = () => undefined;
 
@@ -53,6 +85,11 @@ export class CloseUpView {
     this.canvas = decalCanvas(spec.size, spec.drawing, 'shapes', PX_PER_UNIT);
     this.canvas.className = 'closeup-picture';
     this.canvas.style.aspectRatio = `${spec.size[0]} / ${spec.size[1]}`;
+    // The picture, and (for moving parts) a clear layer over it; clicks land on the stage.
+    this.stage = document.createElement('div');
+    this.stage.className = 'closeup-stage';
+    this.stage.append(this.canvas);
+    if (spec.animate) this.startAnimating(spec.animate);
     const back = document.createElement('button');
     back.className = 'closeup-back';
     back.type = 'button';
@@ -60,7 +97,7 @@ export class CloseUpView {
     this.label = document.createElement('div');
     this.label.className = 'closeup-label';
     this.label.hidden = true;
-    card.append(title, this.canvas, back);
+    card.append(title, this.stage, back);
     this.element.append(card, this.label);
     // Under the dialogue box, so lines said about things stay readable.
     overlay.prepend(this.element);
@@ -70,8 +107,13 @@ export class CloseUpView {
       if (this.talk.open()) this.talk.advance();
       else if (e.target === this.element) this.close();
     });
-    this.canvas.addEventListener('click', (e) => {
+    if (spec.drag) this.enableDragging(spec.drag);
+    this.stage.addEventListener('click', (e) => {
       e.stopPropagation();
+      if (this.dragging) {
+        this.dragging = false;
+        return;
+      }
       if (this.talk.open()) {
         this.talk.advance();
         return;
@@ -79,9 +121,10 @@ export class CloseUpView {
       const item = this.itemAt(e);
       if (item && !this.using) void this.use(item);
     });
-    this.canvas.addEventListener('pointermove', (e) => this.hover(e));
-    this.canvas.addEventListener('pointerleave', () => (this.label.hidden = true));
+    this.stage.addEventListener('pointermove', (e) => this.hover(e));
+    this.stage.addEventListener('pointerleave', () => (this.label.hidden = true));
     window.addEventListener('keydown', this.onKey);
+    spec.onOpen?.({ redraw: () => this.redraw(), close: () => this.close() });
   }
 
   private readonly onKey = (e: KeyboardEvent): void => {
@@ -92,38 +135,119 @@ export class CloseUpView {
     this.using = true;
     this.label.hidden = true;
     try {
-      await item.use();
+      await item.use({
+        redraw: () => this.redraw(),
+        close: () => {
+          this.using = false;
+          this.close();
+        },
+      });
     } finally {
       this.using = false;
     }
   }
 
+  private redraw(): void {
+    const next = decalCanvas(this.spec.size, this.spec.drawing, 'shapes', PX_PER_UNIT);
+    const ctx = this.canvas.getContext('2d');
+    ctx?.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    ctx?.drawImage(next, 0, 0);
+  }
+
+  /** Presses that grab something turn into drags; everything else stays a click. */
+  private enableDragging(drag: NonNullable<CloseUpSpec['drag']>): void {
+    this.stage.style.touchAction = 'none';
+    this.stage.addEventListener('pointerdown', (e) => {
+      if (this.talk.open() || this.using) return;
+      const [x, y] = this.toModel(e);
+      if (!drag.down(x, y)) return;
+      this.dragging = true;
+      try {
+        this.stage.setPointerCapture(e.pointerId);
+      } catch {
+        // Some pointers can't be captured; the drag still works while over the picture.
+      }
+      const move = (ev: PointerEvent): void => {
+        const [mx, my] = this.toModel(ev);
+        drag.move(mx, my);
+      };
+      const up = (): void => {
+        drag.up();
+        this.stage.removeEventListener('pointermove', move);
+        this.stage.removeEventListener('pointerup', up);
+        this.stage.removeEventListener('pointercancel', up);
+        // The click that follows the release is part of the drag; let it through after.
+        window.setTimeout(() => (this.dragging = false), 0);
+      };
+      this.stage.addEventListener('pointermove', move);
+      this.stage.addEventListener('pointerup', up);
+      this.stage.addEventListener('pointercancel', up);
+    });
+  }
+
+  /** A pointer position in the close-up's model units (y up). */
+  private toModel(e: MouseEvent): [number, number] {
+    const rect = this.canvas.getBoundingClientRect();
+    const [w, h] = this.spec.size;
+    return [
+      ((e.clientX - rect.left) / rect.width - 0.5) * w,
+      (0.5 - (e.clientY - rect.top) / rect.height) * h,
+    ];
+  }
+
+  /** Runs the moving parts on a layer over the picture until the close-up closes. */
+  private startAnimating(
+    animate: (ctx: CanvasRenderingContext2D, dt: number, time: number) => void,
+  ): void {
+    const layer = document.createElement('canvas');
+    layer.className = 'closeup-anim';
+    layer.width = this.canvas.width;
+    layer.height = this.canvas.height;
+    this.stage.append(layer);
+    const ctx = layer.getContext('2d');
+    if (!ctx) return;
+    let last = performance.now();
+    const start = last;
+    const tick = (now: number): void => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, layer.width, layer.height);
+      ctx.setTransform(PX_PER_UNIT, 0, 0, -PX_PER_UNIT, layer.width / 2, layer.height / 2);
+      animate(ctx, dt, (now - start) / 1000);
+      this.frame = requestAnimationFrame(tick);
+    };
+    this.frame = requestAnimationFrame(tick);
+  }
+
   private close(): void {
     if (this.using) return;
+    cancelAnimationFrame(this.frame);
     window.removeEventListener('keydown', this.onKey);
     this.element.remove();
     this.finish();
   }
 
   private hover(e: PointerEvent): void {
-    const item = this.talk.open() || this.using ? null : this.itemAt(e);
-    this.canvas.style.cursor = cursor(item ? 'use' : 'walk');
-    this.label.hidden = !item;
-    if (!item) return;
-    this.label.textContent = item.label;
+    const busy = this.talk.open() || this.using;
+    const item = busy ? null : this.itemAt(e);
+    const grab =
+      busy || this.dragging ? null : (this.spec.drag?.canGrab?.(...this.toModel(e)) ?? null);
+    const label = item?.label ?? grab;
+    this.stage.style.cursor = cursor(label ? 'use' : 'walk');
+    this.label.hidden = !label;
+    if (!label) return;
+    this.label.textContent = label;
     this.label.style.transform = `translate(${e.clientX + 18}px, ${e.clientY + 14}px)`;
   }
 
   /** The item under a pointer event, if any (last listed wins). */
   private itemAt(e: MouseEvent): CloseUpItem | null {
-    const rect = this.canvas.getBoundingClientRect();
-    const [w, h] = this.spec.size;
-    const x = ((e.clientX - rect.left) / rect.width - 0.5) * w;
-    const y = (0.5 - (e.clientY - rect.top) / rect.height) * h;
+    const [x, y] = this.toModel(e);
     for (let i = this.spec.items.length - 1; i >= 0; i--) {
       const item = this.spec.items[i];
-      if (!item) continue;
-      const [cx, cy] = item.at;
+      if (!item || (item.active && !item.active())) continue;
+      const [cx, cy] = typeof item.at === 'function' ? item.at() : item.at;
       const [rx, ry] = item.radius;
       if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1) return item;
     }

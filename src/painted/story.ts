@@ -1,7 +1,9 @@
 import type { Scene, SceneManager } from '../core/scene';
 import type { GameContext } from '../game-context';
 import type { Pointer } from '../systems/pointer';
+import { Achievements } from './achievements';
 import { Checklist } from './checklist';
+import { Holding } from './holding';
 import { IntroCrawl } from './intro-crawl';
 import { PaintedScene } from './painted-scene';
 import { SCENES, type SceneId } from './scenes';
@@ -34,6 +36,8 @@ export interface StoryUi {
  */
 export class Story {
   private readonly checklist: Checklist;
+  private readonly achievements: Achievements;
+  private readonly holding: Holding;
   /** Scenes still in play (the current main scene, kept while visiting a side area). */
   private readonly live = new Map<SceneId, PaintedScene>();
   private busy = false;
@@ -44,6 +48,9 @@ export class Story {
     private readonly ui: StoryUi,
   ) {
     this.checklist = new Checklist(ui.overlay);
+    this.achievements = new Achievements(ui.overlay);
+    this.holding = new Holding(ui.overlay);
+    listenForKonamiCode(() => this.achievements.unlock('konami'));
   }
 
   /** From the very beginning: the crawl, then scene 1 (drawn while the crawl plays). */
@@ -75,6 +82,8 @@ export class Story {
       pointer: this.ui.pointer,
       overlay: this.ui.overlay,
       checklist: this.checklist,
+      achievements: this.achievements,
+      holding: this.holding,
       onExit: () => this.leave(id),
       travel: (to) => this.visit(to),
     });
@@ -141,4 +150,29 @@ export class Story {
 
 function isSceneId(id: string): id is SceneId {
   return id in SCENES;
+}
+
+/** The old code: up, up, down, down, left, right, left, right, B, A. */
+function listenForKonamiCode(onEntered: () => void): void {
+  const code = [
+    'ArrowUp',
+    'ArrowUp',
+    'ArrowDown',
+    'ArrowDown',
+    'ArrowLeft',
+    'ArrowRight',
+    'ArrowLeft',
+    'ArrowRight',
+    'b',
+    'a',
+  ];
+  let at = 0;
+  window.addEventListener('keydown', (e) => {
+    const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    at = key === code[at] ? at + 1 : key === code[0] ? 1 : 0;
+    if (at === code.length) {
+      at = 0;
+      onEntered();
+    }
+  });
 }

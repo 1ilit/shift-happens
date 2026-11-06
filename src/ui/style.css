@@ -977,3 +977,179 @@ body {
 html {
   cursor: var(--cursor-walk, default);
 }
+
+/* Achievements: unlock badges sliding in, a trophy button, and the full list. */
+#overlay > .achievement-toasts {
+  position: absolute;
+  top: max(18px, env(safe-area-inset-top, 0px));
+  left: 50%;
+  display: grid;
+  gap: 8px;
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+.achievement-toast {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 18px 6px 8px;
+  border: 2.5px solid var(--graphite);
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow: 2px 3px 0 rgb(36 29 44 / 35%);
+  color: var(--graphite);
+  font-family: var(--font-hand);
+  animation: achievement-in 3600ms ease both;
+}
+
+.achievement-toast img {
+  width: 44px;
+  height: 44px;
+}
+
+.achievement-toast small {
+  display: block;
+  font-size: 16px;
+  color: var(--graphite-soft);
+}
+
+.achievement-toast strong {
+  font-size: 24px;
+}
+
+@keyframes achievement-in {
+  0% {
+    opacity: 0;
+    translate: 0 -24px;
+  }
+
+  8%,
+  88% {
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  100% {
+    opacity: 0;
+    translate: 0 -12px;
+  }
+}
+
+.achievement-button {
+  position: absolute;
+  bottom: max(18px, env(safe-area-inset-bottom, 0px));
+  left: max(18px, env(safe-area-inset-left, 0px));
+  width: 56px;
+  height: 56px;
+  padding: 4px;
+  border: 2.5px solid var(--graphite);
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: 2px 3px 0 rgb(36 29 44 / 35%);
+  cursor: var(--cursor-use, pointer);
+}
+
+.achievement-button img {
+  width: 100%;
+  height: 100%;
+}
+
+.achievement-button:focus-visible {
+  outline: 3px solid #8fbbe3;
+}
+
+.achievement-panel {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(6 4 12 / 72%);
+}
+
+.achievement-card {
+  position: relative;
+  width: min(640px, 100%);
+  max-height: calc(100vh - 60px);
+  overflow-y: auto;
+  padding: 14px 20px 18px;
+  border: 3px solid var(--graphite);
+  border-radius: 16px 20px 14px 18px;
+  background: var(--paper);
+  color: var(--graphite);
+  font-family: var(--font-hand);
+}
+
+.achievement-card h2 {
+  margin: 0 0 10px;
+  font-size: 30px;
+}
+
+.achievement-card ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.achievement-card li {
+  display: grid;
+  padding: 6px 12px;
+  border: 2px dashed #b9ab98;
+  border-radius: 10px;
+  color: var(--graphite-soft);
+}
+
+.achievement-card li.got {
+  border: 2px solid var(--graphite);
+  background: #f8e9b8;
+  color: var(--graphite);
+}
+
+.achievement-card li strong {
+  font-size: 22px;
+}
+
+.achievement-card li span {
+  font-size: 18px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .achievement-toast {
+    animation-duration: 0ms;
+  }
+}
+
+/* What the blob is carrying: a small tag under the checklist. */
+#overlay > .holding {
+  position: absolute;
+  top: calc(max(18px, env(safe-area-inset-top, 0px)) + 4px);
+  right: calc(max(18px, env(safe-area-inset-right, 0px)) + 250px);
+  padding: 4px 14px;
+  border: 2.5px solid var(--graphite);
+  border-radius: 999px;
+  background: #f5e27a;
+  box-shadow: 2px 3px 0 rgb(36 29 44 / 35%);
+  color: var(--graphite);
+  font-family: var(--font-hand);
+  font-size: 20px;
+  font-weight: 700;
+  pointer-events: none;
+  rotate: -2deg;
+}
+
+/* A close-up's picture, with a clear layer over it for any moving parts. */
+.closeup-stage {
+  position: relative;
+  max-width: 100%;
+}
+
+.closeup-anim {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}

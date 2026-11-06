@@ -64,7 +64,8 @@ export async function onboardingScript(api: SceneApi): Promise<void> {
       { who: 'you', text: '...', mood: 'neutral' },
       { who: 'hr', text: 'Before you can start, I need three teeny things from you.' },
       { who: 'hr', text: 'An ID photo, a quick medical, and you meet your mentor.' },
-      { who: 'hr', text: "Here's your checklist. Don't lose it. You don't have pockets." },
+      { who: 'hr', text: "It's dangerous to onboard alone. Take this." },
+      { who: 'hr', text: "It's your checklist. Don't lose it. You don't have pockets." },
     ]);
     api.checklist.show('Onboarding checklist', CHECKLIST);
     await api.say([{ who: 'hr', text: "I'll be at the exit! Chop chop!" }]);
@@ -97,6 +98,7 @@ export async function onboardingScript(api: SceneApi): Promise<void> {
       { who: 'you', text: '!', mood: 'happy' },
     ]);
     approved = true;
+    api.achieve('approved');
   });
 }
 
@@ -134,6 +136,7 @@ function addErrands(api: SceneApi): void {
       standAt: [bubbly.x, bubbly.y + bubbly.ry + 160],
       use: async () => {
         fizzLooks++;
+        api.achieve('soup');
         await api.say(
           fizzLooks === 1
             ? [
@@ -169,6 +172,7 @@ function addErrands(api: SceneApi): void {
         api.flash();
         await api.wait(0.7);
         api.checklist.tick('photo');
+        api.achieve('photo');
         setIdPhoto(true);
         await api.say([
           { who: 'narrator', text: 'Your ID photo develops in the water. You are mid-blink.' },
@@ -271,6 +275,7 @@ function addGary(api: SceneApi): void {
         { who: 'gary', text: 'Works every time. Good talk.' },
       ]);
       api.checklist.tick('mentor');
+      api.achieve('mentor');
     },
   });
 
@@ -333,6 +338,7 @@ function addGrazer(api: SceneApi, guarding: Px): void {
       const pushed = clampToWalkable(ONBOARDING_LANES, [px + away * 230, py]);
       await hop(api, api.player, pushed, 0);
       bonks++;
+      if (bonks === 3) api.achieve('bonk');
       if (bonks === 1) {
         await api.say([
           {

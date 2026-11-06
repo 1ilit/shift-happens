@@ -313,6 +313,19 @@ export const STEVE_LOOK: CellLook = {
   extras: [{ drawing: plaster(), size: 0.24, at: [0.2, 1.25], rotation: 0.5 }],
 };
 
+/** A small, sunny yellow cell, sitting much too close to a boiling vent. Very calm. */
+export const FINE_LOOK: CellLook = {
+  light: 0xf6dc8a,
+  shade: 0xd2a858,
+  width: 0.3,
+  height: 0.32,
+  flaps: 0.5,
+  eyes: beads(0.03, 0.07),
+  blush: '#f0a080',
+  antenna: null,
+  extras: [],
+};
+
 /** The eye glint drawing for a look. */
 export function glintDrawing(look: CellLook): Drawing {
   return glint(look.eyes.glint.radius);

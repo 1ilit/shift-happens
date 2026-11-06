@@ -9,6 +9,7 @@ import {
   PRINTER,
   SUGGESTION_BOX,
   VENTS,
+  FLAGELLUM,
 } from '../../art/scenes/office';
 import {
   DENNIS_LOOK,
@@ -26,6 +27,8 @@ import type { SceneApi } from '../scene-api';
 import { clampToWalkable, type Px } from '../walk';
 import { deskCloseUp } from './desk';
 import { hop } from './moves';
+import { printerJamCloseUp } from './printer-jam';
+import { contractCloseUp } from './contract';
 
 /**
  * Scene 3, "First Shift": HR shows the blob his desk and his first target (energy), but
@@ -66,7 +69,7 @@ export async function officeScript(api: SceneApi): Promise<void> {
   let mitoFound = false;
 
   addCoworkers(api);
-  addPrinter(api);
+  const printer = addPrinter(api);
   // Motivational posters on the back wall.
   const poster = (id: string, at: Px, lines: string[]): void =>
     api.addHotspot({
@@ -108,6 +111,7 @@ export async function officeScript(api: SceneApi): Promise<void> {
         return;
       }
       suggested = true;
+      api.achieve('legs');
       await api.say([
         { who: 'narrator', text: 'A suggestion box. Anonymous, it says.' },
         { who: 'you', text: '...!', mood: 'determined' },
@@ -132,12 +136,20 @@ export async function officeScript(api: SceneApi): Promise<void> {
     () => (mitoFound = true),
   );
 
-  // Can't leave until the energy target is met.
+  addFlagellum(api);
+
+  // Can't leave until the intern tasks are done and HR has signed off.
+  let promoted = false;
   api.guardExit(
-    () => mitoFound,
+    () => promoted,
     async () => {
       await api.say([
-        { who: 'hr', text: '(from very far away) Energy target, new hire! End of day!' },
+        {
+          who: 'hr',
+          text: mitoFound
+            ? '(from very far away) Intern tasks first, Intern!'
+            : '(from very far away) Energy target, new hire! End of day!',
+        },
       ]);
     },
   );
@@ -163,6 +175,7 @@ export async function officeScript(api: SceneApi): Promise<void> {
     await api.say([{ who: 'narrator', text: 'You feel very, very tired. Like a Monday.' }]);
   });
 
+  // With energy, he can finally be hired properly: a contract, then intern tasks.
   await api.until(() => mitoFound);
   await api.cutscene(async () => {
     api.checklist.tick('energy');
@@ -171,6 +184,39 @@ export async function officeScript(api: SceneApi): Promise<void> {
     await api.say([
       { who: 'hr', text: 'Energy department: FILLED! Look at you, a whole eukaryote!' },
       { who: 'mito', text: '(muffled) Do not call me a department.' },
+      { who: 'hr', text: 'Which means you can finally be HIRED. Properly. With paperwork!' },
+      { who: 'hr', text: 'Read it carefully. Or do not. Nobody does.' },
+    ]);
+    const contract = contractCloseUp(api);
+    await api.closeUp(contract.spec);
+    while (!contract.isSigned()) {
+      await api.say([
+        { who: 'hr', text: 'You have to sign it, sweetie. Sign here, here, and... here.' },
+      ]);
+      await api.closeUp(contract.spec);
+    }
+    api.achieve('hired');
+    await api.card('Hired!', 'Intern (unpaid)');
+    await api.say([
+      { who: 'hr', text: 'Welcome aboard, Intern! Here is your task list.' },
+      { who: 'hr', text: 'Find me by the exit when it is done. Chop chop!' },
+    ]);
+    api.checklist.show('Intern tasks', INTERN_TASKS);
+    // Anything already done counts.
+    if (printer.isFixed()) api.checklist.tick('jam');
+    await hr.pop(false);
+  });
+
+  // The sign-off: HR waits by the exit for the finished task list.
+  await api.until(() => api.checklist.allDone && player.pos[0] > SIGN_OFF_X);
+  await api.cutscene(async () => {
+    player.stop();
+    api.achieve('intern');
+    hr.pos = [player.pos[0] + 220, player.pos[1]];
+    await hr.pop(true);
+    await api.say([
+      { who: 'hr', text: 'Printer fixed, coffee brewed, Steve reunited, couch watered!' },
+      { who: 'hr', text: 'Intern of the month. And it is only Day 1. It is always Day 1.' },
       { who: 'hr', text: 'Which means... a promotion!' },
       ...(suggested
         ? [
@@ -181,7 +227,51 @@ export async function officeScript(api: SceneApi): Promise<void> {
     ]);
     await api.card('Promoted!', 'Intern → Associate');
     await api.say([{ who: 'hr', text: 'Off you go, Associate! The exit is that way.' }]);
+    promoted = true;
     await hr.pop(false);
+  });
+}
+
+/** The intern's task list, handed over with the contract. */
+const INTERN_TASKS = [
+  { id: 'jam', label: 'Fix the printer jam' },
+  { id: 'coffee', label: 'Refill the ATP brewer' },
+  { id: 'flagellum', label: "Return Steve's flagellum" },
+  { id: 'sponge', label: 'Water the couch' },
+] as const;
+
+/** Walking past here with the task list done brings HR over for the sign-off. */
+const SIGN_OFF_X = 4000;
+
+/**
+ * Steve's lost flagellum: a long wiggly whip lying out in the plaza, past the vents. Once
+ * it's on the task list, it can be picked up (and returned to Steve in the break room).
+ */
+function addFlagellum(api: SceneApi): void {
+  const at = FLAGELLUM;
+  let taken = false;
+  api.addHotspot({
+    id: 'flagellum',
+    label: 'Something wiggly',
+    at: [at[0], at[1] - 10],
+    radius: [90, 40],
+    standAt: [at[0], at[1] - 110],
+    active: () => !taken,
+    use: async () => {
+      if (!api.checklist.has('flagellum')) {
+        await api.say([
+          { who: 'narrator', text: 'A long, wiggly whip, lying on the floor. A flagellum.' },
+          { who: 'narrator', text: 'Someone is missing this. Someone is going in circles.' },
+        ]);
+        return;
+      }
+      taken = true;
+      api.holding.take('flagellum', "Steve's flagellum");
+      await api.say([
+        { who: 'narrator', text: "You pick up the flagellum. It's still a little wiggly." },
+        { who: 'narrator', text: 'Steve is in the break room. Probably still on his break.' },
+      ]);
+    },
   });
 }
 
@@ -197,6 +287,7 @@ function addCoworkers(api: SceneApi): void {
   const gary = api.addActor(GARY_LOOK, [330, 1140], 33);
   for (const a of [pam, dennis, gary]) look(a);
   let pamTalks = 0;
+  let dennisTalks = 0;
 
   api.addHotspot({
     id: 'pam',
@@ -218,7 +309,14 @@ function addCoworkers(api: SceneApi): void {
               },
               { who: 'pam', text: "Don't let it touch you. And DON'T go near the bean." },
             ]
-          : [{ who: 'pam', text: 'The bean is SO rude. I love it.' }],
+          : api.checklist.isDone('energy') || api.checklist.has('jam')
+            ? [
+                { who: 'pam', text: 'Wait. Wait wait wait.' },
+                { who: 'pam', text: 'Is this... a eukaryote?' },
+                { who: 'you', text: '!', mood: 'happy' },
+                { who: 'pam', text: 'I am telling EVERYONE.' },
+              ]
+            : [{ who: 'pam', text: 'The bean is SO rude. I love it.' }],
       );
     },
   });
@@ -229,15 +327,25 @@ function addCoworkers(api: SceneApi): void {
     at: () => [dennis.pos[0], dennis.pos[1] - 50],
     radius: [70, 70],
     standAt: [COWORKERS.dennis[0] - 30, COWORKERS.dennis[1] - 120],
-    use: () =>
-      api.say([
-        { who: 'dennis', text: "I've been in the queue for the printer since the Cambrian." },
-        {
-          who: 'dennis',
-          text: "...Not this Cambrian. The one before. There's always another one.",
-        },
-        { who: 'dennis', text: "I don't even remember what I wanted to print." },
-      ]),
+    use: () => {
+      dennisTalks++;
+      if (dennisTalks >= 3) {
+        api.achieve('doge');
+        return api.say([{ who: 'dennis', text: 'such queue. very wait. wow.' }]);
+      }
+      return api.say(
+        dennisTalks === 1
+          ? [
+              { who: 'dennis', text: "I've been in the queue for the printer since the Cambrian." },
+              {
+                who: 'dennis',
+                text: "...Not this Cambrian. The one before. There's always another one.",
+              },
+              { who: 'dennis', text: "I don't even remember what I wanted to print." },
+            ]
+          : [{ who: 'dennis', text: 'Still waiting. The queue is a state of mind.' }],
+      );
+    },
   });
   api.addHotspot({
     id: 'gary',
@@ -258,7 +366,7 @@ function addCoworkers(api: SceneApi): void {
  * The printer: a cell stuck halfway through dividing for three days, its two halves
  * straining against each other. A helpful nudge finishes the job: two printers, now.
  */
-function addPrinter(api: SceneApi): void {
+function addPrinter(api: SceneApi): { isFixed: () => boolean } {
   const { player } = api;
   const halves = [-1, 1].map((side) => {
     const half = api.addActor(PRINTER_LOOK, [PRINTER[0] + side * 30, PRINTER[1]], 40 + side);
@@ -297,10 +405,14 @@ function addPrinter(api: SceneApi): void {
           text: 'The office printer. It has been trying to divide for three days.',
         },
         { who: 'printer', text: 'Nnnnnngh.' },
-        { who: 'narrator', text: 'A sticky note on it says PAPER JAM.' },
-        { who: 'you', text: '...', mood: 'determined' },
-        { who: 'narrator', text: 'You give it a helpful little nudge.' },
+        { who: 'narrator', text: 'A sticky note on it says PAPER JAM. You open it up.' },
       ]);
+      const jam = printerJamCloseUp(api);
+      await api.closeUp(jam.spec);
+      if (!jam.isFixed()) {
+        await api.say([{ who: 'printer', text: '(still jammed) Nnnnngh.' }]);
+        return;
+      }
       player.character.boing(0.8);
       divided = true;
       await Promise.all(
@@ -313,9 +425,14 @@ function addPrinter(api: SceneApi): void {
         { who: 'printer', text: 'Thank you!' },
         { who: 'printer', text: '(the other half) Thank you!' },
         { who: 'narrator', text: 'Now there are two printers. Neither of them works.' },
+        { who: 'printer', text: '(both halves) PC LOAD LETTER.' },
+        { who: 'narrator', text: 'Nobody knows what that means. Nobody ever has.' },
       ]);
+      api.achieve('jam');
+      if (api.checklist.has('jam')) api.checklist.tick('jam');
     },
   });
+  return { isFixed: () => divided };
 }
 
 /**
@@ -440,6 +557,7 @@ function addRecruiter(api: SceneApi, recruiter: Actor): { gone: boolean } {
           { who: 'recruiter', text: 'Mmmf! Welcome to the tea... hm.' },
           { who: 'recruiter', text: 'Bleh. Not a culture fit.' },
         ]);
+        api.achieve('culture');
         recruiter.size = 1;
         player.pos = clampToWalkable(OFFICE_LANES, [PLAZA.from - 120, 990]);
         await player.pop(true);
@@ -469,6 +587,7 @@ function addRecruiter(api: SceneApi, recruiter: Actor): { gone: boolean } {
       recruiter.character.setMood('annoyed');
       if (state.hits >= 3) {
         state.gone = true;
+        api.achieve('hotdesk');
         recruiter.speed = 0.8;
         await recruiter.walkTo([PLAZA.to + 900, recruiter.pos[1]], false);
         await recruiter.pop(false);
@@ -531,6 +650,7 @@ function addMito(api: SceneApi, mito: Actor, unguarded: () => boolean, onFound: 
       player.restMood = 'happy';
       player.character.setMood('happy');
       await api.say([{ who: 'narrator', text: 'You feel ENERGISED.' }]);
+      api.achieve('powerhouse');
       onFound();
     },
   });

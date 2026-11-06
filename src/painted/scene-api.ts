@@ -1,8 +1,10 @@
 import type { CellLook } from '../render/blob/cell-look';
 import type { CursorKind } from '../ui/cursors';
+import type { AchievementId } from './achievements';
 import type { Actor } from './actor';
 import type { Line } from './cast';
 import type { Checklist } from './checklist';
+import type { Holding } from './holding';
 import type { CloseUpSpec } from './close-up';
 import type { Px } from './walk';
 
@@ -35,6 +37,8 @@ export interface Hotspot {
 export interface SceneApi {
   readonly player: Actor;
   readonly checklist: Checklist;
+  /** What the blob is carrying (one thing at a time, kept between scenes). */
+  readonly holding: Holding;
   /** Resolves once the blob has finished arriving (being born, or walking in). */
   readonly arrived: Promise<void>;
   addActor(look: CellLook, at: Px, seed?: number): Actor;
@@ -58,6 +62,10 @@ export interface SceneApi {
   travel(to: string): void;
   /** True during a cutscene or while someone is talking. */
   isBusy(): boolean;
+  /** Unlocks an achievement (once; it shows a badge). */
+  achieve(id: AchievementId): void;
+  /** Whether an achievement is already unlocked. */
+  achieved(id: AchievementId): boolean;
   /** A glow the script turns up and down (0..1), rising from a point. */
   addGlow(at: Px, size: readonly [number, number], color: number): { set(strength: number): void };
   /** A close look at something, with things on it to click; resolves when closed. */

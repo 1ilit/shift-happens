@@ -43,6 +43,11 @@ export class Checklist {
     this.rows.get(id)?.classList.add('ticked');
   }
 
+  /** Whether an item is on the current list. */
+  has(id: string): boolean {
+    return this.rows.has(id);
+  }
+
   isDone(id: string): boolean {
     return this.done.has(id);
   }

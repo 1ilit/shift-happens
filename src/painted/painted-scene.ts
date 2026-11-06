@@ -18,7 +18,9 @@ import { cursor } from '../ui/cursors';
 import { Actor } from './actor';
 import { Atmosphere } from './atmosphere';
 import type { Line } from './cast';
+import type { Achievements } from './achievements';
 import type { Checklist } from './checklist';
+import type { Holding } from './holding';
 import { CloseUpView } from './close-up';
 import { DepthLayers } from './depth-layers';
 import { DialogueBox } from './dialogue';
@@ -43,6 +45,10 @@ export interface PaintedSceneOptions {
   overlay: HTMLElement;
   /** The checklist note, shared by every scene. */
   checklist: Checklist;
+  /** Achievements, shared by every scene. */
+  achievements: Achievements;
+  /** What the blob is carrying, shared by every scene. */
+  holding: Holding;
   /** Called once when the blob walks off through the scene's exit. */
   onExit: () => void;
   /** Called when the script sends the blob somewhere else (a side area). */
@@ -118,6 +124,7 @@ export class PaintedScene implements Scene {
     const { arrival } = spec;
     this.player = this.addActor(PLAYER_LOOK, 'born' in arrival ? arrival.born : arrival.from);
     this.player.lookAt = () => this.cursorPoint();
+    this.addSelfPoke();
     this.arrived = new Promise((resolve) => (this.resolveArrived = resolve));
     if ('born' in arrival) {
       this.player.hide();
@@ -280,6 +287,9 @@ export class PaintedScene implements Scene {
       },
       travel: (to) => this.options.travel?.(to),
       isBusy: () => this.busy > 0 || this.dialogue.open,
+      holding: this.options.holding,
+      achieve: (id) => this.options.achievements.unlock(id),
+      achieved: (id) => this.options.achievements.has(id),
       addGlow: (at, size, color) => this.atmosphere.addControlledGlow(at, size, color),
       card: (title, subtitle) => this.card(title, subtitle),
       closeUp: (spec) =>
@@ -301,6 +311,40 @@ export class PaintedScene implements Scene {
     this.world.add(actor.rig);
     this.actors.push(actor);
     return actor;
+  }
+
+  /** Clicking the blob himself: a squish, and, eventually, an achievement. */
+  private addSelfPoke(): void {
+    const lines = [
+      'You poke yourself. Squish.',
+      'Squish.',
+      'Still squishy.',
+      'You are very squishy. Good to know.',
+      'Squiiiish.',
+    ];
+    let pokes = 0;
+    this.hotspots.push({
+      id: 'self',
+      label: 'You',
+      // His body only, not his feet: clicking just by him should still take a step.
+      at: () => [this.player.pos[0], this.player.pos[1] - 75 - this.player.lift],
+      radius: [45, 42],
+      standAt: () => this.player.pos,
+      use: async () => {
+        pokes++;
+        this.player.character.boing(0.8);
+        if (pokes >= 10) {
+          this.options.achievements.unlock('poke');
+          await this.dialogue.say([
+            { who: 'narrator', text: 'Stop hitting yourself. Stop hitting yourself.' },
+          ]);
+          return;
+        }
+        await this.dialogue.say([
+          { who: 'narrator', text: lines[(pokes - 1) % lines.length] ?? 'Squish.' },
+        ]);
+      },
+    });
   }
 
   private until(test: () => boolean): Promise<void> {

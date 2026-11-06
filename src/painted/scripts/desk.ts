@@ -29,15 +29,18 @@ export function deskCloseUp(api: SceneApi): CloseUpSpec {
         label: 'Rubber ducky',
         at: [-0.78, 0.22],
         radius: [0.22, 0.18],
-        use: () =>
-          squeaks++ === 0
+        use: () => {
+          squeaks++;
+          if (squeaks === 3) api.achieve('squeak');
+          return squeaks === 1
             ? narrate(
                 '*squeak*',
                 'A rubber ducky. For debugging.',
                 'You explain your problem to it. It says nothing. Somehow that helps.',
                 'Nobody knows where it came from. Ducks have not been invented yet.',
               )
-            : narrate('*squeak*'),
+            : narrate('*squeak*');
+        },
       },
       {
         id: 'mug',
