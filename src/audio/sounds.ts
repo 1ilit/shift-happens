@@ -290,6 +290,23 @@ export const SOUNDS = {
       volume: 0.1 * o.volume,
     });
   },
+  /** Something poked into water: a round little bloop. */
+  plop: (ctx, out, t, o) => {
+    tone(ctx, out, t, {
+      freq: 380 * o.pitch,
+      to: 900 * o.pitch,
+      duration: 0.09,
+      volume: 0.12 * o.volume,
+    });
+    tone(ctx, out, t, {
+      freq: 700 * o.pitch,
+      to: 1250 * o.pitch,
+      duration: 0.06,
+      volume: 0.05 * o.volume,
+      delay: 0.07,
+    });
+    noise(ctx, out, t, { freq: 900, to: 400, q: 1.2, duration: 0.12, volume: 0.04 * o.volume });
+  },
   /** One letter of the opening crawl: a typewriter-ish tick. */
   type: (ctx, out, t, o) => {
     noise(ctx, out, t, { freq: 2600 * o.pitch, q: 3, duration: 0.03, volume: 0.06 * o.volume });

@@ -52,14 +52,32 @@ function crayonTextures(): Record<Texture, HTMLCanvasElement> {
   return sharedTextures;
 }
 
+/** What's under a click in the lens. */
+export type LensPart =
+  'nucleus' | 'pump' | 'food' | 'rock' | 'empty' | 'mito' | 'membrane' | 'cytoplasm' | 'outside';
+
 export class LensView {
   private readonly element: HTMLElement;
+  private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
+  private readonly knob: HTMLInputElement;
+  /** Focus 0..1, and where it's sharp (for the exam; null: always sharp). */
+  private focus = 0.5;
+  private sharpAt: number | null = null;
+  private onFocused: (() => void) | null = null;
+  private onPick: ((part: LensPart) => void) | null = null;
+  /** Where things were last drawn (model units), to tell what a click hit. */
+  private hits: { part: LensPart; x: number; y: number; r: number }[] = [];
+  private time = 0;
+  private readonly glass: HTMLElement;
+  private readonly prompt: HTMLElement;
   private readonly textures: Record<Texture, HTMLCanvasElement>;
   private readonly floaters: Floater[] = [];
   private readonly nucleus: HTMLCanvasElement;
   private readonly pump: HTMLCanvasElement;
   private readonly mito: HTMLCanvasElement | null;
+  private readonly foodSprite: HTMLCanvasElement;
+  private readonly rockSprite: HTMLCanvasElement;
   /** Specks in the endoplasm: angle, fraction of the way to the edge, radius in pixels. */
   private readonly specks: [number, number, number][] = [];
   private frame = 0;
@@ -76,10 +94,50 @@ export class LensView {
     canvas.height = PX;
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('2D canvas unavailable');
+    this.canvas = canvas;
     this.ctx = ctx;
     glass.append(canvas);
-    this.element.append(glass);
+    // The focus knob (only shown for the exam).
+    const focus = document.createElement('label');
+    focus.className = 'lens-focus';
+    focus.hidden = true;
+    const knobLabel = document.createElement('span');
+    knobLabel.textContent = 'focus';
+    this.knob = document.createElement('input');
+    this.knob.type = 'range';
+    this.knob.min = '0';
+    this.knob.max = '1000';
+    this.knob.value = '500';
+    this.knob.addEventListener('input', () => this.setFocus(Number(this.knob.value) / 1000));
+    focus.append(this.knob, knobLabel);
+    this.glass = glass;
+    this.prompt = document.createElement('div');
+    this.prompt.className = 'lens-prompt';
+    this.prompt.hidden = true;
+    this.element.append(glass, focus, this.prompt);
     overlay.prepend(this.element);
+    glass.addEventListener(
+      'wheel',
+      (e) => {
+        if (this.sharpAt === null) return;
+        e.preventDefault();
+        this.setFocus(this.focus - e.deltaY * 0.0006);
+      },
+      { passive: false },
+    );
+    canvas.addEventListener('click', (e) => {
+      if (!this.onPick) return;
+      e.stopPropagation();
+      const rect = canvas.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width - 0.5) * SPAN;
+      const y = (0.5 - (e.clientY - rect.top) / rect.height) * SPAN;
+      const pick = this.onPick;
+      this.onPick = null;
+      canvas.style.cursor = '';
+      this.glass.style.pointerEvents = '';
+      this.prompt.hidden = true;
+      pick(this.partAt(x, y));
+    });
 
     const rand = seeded(9);
     // Crayon textures: the whole lens coloured in each fill, cut to shape every frame.
@@ -99,6 +157,8 @@ export class LensView {
     });
     const food = sprite(0.26, foodVacuole(false));
     const rock = sprite(0.26, foodVacuole(true));
+    this.foodSprite = food;
+    this.rockSprite = rock;
     const globule = sprite(0.07, (pen) => {
       pen.solid(circle(0, 0, 0.024), '#e58c7d');
       pen.solid(circle(-0.006, 0.006, 0.009), '#f8d3c8', false);
@@ -143,6 +203,67 @@ export class LensView {
   hide(): void {
     this.element.hidden = true;
     cancelAnimationFrame(this.frame);
+    this.sharpAt = null;
+    this.canvas.style.filter = '';
+    this.glass.style.pointerEvents = '';
+    this.prompt.hidden = true;
+    const knob = this.knob.parentElement;
+    if (knob) knob.hidden = true;
+  }
+
+  /**
+   * The exam: the picture starts out of focus, with a knob beside it; resolves once
+   * it's been turned until it's sharp.
+   */
+  blurred(): Promise<void> {
+    this.sharpAt = 0.18 + Math.random() * 0.25;
+    this.focus = 0.92;
+    this.knob.value = String(this.focus * 1000);
+    const knob = this.knob.parentElement;
+    if (knob) knob.hidden = false;
+    this.glass.style.pointerEvents = 'auto';
+    this.setFocus(this.focus);
+    return new Promise((resolve) => (this.onFocused = resolve));
+  }
+
+  /** Waits for a click in the lens (with a reminder of what to click); resolves with what was clicked. */
+  pick(prompt: string): Promise<LensPart> {
+    this.canvas.style.cursor = 'crosshair';
+    this.glass.style.pointerEvents = 'auto';
+    this.prompt.textContent = prompt;
+    this.prompt.hidden = false;
+    return new Promise((resolve) => (this.onPick = resolve));
+  }
+
+  private setFocus(focus: number): void {
+    this.focus = Math.max(0, Math.min(1, focus));
+    if (this.sharpAt === null) return;
+    const off = Math.abs(this.focus - this.sharpAt);
+    const sharp = off < 0.035;
+    this.canvas.style.filter = sharp ? '' : `blur(${Math.min(26, off * 70).toFixed(1)}px)`;
+    if (sharp && this.onFocused) {
+      const done = this.onFocused;
+      this.onFocused = null;
+      this.sharpAt = null;
+      this.canvas.style.filter = '';
+      this.glass.style.pointerEvents = '';
+      const knob = this.knob.parentElement;
+      if (knob) knob.hidden = true;
+      done();
+    }
+  }
+
+  /** What's at a point in the lens (model units), from the last frame drawn. */
+  private partAt(x: number, y: number): LensPart {
+    // Smallest first, so a vacuole on top of the cytoplasm wins.
+    const sorted = [...this.hits].sort((a, b) => a.r - b.r);
+    for (const h of sorted) if (Math.hypot(x - h.x, y - h.y) < h.r) return h.part;
+    const a = Math.atan2(y, x);
+    const r = Math.hypot(x, y);
+    const edge = cellEdge(a, this.time);
+    if (r > edge * 1.06) return 'outside';
+    if (r > edge * 0.88) return 'membrane';
+    return 'cytoplasm';
   }
 
   dispose(): void {
@@ -153,6 +274,8 @@ export class LensView {
   /** One frame of the living cell, `t` seconds in. */
   private draw(t: number): void {
     const { ctx } = this;
+    this.time = t;
+    this.hits = [];
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(this.textures.water, 0, 0);
     // Model units, centred, y up.
@@ -184,20 +307,23 @@ export class LensView {
       const x = f.x + Math.sin(t * 0.5 + f.phase) * f.drift;
       const y = f.y + Math.cos(t * 0.4 + f.phase * 1.3) * f.drift;
       this.place(f.sprite, x, y, f.sprite.width / PX_PER_UNIT);
+      const part =
+        f.sprite === this.rockSprite ? 'rock' : f.sprite === this.foodSprite ? 'food' : null;
+      if (part) this.hits.push({ part, x, y, r: 0.12 });
     }
 
     // The contractile vacuole slowly fills, then pumps out in a quick squeeze.
     const cycle = (t % 4) / 4;
     const fill = cycle < 0.85 ? 0.55 + (cycle / 0.85) * 0.5 : 1.05 - ((cycle - 0.85) / 0.15) * 0.5;
     this.place(this.pump, 0.36, 0.14, 0.36 * fill);
+    this.hits.push({ part: 'pump', x: 0.36, y: 0.14, r: 0.16 * fill });
 
     // The nucleus, bobbing gently.
-    this.place(
-      this.nucleus,
-      -0.04 + Math.sin(t * 0.7) * 0.015,
-      -0.06 + Math.cos(t * 0.9) * 0.015,
-      0.44,
-    );
+    const nx = -0.04 + Math.sin(t * 0.7) * 0.015;
+    const ny = -0.06 + Math.cos(t * 0.9) * 0.015;
+    this.place(this.nucleus, nx, ny, 0.44);
+    this.hits.push({ part: 'nucleus', x: nx, y: ny, r: 0.2 });
+    this.hits.push({ part: this.mito ? 'mito' : 'empty', x: 0.2, y: 0.42, r: 0.17 });
 
     // The empty spot (dashed, its dashes creeping round), or Mito settled into it.
     ctx.save();

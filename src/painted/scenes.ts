@@ -1,9 +1,11 @@
+import type { Px } from './walk';
 import {
   drawOnboardingLayout,
   ONBOARDING_ENTRY,
   ONBOARDING_LANES,
   ONBOARDING_SIZE,
   POOLS,
+  SEEP,
 } from '../art/scenes/onboarding';
 import {
   BIRTH_POINT,
@@ -44,6 +46,7 @@ import {
 } from '../art/scenes/tidepool';
 import {
   AIR_POCKET,
+  DEWDROP,
   drawLeafLayout,
   GREEN_ENERGY,
   LEAF_ENTRY,
@@ -57,7 +60,25 @@ import {
   CANOPY_SUN,
   drawCanopyLayout,
 } from '../art/scenes/canopy';
+import {
+  BLOOD_ENTRY,
+  BLOOD_LANES,
+  BLOOD_SIZE,
+  CHECKPOINT,
+  drawBloodLayout,
+  GILLS,
+  HEART,
+} from '../art/scenes/blood';
+import {
+  BEACH_ENTRY,
+  BEACH_LANES,
+  BEACH_SIZE,
+  drawBeachLayout,
+  STROMATOLITE,
+} from '../art/scenes/beach';
 import type { PaintedSceneSpec } from './scene-spec';
+import { bloodScript } from './scripts/blood';
+import { beachScript } from './scripts/beach';
 import { leafScript } from './scripts/leaf';
 import { canopyScript } from './scripts/canopy';
 import { tidepoolScript } from './scripts/tidepool';
@@ -108,6 +129,17 @@ export const ONBOARDING_SCENE: PaintedSceneSpec = {
   ],
   snow: { count: 220, color: 0xf0e6dc },
   music: 'onboarding',
+  waters: [
+    ...POOLS.map((p) => ({
+      at: [p.x, p.y] as Px,
+      rx: p.rx * 0.94,
+      ry: p.ry * 0.9,
+      color: p.bubbly ? 0xc8e4c8 : 0x9fd8e0,
+      fizz: p.bubbly ? 2.2 : 0,
+    })),
+    { at: [SEEP[0] - 40, SEEP[1] + 26] as Px, rx: 44, ry: 13, reflect: false },
+  ],
+  drips: [{ from: [SEEP[0] - 8, SEEP[1] - 32], to: [SEEP[0] - 8, SEEP[1] + 22], every: [2.5, 5] }],
   script: onboardingScript,
 };
 
@@ -245,6 +277,7 @@ export const LEAF_SCENE: PaintedSceneSpec = {
   ],
   snow: { count: 90, color: 0xf8ffd8 },
   music: 'leaf',
+  waters: [{ at: [DEWDROP[0], DEWDROP[1] - 40], rx: 104, ry: 114, kind: 'drop', color: 0xc8f0e8 }],
   script: leafScript,
 };
 
@@ -271,6 +304,63 @@ export const CANOPY_SCENE: PaintedSceneSpec = {
   script: canopyScript,
 };
 
+/** Scene 6 (Act 3): inside the worm's bloodstream. Warm, red, pulsing; Security. */
+export const BLOOD_SCENE: PaintedSceneSpec = {
+  size: BLOOD_SIZE,
+  drawLayout: drawBloodLayout,
+  lanes: BLOOD_LANES,
+  arrival: BLOOD_ENTRY,
+  exitX: BLOOD_SIZE.width - 120,
+  depth: { backY: 560, frontY: 940 },
+  ambient: { sky: 0xffd8d0, ground: 0x8a3a4a },
+  glows: [
+    {
+      at: [HEART[0], HEART[1] - 140] as [number, number],
+      size: [420, 420] as [number, number],
+      color: 0x6a1a2a,
+      light: { color: 0xffb0a0, intensity: 1.6, distance: 700 },
+    },
+    {
+      at: [GILLS[0], GILLS[1] - 120] as [number, number],
+      size: [360, 300] as [number, number],
+      color: 0x4a3a50,
+      bubbles: { count: 8, rise: 140, color: 0xffffff },
+    },
+    {
+      at: [CHECKPOINT[0], CHECKPOINT[1] - 160] as [number, number],
+      size: [300, 260] as [number, number],
+      color: 0x3a2a50,
+      light: { color: 0xe0d0ff, intensity: 1.4, distance: 600 },
+    },
+  ],
+  night: { tint: 0x5a4a7a, sky: 0x8a7ab0, ground: 0x3a2040 },
+  snow: { count: 140, color: 0xff9a9a },
+  music: 'blood',
+  script: bloodScript,
+};
+
+/** Scene 7 (Act 4): the beach, the sky, and the corner office. */
+export const BEACH_SCENE: PaintedSceneSpec = {
+  size: BEACH_SIZE,
+  drawLayout: drawBeachLayout,
+  lanes: BEACH_LANES,
+  arrival: BEACH_ENTRY,
+  exitX: BEACH_SIZE.width - 60,
+  depth: { backY: 560, frontY: 940 },
+  ambient: { sky: 0xeee8f4, ground: 0x8a8070 },
+  glows: [
+    {
+      at: [STROMATOLITE[0], STROMATOLITE[1] - 260] as [number, number],
+      size: [500, 500] as [number, number],
+      color: 0x3a3428,
+      light: { color: 0xfff0d8, intensity: 1.4, distance: 800 },
+    },
+  ],
+  snow: { count: 50, color: 0xffffff },
+  music: 'beach',
+  script: beachScript,
+};
+
 /** Every scene, by name. */
 export const SCENES = {
   vent: VENT_SCENE,
@@ -281,6 +371,8 @@ export const SCENES = {
   tidepool: TIDEPOOL_SCENE,
   leaf: LEAF_SCENE,
   canopy: CANOPY_SCENE,
+  blood: BLOOD_SCENE,
+  beach: BEACH_SCENE,
 } as const satisfies Record<string, PaintedSceneSpec>;
 
 export type SceneId = keyof typeof SCENES;

@@ -152,17 +152,45 @@ function addGuards(api: SceneApi, state: LeafState): void {
   }
   let stopped = false;
 
-  const letIn = async (): Promise<void> => {
+  /** They check his badge, then: too dry to open. Bring them water (the dewdrop). */
+  let checked = false;
+  const thirsty = async (): Promise<void> => {
+    if (!checked) {
+      checked = true;
+      await api.say([
+        { who: 'guards', text: 'Halt. Stoma Security. Badge?' },
+        { who: 'narrator', text: 'You show them your FACILITIES badge.' },
+        { who: 'guards', text: '(left) ...It is a Facilities badge.' },
+        { who: 'guards', text: '(right) We are Facilities.' },
+        { who: 'guards', text: '(left) We are also, technically, the door. Budget.' },
+        { who: 'guards', text: '(right) Badge is fine. Problem is us. We are... dry.' },
+        { who: 'guards', text: '(left) Guard cells only open when they are full of water.' },
+        { who: 'guards', text: '(right) Swollen. Turgid.' },
+        { who: 'guards', text: '(left) Do not say turgid.' },
+        {
+          who: 'guards',
+          text: '(right) It is very sunny. We lost a lot of water. We went... limp.',
+        },
+        { who: 'guards', text: '(left) We are simply too flaccid to open. Do not say flaccid.' },
+        {
+          who: 'guards',
+          text: '(both) Bring us a drink. There is a big dewdrop back in the lobby.',
+        },
+      ]);
+      return;
+    }
     await api.say([
-      { who: 'guards', text: 'Halt. Stoma Security. Badge?' },
-      { who: 'narrator', text: 'You show them your FACILITIES badge.' },
-      { who: 'guards', text: '(left) ...It is a Facilities badge.' },
-      { who: 'guards', text: '(right) We are Facilities.' },
-      { who: 'guards', text: '(left) We are also, technically, the door. Budget.' },
-      { who: 'guards', text: '(right) We only open when we are full of water. Swollen. Turgid.' },
-      { who: 'guards', text: '(left) Do not say turgid.' },
-      { who: 'guards', text: '(right) ...It is very sunny, though. We are feeling very full.' },
+      {
+        who: 'guards',
+        text: '(right) Still flaccid. The dewdrop, back in the lobby. Please. We are wilting.',
+      },
     ]);
+  };
+
+  const letIn = async (): Promise<void> => {
+    api.holding.drop();
+    await api.say([{ who: 'narrator', text: 'You offer them the dew. They drink it in. Loudly.' }]);
+    audio.play('slurp');
     // They swell up and swing apart, like doors.
     audio.play('boing', { pitch: 0.7 });
     left.size = 1.15;
@@ -173,22 +201,29 @@ function addGuards(api: SceneApi, state: LeafState): void {
     ]);
     state.open = true;
     api.checklist.tick('in');
+    api.career.helped('guards');
     await api.say([
+      { who: 'guards', text: '(left) Ohhh. TURGID.' },
+      { who: 'guards', text: '(right) You said it.' },
       { who: 'guards', text: '(both) Welcome to the leaf. Mind the light.' },
       { who: 'guards', text: '(right) We shut at night. And when we are stressed.' },
       { who: 'guards', text: '(left) We are always a little stressed.' },
     ]);
   };
 
+  const meet = (): Promise<void> => (api.holding.has('dew') ? letIn() : thirsty());
+
   // Walking up to the doors before they've let him in: they stop him, once, and check.
   api.onStep(() => {
-    if (state.open || stopped || api.isBusy()) return;
+    if (state.open || api.isBusy()) return;
+    if (player.pos[0] < STOMA[0] - 160) stopped = false;
+    if (stopped) return;
     if (player.pos[0] < STOMA[0] - 60) return;
     stopped = true;
     void api.cutscene(async () => {
       player.stop();
       player.pos = [STOMA[0] - 70, player.pos[1]];
-      await letIn();
+      await meet();
     });
   });
   // Until they open, the doors hold him back.
@@ -207,7 +242,7 @@ function addGuards(api: SceneApi, state: LeafState): void {
     use: async () => {
       if (!state.open) {
         stopped = true;
-        await letIn();
+        await meet();
         return;
       }
       await api.say([
@@ -297,7 +332,7 @@ function addChlo(api: SceneApi, state: LeafState): void {
           { who: 'chlo', text: 'Light? We are DROWNING in light. Water and CO₂, we need.' },
           {
             who: 'chlo',
-            text: "CO₂ is in the air pockets, down in the lounge. Water's at the xylem.",
+            text: 'CO₂: the air pocket, down in the lounge. Water: the blue tube by the elevator.',
           },
           { who: 'you', text: '...?', mood: 'surprised' },
           {
@@ -313,10 +348,10 @@ function addChlo(api: SceneApi, state: LeafState): void {
           who: 'chlo',
           text:
             missing.length === 2
-              ? 'CO₂ from the air pocket, water from the xylem! Light we have. So much light.'
+              ? 'CO₂ from the air pocket, water from the blue xylem tube! Light we have. So much.'
               : missing[0] === 'co2'
                 ? 'Just the CO₂ now! Air pocket, down in the lounge!'
-                : 'Just the water now! The xylem, by the elevator!',
+                : 'Just the water now! The blue xylem tube, way over by the elevator!',
         },
       ]);
     },
@@ -391,7 +426,7 @@ function addSupplies(api: SceneApi, state: LeafState): void {
   });
   api.addHotspot({
     id: 'xylem-tap',
-    label: 'Water (xylem)',
+    label: 'Water tap (xylem)',
     at: [XYLEM[0] - 60, XYLEM[1] - 170],
     radius: [60, 90],
     standAt: [XYLEM[0] - 60, XYLEM[1] + 40],
@@ -515,15 +550,25 @@ function addLobby(api: SceneApi, state: LeafState): void {
     at: [DEWDROP[0], DEWDROP[1] - 40],
     radius: [110, 120],
     standAt: [DEWDROP[0] + 20, DEWDROP[1] + 180],
-    use: () =>
-      api.say([
+    use: async () => {
+      if (state.open || api.holding.has('dew')) {
+        await api.say([
+          { who: 'narrator', text: 'A giant drop of dew, clinging to the underside of the leaf.' },
+          { who: 'narrator', text: 'You can see yourself in it. Upside down. Still mid-blink.' },
+        ]);
+        return;
+      }
+      if (!api.holding.empty) {
+        await api.say([{ who: 'narrator', text: 'Your pseudopods are full.' }]);
+        return;
+      }
+      api.holding.take('dew', 'A drop of dew');
+      audio.play('drip');
+      await api.say([
         { who: 'narrator', text: 'A giant drop of dew, clinging to the underside of the leaf.' },
-        { who: 'narrator', text: 'You can see yourself in it. Upside down. Still mid-blink.' },
-        {
-          who: 'narrator',
-          text: 'Somewhere inside, the guard cells sense it and feel very thirsty.',
-        },
-      ]),
+        { who: 'narrator', text: 'You pinch off a little blob of it. It wobbles. So do you.' },
+      ]);
+    },
   });
   api.addHotspot({
     id: 'trichome',

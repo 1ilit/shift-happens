@@ -3,6 +3,7 @@ import {
   badge,
   beadEye,
   circle,
+  ellipse,
   blinkingEye,
   blush,
   cilia,
@@ -499,4 +500,175 @@ export const EUGLENA_LOOK: CellLook = {
     { drawing: (pen) => pen.solid(circle(0, 0, 0.03), '#e04a3a'), size: 0.1, at: [0.02, 1.32] },
     { drawing: whip('#5f9a4a'), size: 0.7, at: [0.3, 0.3] },
   ],
+};
+
+/**
+ * Mac, Head of Security: a macrophage. Huge, pale lilac, lumpy, built like a bouncer,
+ * sunglasses on indoors. He doesn't fire people. He engulfs them.
+ */
+export const MAC_LOOK: CellLook = {
+  light: 0xd8c8ec,
+  shade: 0x9a86c0,
+  width: 0.72,
+  height: 0.6,
+  flaps: 1.5,
+  eyes: beads(0.05, 0.14, 1.04),
+  blush: null,
+  antenna: null,
+  extras: [
+    { drawing: sunglasses(0.14, 0.075), size: 0.5, at: [0, 1.04] },
+    { drawing: headset(), size: 0.7, at: [0, 1.3] },
+    { drawing: badge(), size: 0.3, at: [0.4, 0.5] },
+  ],
+};
+
+/**
+ * Ruby, courier: a red blood cell. A plump red disc with a dimple in the middle (she
+ * threw out her nucleus to make room for the job). Four hundred laps a day.
+ */
+export const RUBY_LOOK: CellLook = {
+  light: 0xf0707a,
+  shade: 0xc0404e,
+  width: 0.5,
+  height: 0.26,
+  flaps: 0.2,
+  eyes: beads(0.04, 0.11, 1.05),
+  blush: '#ffb0b8',
+  antenna: null,
+  extras: [
+    {
+      drawing: (pen) => pen.solid(ellipse(0, 0, 0.16, 0.05), '#f8a0a8', false),
+      size: 0.4,
+      at: [0, 0.5],
+    },
+  ],
+};
+
+/** A platelet: a tiny pale chip of a cell. Facilities, but for leaks. Day crew. Sleepy. */
+export const PLATELET_LOOK: CellLook = {
+  light: 0xf6e0b0,
+  shade: 0xd0b07a,
+  width: 0.22,
+  height: 0.17,
+  flaps: 0.9,
+  eyes: beads(0.026, 0.055, 1.05),
+  blush: '#f0a080',
+  antenna: null,
+  extras: [],
+};
+
+/**
+ * The consultant in the line-up: a bacterium in a tie, with a hand-written badge that
+ * says SELF. Rod-shaped, a bit too keen.
+ */
+export const BACTERIUM_LOOK: CellLook = {
+  light: 0xd8e08a,
+  shade: 0xa0a850,
+  width: 0.26,
+  height: 0.5,
+  flaps: 0.3,
+  eyes: beads(0.035, 0.08, 1.02),
+  blush: null,
+  antenna: null,
+  extras: [
+    { drawing: tie('#4a6ac0'), size: 0.4, at: [0, 0.62] },
+    { drawing: badge(), size: 0.22, at: [0.14, 0.42] },
+  ],
+};
+
+/**
+ * The night intruder: a virus, here to "help you scale". Purple, shady, sunglasses, a
+ * tie, a clipboard. It works remote (from inside your cells).
+ */
+export const VIRUS_LOOK: CellLook = {
+  light: 0xc49ae0,
+  shade: 0x8a5ab0,
+  width: 0.3,
+  height: 0.34,
+  flaps: 1.2,
+  eyes: beads(0.03, 0.07),
+  blush: null,
+  antenna: '#6a3a90',
+  extras: [
+    { drawing: sunglasses(0.07, 0.045), size: 0.26, at: [0, 1.0] },
+    { drawing: tie('#2a2533'), size: 0.34, at: [0, 0.55] },
+  ],
+};
+
+/** Sales: a muscle cell. Long, striped, pink, and always tired by mid-afternoon. */
+export const SALES_LOOK: CellLook = {
+  light: 0xf09a9a,
+  shade: 0xc06a72,
+  width: 0.6,
+  height: 0.32,
+  flaps: 0.4,
+  eyes: beads(0.04, 0.12, 0.98),
+  blush: null,
+  antenna: null,
+  extras: [
+    { drawing: folds(0.4, 4, 0.05), size: 0.8, at: [0, 0.5], rotation: Math.PI / 2 },
+    { drawing: tie('#3a3a6a'), size: 0.36, at: [0.25, 0.55] },
+  ],
+};
+
+/**
+ * Tik, Head of Expansion: a lobe-finned fish. Olive green, wide, low, with four stubby
+ * fins that are very nearly legs. Wants to go on land. Terrified of land.
+ */
+export const TIK_LOOK: CellLook = {
+  light: 0xb8c47a,
+  shade: 0x7a8a48,
+  width: 0.62,
+  height: 0.32,
+  flaps: 1.7,
+  eyes: beads(0.05, 0.13, 1.12),
+  blush: '#f0b090',
+  antenna: null,
+  extras: [{ drawing: folds(0.34, 3, 0.06), size: 0.6, at: [0, 0.5] }],
+};
+
+/**
+ * The CEO, the Founder: a cyanobacterium. Small, blue-green, very, very old. Invented
+ * oxygen. Has run the place for three and a half billion years from on top of a
+ * stromatolite it built itself, one layer at a time.
+ */
+export const CEO_LOOK: CellLook = {
+  light: 0x7cc8b8,
+  shade: 0x3a8a80,
+  width: 0.4,
+  height: 0.34,
+  flaps: 0.6,
+  eyes: beads(0.035, 0.09, 1.02),
+  blush: null,
+  antenna: null,
+  extras: [
+    { drawing: glasses(0.09, 0.055), size: 0.36, at: [0, 1.02] },
+    { drawing: tie('#d0a040'), size: 0.4, at: [0, 0.6] },
+  ],
+};
+
+/**
+ * The sun, at last: a big round gold face, eyes shut, smiling, coming up over the edge of
+ * the world on Friday morning. (Lit warm all over; it doesn't need a light.)
+ */
+export const SUN_LOOK: CellLook = {
+  light: 0xffe27a,
+  shade: 0xf6b440,
+  width: 0.6,
+  height: 0.62,
+  flaps: 0,
+  eyes: {
+    drawing: closedEye(0.05),
+    size: 0.14,
+    spots: [
+      [-0.14, 0],
+      [0.14, 0],
+    ],
+    y: 0.95,
+    glint: { radius: 0.001, at: [0, 0] },
+    travel: [0, 0],
+  },
+  blush: '#ff9a6a',
+  antenna: null,
+  extras: [{ drawing: smile(0.16), size: 0.4, at: [0, 0.62] }],
 };

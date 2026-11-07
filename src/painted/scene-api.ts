@@ -119,6 +119,8 @@ export interface SceneApi {
     readonly request: RequestStamp | null;
     stamp(stage: RequestStamp): void;
     helped(who: string): void;
+    /** Everyone he's helped so far. */
+    readonly helpedWho: readonly string[];
   };
   /**
    * One of the endings: its screen, and its achievement. Resolves 'back' if the player
@@ -137,6 +139,8 @@ export interface SceneApi {
    * across and tall, its base centred on `at`. Characters pass in front of or behind it.
    */
   addProp(drawing: Drawing, at: Px, size: readonly [number, number]): void;
+  /** The scene's water: ripple it at a point (false if there's none), or make a drip let go. */
+  readonly water: { splash(at: Px, strength?: number): boolean; drip(index: number): void };
   /** Where on-screen UI goes (for a script's own panels). */
   readonly overlay: HTMLElement;
   /** Runs when the scene is gone for good (to clean up a script's own panels). */

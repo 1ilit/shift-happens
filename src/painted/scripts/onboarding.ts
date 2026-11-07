@@ -2,7 +2,9 @@ import { audio } from '../../audio/audio';
 import { CRACK, GARY_ROCK, ONBOARDING_LANES, POOLS, SEEP } from '../../art/scenes/onboarding';
 import { GARY_DRY_LOOK, GARY_LOOK, GRAZER_LOOK, HR_LOOK } from '../../render/blob/cell-look';
 import type { Actor } from '../actor';
-import { setIdPhoto } from '../cast';
+import { idPhotoKind, setIdPhoto } from '../cast';
+import { dripCatchCloseUp } from '../minigames/drip-catch';
+import { idPhotoCloseUp } from '../minigames/id-photo';
 import type { SceneApi } from '../scene-api';
 import { clampToWalkable, type Px } from '../walk';
 import { hop } from './moves';
@@ -183,22 +185,51 @@ function addErrands(api: SceneApi): void {
       standAt: [still.x, still.y - still.ry - 60],
       use: async () => {
         if (api.checklist.isDone('photo')) {
-          await api.say([{ who: 'narrator', text: 'Your reflection. Still mid-blink, somehow.' }]);
+          api.water.splash([still.x + (Math.random() - 0.5) * 120, still.y], 0.8);
+          const kind = idPhotoKind();
+          await api.say([
+            {
+              who: 'narrator',
+              text:
+                kind === 'good'
+                  ? 'Your reflection. Looking employable.'
+                  : kind === 'soup'
+                    ? 'Your reflection. Less soupy in person.'
+                    : 'Your reflection. Eye open, for once.',
+            },
+          ]);
           return;
         }
         await api.say([
-          { who: 'narrator', text: 'The water here is perfectly still.' },
+          { who: 'narrator', text: 'The water here is almost perfectly still.' },
           { who: 'narrator', text: 'A small blue blob looks back at you.' },
           { who: 'you', text: '!', mood: 'happy' },
+          { who: 'hr', text: '(from very far away) Photo time! Wait for the water to settle!' },
         ]);
+        const photo = idPhotoCloseUp(api);
+        await api.closeUp(photo.spec);
+        const kind = photo.result();
+        if (!kind) {
+          await api.say([
+            { who: 'hr', text: '(from very far away) No photo? You need a face on file!' },
+          ]);
+          return;
+        }
         api.player.character.blink(0.6);
         api.flash();
-        await api.wait(0.7);
         api.checklist.tick('photo');
         api.achieve('photo');
-        setIdPhoto(true);
+        setIdPhoto(kind);
         await api.say([
-          { who: 'narrator', text: 'Your ID photo develops in the water. You are mid-blink.' },
+          {
+            who: 'narrator',
+            text:
+              kind === 'good'
+                ? 'Your ID photo develops in the water. You look... hopeful.'
+                : kind === 'blink'
+                  ? 'Your ID photo develops in the water. You are mid-blink.'
+                  : 'Your ID photo develops in the water. You are soup.',
+          },
           { who: 'hr', text: '(from very far away) Perfect! Very you!' },
         ]);
       },
@@ -275,16 +306,24 @@ function addGary(api: SceneApi): void {
     active: () => state !== 'under-drip',
     use: async () => {
       if (state !== 'carried') {
+        api.water.drip(0);
         await api.say([{ who: 'narrator', text: 'Drip. ... ... Drip.' }]);
+        return;
+      }
+      await api.say([
+        { who: 'narrator', text: 'Drip. ... ... Drip.' },
+        { who: 'narrator', text: 'The seep drips from all over. Gary needs every drop.' },
+      ]);
+      const catcher = dripCatchCloseUp();
+      await api.closeUp(catcher.spec);
+      if (!catcher.revived()) {
+        await api.say([{ who: 'narrator', text: 'Gary is still crunchy. He snores, patiently.' }]);
         return;
       }
       state = 'under-drip';
       await hop(api, dry, underDrip, 0);
-      await api.say([{ who: 'narrator', text: 'You set him down under the drip.' }]);
-      await api.wait(0.8);
-      audio.play('drip');
-      await api.say([{ who: 'narrator', text: 'Drip.' }]);
-      await api.wait(0.6);
+      api.water.drip(0);
+      await api.wait(1.2);
       // He soaks it up and puffs back to life.
       await dry.pop(false);
       await awake.pop(true);

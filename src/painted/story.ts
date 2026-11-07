@@ -14,7 +14,18 @@ import { Career } from './career';
 import type { Px } from './walk';
 
 /** The main scenes in story order; walking off one's exit leads to the next. */
-const MAIN: readonly SceneId[] = ['vent', 'onboarding', 'office', 'tidepool', 'leaf'];
+const MAIN: readonly SceneId[] = [
+  'vent',
+  'onboarding',
+  'office',
+  'tidepool',
+  'leaf',
+  'blood',
+  'beach',
+];
+
+/** The day of the week each act starts on (0 = Monday); its first scene starts at 9 AM. */
+const STARTS_DAY: Partial<Record<SceneId, number>> = { tidepool: 1, blood: 2, beach: 3 };
 
 /**
  * Side areas reached from a main scene (through a crack, a tunnel...). Leaving one goes
@@ -23,7 +34,7 @@ const MAIN: readonly SceneId[] = ['vent', 'onboarding', 'office', 'tidepool', 'l
 const SIDE_AREAS: Partial<Record<SceneId, { parent: SceneId; from: Px; to: Px }>> = {
   ledge: { parent: 'onboarding', from: [2060, 440], to: [2040, 560] },
   breakroom: { parent: 'office', from: [1960, 480], to: [1955, 600] },
-  canopy: { parent: 'leaf', from: [2940, 640], to: [2960, 780] },
+  canopy: { parent: 'leaf', from: [4140, 600], to: [4140, 680] },
 };
 
 /** How long the screen takes to fade to black (matches #fade in style.css). */
@@ -95,10 +106,11 @@ export class Story {
     const order = MAIN.indexOf(main);
     if (order >= MAIN.indexOf('onboarding')) this.career.stamp('wish');
     if (order >= MAIN.indexOf('office')) this.career.stamp('goal');
-    if (order >= MAIN.indexOf('tidepool')) {
-      this.career.stamp('SUBMITTED');
-      this.shift.startDay(1);
-    }
+    if (order >= MAIN.indexOf('tidepool')) this.career.stamp('SUBMITTED');
+    if (order >= MAIN.indexOf('blood')) this.career.stamp('PENDING');
+    if (order >= MAIN.indexOf('beach')) this.career.stamp('ESCALATED');
+    const day = [...MAIN.slice(0, order + 1)].reverse().find((s) => STARTS_DAY[s] !== undefined);
+    if (day) this.shift.startDay(STARTS_DAY[day] ?? 0);
     this.checkpoint = { id, at: checkpoint };
     if (main !== id) this.scene(main);
     this.scenes.switchTo(this.scene(id));
@@ -153,8 +165,10 @@ export class Story {
     this.fadeTo(() => {
       for (const live of [...this.live.keys()]) this.drop(live);
       this.checklist.hide();
-      // A new department starts on the day shift.
-      this.shift.set('day');
+      // A new department starts on the day shift (a new act, on a new day).
+      const day = STARTS_DAY[next];
+      if (day === undefined) this.shift.set('day');
+      else this.shift.startDay(day);
       return this.scene(next);
     });
   }

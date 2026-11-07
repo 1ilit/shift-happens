@@ -4,6 +4,14 @@ import {
   GARY_LOOK,
   HR_LOOK,
   EUGLENA_LOOK,
+  MAC_LOOK,
+  RUBY_LOOK,
+  PLATELET_LOOK,
+  BACTERIUM_LOOK,
+  VIRUS_LOOK,
+  SALES_LOOK,
+  TIK_LOOK,
+  CEO_LOOK,
   CHLO_LOOK,
   GUARD_LOOK,
   BARB_LOOK,
@@ -39,6 +47,14 @@ export type SpeakerId =
   | 'guards'
   | 'shuttle'
   | 'lumi'
+  | 'mac'
+  | 'ruby'
+  | 'plates'
+  | 'bacterium'
+  | 'consultant'
+  | 'sales'
+  | 'tik'
+  | 'ceo'
   | 'narrator';
 
 export interface Speaker {
@@ -67,22 +83,59 @@ export const SPEAKERS: Record<SpeakerId, Speaker> = {
   shuttle: { name: 'The Leaf Shuttle', look: VELELLA_LOOK, color: '#8fbbe3' },
   lyso: { name: 'Lyso (Night Janitor)', look: LYSO_LOOK, color: '#dcb0dc' },
   lumi: { name: 'Lumi (Night Security)', look: LUMI_LOOK, color: '#b6f0e4' },
+  mac: { name: 'Mac (Security)', look: MAC_LOOK, color: '#c8b4e4' },
+  ruby: { name: 'Ruby (Courier)', look: RUBY_LOOK, color: '#f49aa2' },
+  plates: { name: 'The Platelets', look: PLATELET_LOOK, color: '#f6e0b0' },
+  bacterium: { name: '"Consultant"', look: BACTERIUM_LOOK, color: '#d8e08a' },
+  consultant: { name: 'The Consultant', look: VIRUS_LOOK, color: '#c49ae0' },
+  sales: { name: 'Sales (Muscle)', look: SALES_LOOK, color: '#f0a8a8' },
+  tik: { name: 'Tik (Expansion)', look: TIK_LOOK, color: '#c8d48a' },
+  ceo: { name: 'The Founder (CEO)', look: CEO_LOOK, color: '#8fd4c4' },
   narrator: { name: null, look: null, color: '#b9ab98' },
 };
 
 /**
- * Whether the blob has his ID photo yet. Until then his own lines show the anonymous
- * profile picture; after, the photo (mid-blink, of course).
+ * The blob's ID photo, once taken: a good one, mid-blink, or "soup" (taken through
+ * ripples). Until then his own lines show the anonymous profile picture.
  */
-let hasIdPhoto = false;
+export type IdPhoto = 'good' | 'blink' | 'soup';
+let idPhoto: IdPhoto | null = null;
+let soupPortrait: HTMLCanvasElement | null = null;
 
-export function setIdPhoto(taken: boolean): void {
-  hasIdPhoto = taken;
+/** `true` is the classic: mid-blink. */
+export function setIdPhoto(taken: boolean | IdPhoto): void {
+  idPhoto = taken === true ? 'blink' : taken === false ? null : taken;
+}
+
+export function idPhotoKind(): IdPhoto | null {
+  return idPhoto;
+}
+
+function playerPhoto(): HTMLCanvasElement {
+  if (idPhoto === 'good') return portrait(PLAYER_LOOK);
+  if (idPhoto === 'soup') return (soupPortrait ??= wobbled(portrait(PLAYER_LOOK)));
+  return portrait(PLAYER_BLINK_LOOK);
+}
+
+/** A picture seen through rippling water: each row slid sideways a little. */
+export function wobbled(image: HTMLCanvasElement, amount = 1, phase = 0): HTMLCanvasElement {
+  const out = document.createElement('canvas');
+  out.width = image.width;
+  out.height = image.height;
+  const ctx = out.getContext('2d');
+  if (!ctx) return image;
+  const rows = 48;
+  const h = image.height / rows;
+  for (let k = 0; k < rows; k++) {
+    const dx = Math.sin(k * 0.55 + phase) * image.width * 0.07 * amount;
+    ctx.drawImage(image, 0, k * h, image.width, h + 1, dx, k * h, image.width, h + 1);
+  }
+  return out;
 }
 
 /** The portrait shown for a speaker's lines, or none (the narrator). */
 export function portraitFor(who: SpeakerId): HTMLCanvasElement | null {
-  if (who === 'you') return hasIdPhoto ? portrait(PLAYER_BLINK_LOOK) : anonymousPortrait();
+  if (who === 'you') return idPhoto ? playerPhoto() : anonymousPortrait();
   const { look } = SPEAKERS[who];
   return look ? portrait(look) : null;
 }

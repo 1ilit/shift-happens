@@ -36,6 +36,7 @@ import { writeNote } from './note-input';
 import { Snooze } from './snooze';
 import type { PaintedSceneSpec } from './scene-spec';
 import { clampToWalkable, type Px } from './walk';
+import { Waters } from './water';
 
 /** Character size in pixels per model unit at the back and front of the scene (depth cue). */
 const SCALE_BACK = 120;
@@ -92,6 +93,7 @@ export class PaintedScene implements Scene {
   private readonly hotspots: Hotspot[] = [];
   private readonly depth: DepthLayers;
   private readonly atmosphere: Atmosphere;
+  private readonly waters: Waters;
   private readonly dialogue: DialogueBox;
   private readonly checklist: Checklist;
   private readonly hoverLabel: HTMLElement;
@@ -153,6 +155,7 @@ export class PaintedScene implements Scene {
     this.tinted.push(material);
     this.depth = new DepthLayers(this.world, cutDepthSprites(painting, layout));
     this.atmosphere = new Atmosphere(this.world, spec);
+    this.waters = new Waters(this.world, spec.waters ?? [], spec.drips ?? []);
 
     // The player arrives: born on the spot, or walking in from off-screen.
     const { arrival } = spec;
@@ -240,6 +243,7 @@ export class PaintedScene implements Scene {
     this.flashElement.remove();
     this.depth.dispose();
     this.atmosphere.dispose();
+    this.waters.dispose();
     for (const d of this.disposables) d.dispose();
   }
 
@@ -315,6 +319,13 @@ export class PaintedScene implements Scene {
     this.dialogue.update(dt);
     this.updateHover();
     this.atmosphere.update(this.time);
+    this.waters.update(
+      dt,
+      webgl,
+      this.actors,
+      { left: this.camera.left, right: this.camera.right },
+      this.cameraX,
+    );
     webgl.render(this.world, this.camera);
   }
 
@@ -360,6 +371,10 @@ export class PaintedScene implements Scene {
           audio.play('paper', { pitch: 0.8 });
         }),
       overlay: this.options.overlay,
+      water: {
+        splash: (at, strength) => this.waters.splash(at, strength),
+        drip: (index) => this.waters.drip(index),
+      },
       shift: this.shiftApi(),
       checkpoint: this.options.checkpoint ?? null,
       choose: (line, options) => this.dialogue.choose(line, options),
@@ -380,6 +395,9 @@ export class PaintedScene implements Scene {
         },
         stamp: (stage) => career.stamp(stage),
         helped: (who) => career.helped(who),
+        get helpedWho() {
+          return career.helpedWho;
+        },
       },
       ending: async (spec, achievement) => {
         const { achievements } = this.options;
@@ -470,6 +488,7 @@ export class PaintedScene implements Scene {
         : Math.max(0, this.mood - moodStep);
     if (this.mood > 0) tint.multiply(MOOD.set(0xffffff).lerp(this.moodColor, this.mood));
     for (const m of this.tinted) m.color.copy(tint);
+    this.waters.tint(tint);
     this.depth.tint(tint);
     this.atmosphere.setNight(this.nightness, night);
   }
@@ -602,6 +621,8 @@ export class PaintedScene implements Scene {
 
   /** Walk where clicked, or go over to whatever was clicked and use it. */
   private onClick(point: Px): void {
+    // Water reacts straight away (a plop, a drop), wherever the blob is.
+    this.waters.poke(point);
     const hotspot = this.hotspotAt(point);
     if (!hotspot) {
       void this.player.walkTo(clampToWalkable(this.spec.lanes, point));
@@ -658,7 +679,12 @@ export class PaintedScene implements Scene {
       pointer.active && !this.dialogue.open && this.busy === 0
         ? this.hotspotAt(this.screenToPainting(pointer.x, pointer.y))
         : null;
-    canvas.style.cursor = cursor(hotspot ? (hotspot.cursor ?? 'use') : 'walk');
+    const poke =
+      !hotspot &&
+      pointer.active &&
+      !this.dialogue.open &&
+      this.waters.pokeable(this.screenToPainting(pointer.x, pointer.y));
+    canvas.style.cursor = cursor(hotspot ? (hotspot.cursor ?? 'use') : poke ? 'use' : 'walk');
     this.hoverLabel.hidden = !hotspot;
     if (!hotspot) return;
     this.hoverLabel.textContent = hotspot.label;

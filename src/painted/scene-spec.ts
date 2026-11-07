@@ -2,6 +2,7 @@ import type { TrackId } from '../audio/music';
 import type { Layout, Size } from '../art/scenes/kit';
 import type { Lane } from '../art/scenes/paths';
 import type { SceneApi } from './scene-api';
+import type { DripSpec, WaterSpec } from './water';
 import type { Px } from './walk';
 
 /**
@@ -39,6 +40,10 @@ export interface PaintedSceneSpec {
   music?: TrackId;
   /** Drifting specks in the water. */
   snow: { count: number; color: number };
+  /** Pools and drops that mirror and ripple (see water.ts). */
+  waters?: readonly WaterSpec[];
+  /** Rocks (or leaves) that drip, every so often or when poked. */
+  drips?: readonly DripSpec[];
   /** What happens in the scene: characters, things to click, dialogue. */
   script?: (api: SceneApi) => Promise<void> | void;
 }

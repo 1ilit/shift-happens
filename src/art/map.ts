@@ -20,10 +20,59 @@ import {
   VENTS,
 } from './scenes/office';
 import { BIRTH_POINT, CHIMNEYS, drawVentLayout, VENT_LANES } from './scenes/vent';
+import {
+  drawTidepoolLayout,
+  RECEPTION,
+  SHALLOWS,
+  SHUTTLE_STOP,
+  SUN_ROCK,
+  TIDEPOOL_CLOCK,
+  TIDEPOOL_ENTRY,
+  TIDEPOOL_LANES,
+} from './scenes/tidepool';
+import {
+  AIR_POCKET,
+  DEWDROP,
+  drawLeafLayout,
+  GREEN_ENERGY,
+  LEAF_ENTRY,
+  LEAF_LANES,
+  LOOKOUT,
+  STOMA,
+  WAITING,
+  XYLEM,
+} from './scenes/leaf';
+import {
+  BLOOD_CLOCK,
+  BLOOD_ENTRY,
+  BLOOD_LANES,
+  BUNKS,
+  CHECKPOINT,
+  drawBloodLayout,
+  GILLS,
+  HEART,
+  SALES,
+  WOUND,
+} from './scenes/blood';
+import {
+  BEACH_CLOCK,
+  BEACH_ENTRY,
+  BEACH_LANES,
+  drawBeachLayout,
+  GARY_ROCK as BEACH_GARY,
+  HR_DESK,
+  STROMATOLITE,
+  SUNRISE_SPOT,
+  TIK_SPOT,
+  WRACK,
+} from './scenes/beach';
+import { BREAK, BREAKROOM_ENTRY, BREAKROOM_LANES, drawBreakroomLayout } from './scenes/breakroom';
+import { drawLedgeLayout, LEDGE_ENTRY, LEDGE_LANES, MICROSCOPE, STAGE_FOOT } from './scenes/ledge';
+import { CANOPY_ENTRY, CANOPY_LANES, CEILING_SPOT, drawCanopyLayout } from './scenes/canopy';
 
 /**
- * A map of the scenes so far (`?map`): each scene's finished drawing, stacked in story
- * order, with the walkable sand traced and the important spots labelled. Spots marked
+ * A map of every scene (`?map`): each scene's finished drawing, stacked in story order
+ * (side areas right after the scene they branch off), with the walkable sand traced and the important spots labelled. Spots marked
  * "planned" aren't in the game yet.
  */
 
@@ -75,6 +124,16 @@ const SCENES: MapScene[] = [
     ],
   },
   {
+    title: 'Side area · Microscope Ledge (from Onboarding)',
+    draw: drawLedgeLayout,
+    lanes: LEDGE_LANES,
+    markers: [
+      { at: LEDGE_ENTRY.to, label: 'in from the crack' },
+      { at: STAGE_FOOT, label: 'climb to the stage' },
+      { at: MICROSCOPE.stage, label: 'microscope stage' },
+    ],
+  },
+  {
     title: 'Scene 3 · First Shift',
     draw: drawOfficeLayout,
     lanes: OFFICE_LANES,
@@ -85,7 +144,92 @@ const SCENES: MapScene[] = [
       { at: COWORKERS.dennis, label: 'Dennis' },
       ...VENTS.map((v, i) => ({ at: v, label: `vent ${i + 1}` })),
       { at: MITO_SPOT, label: 'Mito (guarded by the Recruiter)' },
-      { at: [3600, 770], label: 'exit → Act 2', planned: true },
+      { at: [1960, 600], label: 'door → break room' },
+      { at: [3600, 770], label: 'exit → Act 2' },
+    ],
+  },
+  {
+    title: 'Side area · Break Room (from First Shift)',
+    draw: drawBreakroomLayout,
+    lanes: BREAKROOM_LANES,
+    markers: [
+      { at: BREAKROOM_ENTRY.to, label: 'in from the office' },
+      { at: BREAK.vending, label: 'vending' },
+      { at: BREAK.fridge, label: 'fridge' },
+      { at: BREAK.board, label: 'notice board' },
+      { at: BREAK.coffee, label: 'coffee' },
+      { at: BREAK.cake, label: 'cake' },
+      { at: BREAK.cooler, label: 'water cooler' },
+      { at: BREAK.steve, label: 'Steve' },
+      { at: BREAK.couch, label: 'couch' },
+    ],
+  },
+  {
+    title: 'Scene 4 · Tide Pool (Act 2, Tuesday)',
+    draw: drawTidepoolLayout,
+    lanes: TIDEPOOL_LANES,
+    markers: [
+      { at: TIDEPOOL_ENTRY.to, label: 'arrives' },
+      { at: TIDEPOOL_CLOCK, label: 'time clock' },
+      { at: SHALLOWS, label: 'shallows' },
+      { at: RECEPTION, label: 'reception' },
+      { at: SUN_ROCK, label: 'sun rock' },
+      { at: SHUTTLE_STOP, label: 'shuttle → Scene 5' },
+    ],
+  },
+  {
+    title: 'Scene 5 · The Leaf (Act 2)',
+    draw: drawLeafLayout,
+    lanes: LEAF_LANES,
+    markers: [
+      { at: LEAF_ENTRY.to, label: 'arrives' },
+      { at: LOOKOUT, label: 'lookout' },
+      { at: DEWDROP, label: 'dewdrop (water)' },
+      { at: WAITING, label: 'waiting area' },
+      { at: STOMA, label: 'guard cells (stoma)' },
+      { at: GREEN_ENERGY, label: 'Green Energy' },
+      { at: AIR_POCKET, label: 'air pocket' },
+      { at: XYLEM, label: 'xylem tap' },
+      { at: [4140, 680], label: 'elevator → canopy (Act 2 ends up there)' },
+    ],
+  },
+  {
+    title: 'Side area · The Canopy (from the Leaf)',
+    draw: drawCanopyLayout,
+    lanes: CANOPY_LANES,
+    markers: [
+      { at: CANOPY_ENTRY.to, label: 'out of the elevator' },
+      { at: CEILING_SPOT, label: 'the glass ceiling → Act 3' },
+    ],
+  },
+  {
+    title: 'Scene 6 · The Bloodstream (Act 3, Wednesday)',
+    draw: drawBloodLayout,
+    lanes: BLOOD_LANES,
+    markers: [
+      { at: BLOOD_ENTRY.to, label: 'drops in from the capillary' },
+      { at: HEART, label: 'heart' },
+      { at: GILLS, label: 'gills (O₂)' },
+      { at: BLOOD_CLOCK, label: 'time clock' },
+      { at: CHECKPOINT, label: 'Security line-up' },
+      { at: SALES, label: 'Sales (muscle)' },
+      { at: WOUND, label: 'wall tear (night)' },
+      { at: BUNKS, label: 'platelet bunks' },
+    ],
+  },
+  {
+    title: 'Scene 7 · The Beach (Act 4, Thursday)',
+    draw: drawBeachLayout,
+    lanes: BEACH_LANES,
+    markers: [
+      { at: BEACH_ENTRY.to, label: 'washes up' },
+      { at: BEACH_GARY, label: "Gary's rock" },
+      { at: WRACK, label: 'wrack (lost mail)' },
+      { at: BEACH_CLOCK, label: 'time clock' },
+      { at: HR_DESK, label: "HR's temp desk" },
+      { at: TIK_SPOT, label: 'Tik' },
+      { at: STROMATOLITE, label: 'corner office (Founder)' },
+      { at: SUNRISE_SPOT, label: 'sunrise (Day Off)' },
     ],
   },
 ];

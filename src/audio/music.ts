@@ -148,6 +148,40 @@ export const TRACKS = {
     perc: 'shaker',
   },
   /** Under the cuticle: the sun right there. Slow, hushed, shimmering. */
+  /** Scene 6, the bloodstream: a slow heartbeat bass, warm rhodes, rimshots. Moody. */
+  blood: {
+    bpm: 72,
+    chords: [
+      [-33, -21, -16, -12, -9],
+      [-29, -17, -12, -9, -5],
+      [-31, -19, -14, -10, -7],
+      [-36, -24, -17, -12, -8],
+    ],
+    pad: { cutoff: 900, volume: 0.035, type: 'sawtooth', waver: true },
+    lead: 'rhodes',
+    density: 0.3,
+    octave: 12,
+    bass: 'round',
+    perc: 'rim',
+    swing: 0.08,
+  },
+  /** Scene 7, the beach: breezy marimba and brushes, hopeful, nearly there. */
+  beach: {
+    bpm: 96,
+    chords: [
+      [-28, -16, -12, -9, -4],
+      [-33, -21, -16, -12, -9],
+      [-26, -14, -10, -7, -2],
+      [-31, -19, -14, -10, -7],
+    ],
+    pad: { cutoff: 1800, volume: 0.028, type: 'triangle', waver: true },
+    lead: 'marimba',
+    density: 0.45,
+    octave: 12,
+    bass: 'walking',
+    perc: 'brush',
+    swing: 0.15,
+  },
   canopy: {
     bpm: 58,
     chords: [
