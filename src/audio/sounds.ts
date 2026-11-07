@@ -290,6 +290,35 @@ export const SOUNDS = {
       volume: 0.1 * o.volume,
     });
   },
+  /** The pistol shrimp: a sharp crack and a fizz of bubbles. */
+  snap: (ctx, out, t, o) => {
+    noise(ctx, out, t, { freq: 3000 * o.pitch, q: 0.7, duration: 0.05, volume: 0.32 * o.volume });
+    tone(ctx, out, t, { freq: 1800 * o.pitch, to: 300, duration: 0.05, volume: 0.12 * o.volume });
+    noise(ctx, out, t, {
+      freq: 5000,
+      to: 2000,
+      q: 1,
+      duration: 0.3,
+      volume: 0.05 * o.volume,
+      delay: 0.04,
+    });
+  },
+  /** Something soft shutting tight (an anemone, poked): a quick wet thup. */
+  squelch: (ctx, out, t, o) => {
+    tone(ctx, out, t, {
+      freq: 420 * o.pitch,
+      to: 160 * o.pitch,
+      duration: 0.12,
+      volume: 0.12 * o.volume,
+    });
+    noise(ctx, out, t, {
+      freq: 700,
+      to: 250,
+      type: 'lowpass',
+      duration: 0.1,
+      volume: 0.07 * o.volume,
+    });
+  },
   /** Something poked into water: a round little bloop. */
   plop: (ctx, out, t, o) => {
     tone(ctx, out, t, {

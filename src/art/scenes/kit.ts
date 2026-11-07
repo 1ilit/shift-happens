@@ -48,6 +48,8 @@ export class Art {
   readonly line: CanvasRenderingContext2D;
   readonly region: CanvasRenderingContext2D;
   private nextRegion = 1;
+  /** The colour outlines are drawn in (softer for far-off things). */
+  lineColor = GRAPHITE;
 
   constructor(
     readonly layout: Layout,
@@ -117,7 +119,7 @@ export class Art {
   }
 
   /** A pencil line along a path: two passes, each nudged a pixel or so. */
-  outline(path: Path2D, width: number, color = GRAPHITE): void {
+  outline(path: Path2D, width: number, color = this.lineColor): void {
     this.line.strokeStyle = color;
     for (let pass = 0; pass < 2; pass++) {
       this.line.save();
@@ -301,7 +303,12 @@ export function drawLanes(art: Art, lanes: readonly Lane[], style: LaneStyle): v
 }
 
 /** A row of small stones lining both edges of each lane. */
-export function drawLaneEdgeStones(art: Art, lanes: readonly Lane[], color: string): void {
+export function drawLaneEdgeStones(
+  art: Art,
+  lanes: readonly Lane[],
+  color: string,
+  avoid: (x: number, y: number) => boolean = () => false,
+): void {
   const { rand } = art;
   for (const l of lanes) {
     for (let i = 0; i < l.points.length; i += 2) {
@@ -320,7 +327,7 @@ export function drawLaneEdgeStones(art: Art, lanes: readonly Lane[], color: stri
         const y = p[1] + ny * off * side * 0.8;
         const r = 7 + rand() * 12;
         // Not on another lane's sand (where a branch joins).
-        if (distanceOutsideLanes(lanes, x, y) < 10) continue;
+        if (distanceOutsideLanes(lanes, x, y) < 10 || avoid(x, y)) continue;
         // Stones on the far (upper) border sit behind the sand: anyone standing on the
         // lane is in front of them, even right at its edge.
         const far = y < p[1];

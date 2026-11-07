@@ -1,5 +1,8 @@
 import { audio } from '../../audio/audio';
 import {
+  ANEMONE_SIZE,
+  ANEMONES,
+  anemoneDrawing,
   RECEPTION,
   SHALLOWS,
   SHUTTLE_SIGN,
@@ -16,12 +19,19 @@ import {
   HR_LOOK,
   VELELLA_LOOK,
 } from '../../render/blob/cell-look';
-import { setIdPhoto } from '../cast';
+import { idPhotoKind, setIdPhoto } from '../cast';
 import { TIME_CLOCK_SIZE, timeClock } from '../props';
+import {
+  badgeCloseUp,
+  barnacleClockCloseUp,
+  parasolCloseUp,
+  shuttleHopCloseUp,
+} from '../minigames/tidepool';
 import type { SceneApi } from '../scene-api';
 import { dayCard } from '../shift';
 import type { Px } from '../walk';
 import { hop } from './moves';
+import { addTidepoolExtras } from './tidepool-extras';
 
 /**
  * Scene 4, "Tide Pool Lobby" (Act 2, Tuesday): transferred up to Facilities, into a sunny
@@ -55,7 +65,7 @@ const HOURS: Partial<Record<string, number>> = { badge: 1 };
 
 export async function tidepoolScript(api: SceneApi): Promise<void> {
   const { player } = api;
-  setIdPhoto(true);
+  if (!idPhotoKind()) setIdPhoto(true);
   // Mito's inside him now: no more Monday droop.
   player.speed = ENERGISED_SPEED;
   player.restMood = 'neutral';
@@ -71,6 +81,8 @@ export async function tidepoolScript(api: SceneApi): Promise<void> {
   let shuttleHere = false;
   let boarded = false;
 
+  for (const [i, at] of ANEMONES.entries()) addAnemone(api, at, i);
+  addTidepoolExtras(api);
   addTimeClock(
     api,
     () => {
@@ -200,6 +212,47 @@ export async function tidepoolScript(api: SceneApi): Promise<void> {
   });
 }
 
+/**
+ * A sea anemone: sways about, and shuts tight when poked (or when someone walks right
+ * up to it), then slowly opens again.
+ */
+function addAnemone(api: SceneApi, at: Px, index: number): void {
+  const puppet = api.addPuppet([anemoneDrawing(true), anemoneDrawing(false)], at, ANEMONE_SIZE);
+  let t = index * 1.7;
+  /** Seconds until it dares open again (0: open). */
+  let shut = 0;
+  /** Time since it last changed, for the squash. */
+  let since = 1;
+  const close = (): void => {
+    if (shut <= 0) {
+      audio.play('squelch', { pitch: 0.9 + Math.random() * 0.3 });
+      since = 0;
+    }
+    shut = 2.2 + Math.random() * 1.2;
+  };
+  api.onStep((dt) => {
+    t += dt;
+    since += dt;
+    const [px, py] = api.player.pos;
+    if (Math.hypot(px - at[0], (py - at[1]) * 1.6) < 95 && api.player.moving) close();
+    if (shut > 0) {
+      shut -= dt;
+      if (shut <= 0) since = 0;
+    }
+    const open = shut <= 0;
+    puppet.show(open ? 0 : 1);
+    // A boing as it changes, then a gentle sway while it's open.
+    const boing = Math.exp(-since * 6) * Math.sin(since * 22) * 0.18;
+    puppet.scale(1 - boing * 0.6, 1 + boing);
+    puppet.tilt(open ? Math.sin(t * 1.3) * 0.06 + Math.sin(t * 0.7) * 0.03 : 0);
+  });
+  api.addPoke({
+    at: [at[0], at[1] - ANEMONE_SIZE[1] / 2],
+    radius: [ANEMONE_SIZE[0] / 2, ANEMONE_SIZE[1] / 2],
+    poke: close,
+  });
+}
+
 /** The time clock: punch in for Tuesday (the corner clock appears if it hadn't already). */
 function addTimeClock(api: SceneApi, onPunched: () => void, punched: () => boolean): void {
   api.addProp(timeClock(), TIDEPOOL_CLOCK, TIME_CLOCK_SIZE);
@@ -214,11 +267,13 @@ function addTimeClock(api: SceneApi, onPunched: () => void, punched: () => boole
         await api.say([{ who: 'narrator', text: 'You are on the clock. Tuesday is happening.' }]);
         return;
       }
-      audio.play('punch');
       await api.say([
-        { who: 'narrator', text: '*ka-CHUNK* Tuesday, 9:00 AM.' },
         { who: 'narrator', text: 'The clock has a little barnacle on it. Everything here does.' },
+        { who: 'narrator', text: 'It is feeding. Through the card slot.' },
       ]);
+      const clock = barnacleClockCloseUp(api);
+      await api.closeUp(clock.spec);
+      if (!clock.punched()) return;
       api.shift.clockIn();
       onPunched();
       api.checklist.tick('clock');
@@ -272,17 +327,24 @@ function addBarb(api: SceneApi, errand: Errand, clocked: () => boolean): void {
           placeholder: 'Your name...',
           maxLength: 24,
         });
-        const signed = name ?? 'a blob';
+        const trimmed = name?.trim();
+        const signed = trimmed === undefined || trimmed === '' ? 'a blob' : trimmed;
         api.holding.drop();
         errand.stage = 'signed';
         await api.say([
           { who: 'barb', text: `"${signed}." Cute.` },
           {
+            who: 'narrator',
+            text: 'Barb kicks the log, a stamp, and a blank badge. With her legs.',
+          },
+          {
             who: 'barb',
             text: 'Here is your badge, hon. Facilities. Do not lose it. You have no pockets.',
           },
-          { who: 'narrator', text: 'A little badge. It says FACILITIES. It sticks right on.' },
         ]);
+        audio.play('punch', { pitch: 1.3 });
+        await api.closeUp(badgeCloseUp(api, signed));
+        await api.say([{ who: 'narrator', text: 'It sticks right on. You are Facilities now.' }]);
         api.checklist.tick('badge');
         return;
       }
@@ -339,6 +401,15 @@ function addGary(api: SceneApi, errand: Errand): void {
     standAt: [SUN_ROCK[0], SUN_ROCK[1] + 130],
     use: async () => {
       if (errand.stage === 'have-frond') {
+        await api.say([
+          { who: 'gary', text: 'Ooh, leafy. Hold it over me. I wriggle. Fair warning.' },
+        ]);
+        const shade = parasolCloseUp();
+        await api.closeUp(shade.spec);
+        if (!shade.done()) {
+          await api.say([{ who: 'gary', text: 'Still toasty. Come back with that parasol.' }]);
+          return;
+        }
         api.holding.drop();
         errand.stage = 'have-log';
         await hatted.pop(false);
@@ -346,7 +417,6 @@ function addGary(api: SceneApi, errand: Errand): void {
         api.holding.take('log', 'The visitor log (a little sunburnt)');
         api.career.helped('gary-shade');
         await api.say([
-          { who: 'narrator', text: 'You prop the sea lettuce over him like a parasol.' },
           { who: 'gary', text: 'Ahh. Shade. You get it.' },
           { who: 'gary', text: "Here. The hat's yours. ...It was a log. I knew that." },
         ]);
@@ -381,8 +451,8 @@ function addSeaLettuce(api: SceneApi, errand: Errand): void {
   api.addHotspot({
     id: 'sea-lettuce',
     label: 'Sea lettuce',
-    at: [SHALLOWS[0], SHALLOWS[1] - 90],
-    radius: [130, 90],
+    at: [SHALLOWS[0], SHALLOWS[1] - 45],
+    radius: [150, 50],
     standAt: [SHALLOWS[0], SHALLOWS[1] + 20],
     use: async () => {
       if (errand.stage !== 'want-shade') {
@@ -435,7 +505,11 @@ function addShuttle(
     radius: [110, 70],
     standAt: [SHUTTLE_STOP[0] - 150, SHUTTLE_STOP[1]],
     active: () => here(),
-    use: () => board(),
+    use: async () => {
+      const hop = shuttleHopCloseUp(api);
+      await api.closeUp(hop.spec);
+      if (hop.aboard()) board();
+    },
   });
   api.addHotspot({
     id: 'shuttle-sign',

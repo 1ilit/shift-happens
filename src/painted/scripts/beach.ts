@@ -24,7 +24,7 @@ import {
   type CellLook,
 } from '../../render/blob/cell-look';
 import type { Actor } from '../actor';
-import { setIdPhoto } from '../cast';
+import { idPhotoKind, setIdPhoto } from '../cast';
 import type { EndingSpec } from '../ending';
 import { TIME_CLOCK_SIZE, timeClock } from '../props';
 import type { SceneApi } from '../scene-api';
@@ -67,7 +67,7 @@ const HOURS: Partial<Record<string, number>> = { request: 3, tik: 5 };
 
 export async function beachScript(api: SceneApi): Promise<void> {
   const { player } = api;
-  setIdPhoto(true);
+  if (!idPhotoKind()) setIdPhoto(true);
   player.speed = ENERGISED_SPEED;
   player.restMood = 'neutral';
 

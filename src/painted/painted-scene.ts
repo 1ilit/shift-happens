@@ -28,7 +28,7 @@ import type { Holding } from './holding';
 import { CloseUpView } from './close-up';
 import { DepthLayers } from './depth-layers';
 import { DialogueBox } from './dialogue';
-import type { Hotspot, SceneApi, Spot } from './scene-api';
+import type { Hotspot, Poke, Puppet, SceneApi, Spot } from './scene-api';
 import type { Shift, ShiftClock } from './shift';
 import type { Career } from './career';
 import { showEnding } from './ending';
@@ -91,6 +91,7 @@ export class PaintedScene implements Scene {
   private readonly player: Actor;
   private readonly actors: Actor[] = [];
   private readonly hotspots: Hotspot[] = [];
+  private readonly pokes: Poke[] = [];
   private readonly depth: DepthLayers;
   private readonly atmosphere: Atmosphere;
   private readonly waters: Waters;
@@ -371,6 +372,8 @@ export class PaintedScene implements Scene {
           audio.play('paper', { pitch: 0.8 });
         }),
       overlay: this.options.overlay,
+      addPuppet: (frames, at, size, sortY) => this.addPuppet(frames, at, size, sortY),
+      addPoke: (poke) => this.pokes.push(poke),
       water: {
         splash: (at, strength) => this.waters.splash(at, strength),
         drip: (index) => this.waters.drip(index),
@@ -514,6 +517,59 @@ export class PaintedScene implements Scene {
     this.tinted.push(material);
   }
 
+  /** A drawing with frames, standing on its base; the script animates it. */
+  private addPuppet(
+    frames: readonly Drawing[],
+    at: Px,
+    [w, h]: readonly [number, number],
+    sortY?: number,
+  ): Puppet {
+    const textures = frames.map((drawing) => {
+      const canvas = decalCanvas([w / PROP_PX, h / PROP_PX], drawing, 'shapes', PROP_PX);
+      const texture = new CanvasTexture(canvas);
+      texture.colorSpace = SRGBColorSpace;
+      this.disposables.push(texture);
+      return texture;
+    });
+    const geometry = new PlaneGeometry(w, h);
+    // Pivot at the base, so it squashes and leans from where it stands.
+    geometry.translate(0, h / 2, 0);
+    const material = new MeshBasicMaterial({
+      map: textures[0] ?? null,
+      toneMapped: false,
+      alphaTest: 0.5,
+      depthTest: false,
+      depthWrite: false,
+    });
+    const mesh = new Mesh(geometry, material);
+    const place = ([x, y]: Px): void => {
+      mesh.position.set(x, -y, 2000);
+      mesh.renderOrder = sortY ?? y;
+    };
+    place(at);
+    this.world.add(mesh);
+    this.disposables.push(geometry, material);
+    this.tinted.push(material);
+    return {
+      show: (frame) => {
+        const map = textures[frame];
+        if (map && material.map !== map) {
+          material.map = map;
+          material.needsUpdate = true;
+        }
+      },
+      scale: (x, y) => mesh.scale.set(x, y, 1),
+      tilt: (angle) => (mesh.rotation.z = angle),
+      moveTo: place,
+      get visible() {
+        return mesh.visible;
+      },
+      set visible(v: boolean) {
+        mesh.visible = v;
+      },
+    };
+  }
+
   private addActor(look: CellLook, at: Px, seed = this.actors.length + 1): Actor {
     const actor = new Actor(look, at, this.spec.lanes, seed);
     this.world.add(actor.rig);
@@ -621,8 +677,9 @@ export class PaintedScene implements Scene {
 
   /** Walk where clicked, or go over to whatever was clicked and use it. */
   private onClick(point: Px): void {
-    // Water reacts straight away (a plop, a drop), wherever the blob is.
+    // Water and pokeable things react straight away, wherever the blob is.
     this.waters.poke(point);
+    this.pokeAt(point)?.poke();
     const hotspot = this.hotspotAt(point);
     if (!hotspot) {
       void this.player.walkTo(clampToWalkable(this.spec.lanes, point));
@@ -637,6 +694,17 @@ export class PaintedScene implements Scene {
         await hotspot.use();
       });
     });
+  }
+
+  private pokeAt([x, y]: Px): Poke | null {
+    for (let i = this.pokes.length - 1; i >= 0; i--) {
+      const p = this.pokes[i];
+      if (!p || (p.active && !p.active())) continue;
+      const [cx, cy] = resolve(p.at);
+      const [rx, ry] = p.radius;
+      if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1) return p;
+    }
+    return null;
   }
 
   private hotspotAt([x, y]: Px): Hotspot | null {
@@ -683,7 +751,8 @@ export class PaintedScene implements Scene {
       !hotspot &&
       pointer.active &&
       !this.dialogue.open &&
-      this.waters.pokeable(this.screenToPainting(pointer.x, pointer.y));
+      (this.waters.pokeable(this.screenToPainting(pointer.x, pointer.y)) ||
+        this.pokeAt(this.screenToPainting(pointer.x, pointer.y)) !== null);
     canvas.style.cursor = cursor(hotspot ? (hotspot.cursor ?? 'use') : poke ? 'use' : 'walk');
     this.hoverLabel.hidden = !hotspot;
     if (!hotspot) return;
@@ -712,7 +781,7 @@ export class PaintedScene implements Scene {
   private clampCameraY(y: number): number {
     const extra = this.spec.size.height - VIEW_HEIGHT;
     if (extra <= 0) return 0;
-    return Math.max(0, Math.min(extra, y - VIEW_HEIGHT * 0.6));
+    return Math.max(0, Math.min(extra, y - VIEW_HEIGHT * (this.spec.cameraAnchor ?? 0.6)));
   }
 
   private clampCamera(x: number, viewW = VIEW_HEIGHT * (16 / 9)): number {

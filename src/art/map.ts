@@ -21,7 +21,11 @@ import {
 } from './scenes/office';
 import { BIRTH_POINT, CHIMNEYS, drawVentLayout, VENT_LANES } from './scenes/vent';
 import {
+  DEEP_END,
+  DEN,
+  DESCENT_TOP,
   drawTidepoolLayout,
+  OLD_SHELL,
   RECEPTION,
   SHALLOWS,
   SHUTTLE_STOP,
@@ -69,6 +73,14 @@ import {
 import { BREAK, BREAKROOM_ENTRY, BREAKROOM_LANES, drawBreakroomLayout } from './scenes/breakroom';
 import { drawLedgeLayout, LEDGE_ENTRY, LEDGE_LANES, MICROSCOPE, STAGE_FOOT } from './scenes/ledge';
 import { CANOPY_ENTRY, CANOPY_LANES, CEILING_SPOT, drawCanopyLayout } from './scenes/canopy';
+import {
+  drawRealtyLayout,
+  LISTINGS,
+  REALTY_ENTRY,
+  REALTY_LANES,
+  REALTY_SLOTS,
+  SHELLY,
+} from './scenes/realty';
 
 /**
  * A map of every scene (`?map`): each scene's finished drawing, stacked in story order
@@ -175,6 +187,21 @@ const SCENES: MapScene[] = [
       { at: RECEPTION, label: 'reception' },
       { at: SUN_ROCK, label: 'sun rock' },
       { at: SHUTTLE_STOP, label: 'shuttle → Scene 5' },
+      { at: DEN, label: 'door → Shell Realty (behind the lettuce)' },
+      { at: DESCENT_TOP, label: 'down to the Archives' },
+      { at: DEEP_END, label: 'the Deep End' },
+      { at: OLD_SHELL, label: 'the pretty shell' },
+    ],
+  },
+  {
+    title: 'Side area · Shell Realty (from the Tide Pool)',
+    draw: drawRealtyLayout,
+    lanes: REALTY_LANES,
+    markers: [
+      { at: REALTY_ENTRY.to, label: 'in through the lettuce' },
+      { at: LISTINGS, label: 'listings' },
+      { at: SHELLY, label: 'Shelly (realtor)' },
+      ...(REALTY_SLOTS[0] ? [{ at: REALTY_SLOTS[0].at, label: 'the corner unit' }] : []),
     ],
   },
   {

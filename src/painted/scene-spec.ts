@@ -22,6 +22,11 @@ export interface PaintedSceneSpec {
   /** Walking past this x (painting pixels) leaves the scene: to the right, unless `exitSide` says left. */
   exitX: number;
   exitSide?: 'left' | 'right';
+  /**
+   * In scenes taller than the view: how far down the view the blob sits (0 top, 1 bottom).
+   * Higher keeps more of the top in view while he's on the upper paths.
+   */
+  cameraAnchor?: number;
   /** Depth cue: the blob is smaller at `backY` and full size at `frontY`. */
   depth: { backY: number; frontY: number };
   /** Hemisphere light colours on the blob, sky above and ground below. */

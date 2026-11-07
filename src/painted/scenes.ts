@@ -1,5 +1,13 @@
 import type { Px } from './walk';
 import {
+  drawRealtyLayout,
+  REALTY_ENTRY,
+  REALTY_LANES,
+  REALTY_SIZE,
+  SKYLIGHT,
+} from '../art/scenes/realty';
+import { realtyScript } from './scripts/realty';
+import {
   drawOnboardingLayout,
   ONBOARDING_ENTRY,
   ONBOARDING_LANES,
@@ -213,6 +221,30 @@ export const BREAKROOM_SCENE: PaintedSceneSpec = {
   script: breakroomScript,
 };
 
+/** Side area of Scene 4, behind the sea lettuce: Shell Realty's cave office. */
+export const REALTY_SCENE: PaintedSceneSpec = {
+  size: REALTY_SIZE,
+  drawLayout: drawRealtyLayout,
+  lanes: REALTY_LANES,
+  arrival: REALTY_ENTRY,
+  // Back out through the lettuce, off the left edge.
+  exitX: 40,
+  exitSide: 'left',
+  depth: { backY: 640, frontY: 960 },
+  ambient: { sky: 0xd8f0e0, ground: 0x3a3a60 },
+  glows: [
+    {
+      at: [SKYLIGHT[0], 700],
+      size: [300, 600],
+      color: 0x6a6a40,
+      light: { color: 0xfff0c0, intensity: 1.6, distance: 900 },
+    },
+  ],
+  snow: { count: 50, color: 0xe6f6ee },
+  music: 'tidepool',
+  script: realtyScript,
+};
+
 /** Scene 4 (Act 2): the sunny tide pool, Facilities' lobby. The sun, a blur overhead. */
 export const TIDEPOOL_SCENE: PaintedSceneSpec = {
   size: TIDEPOOL_SIZE,
@@ -220,8 +252,9 @@ export const TIDEPOOL_SCENE: PaintedSceneSpec = {
   lanes: TIDEPOOL_LANES,
   arrival: TIDEPOOL_ENTRY,
   exitX: TIDEPOOL_SIZE.width - 120,
+  cameraAnchor: 0.82,
   depth: { backY: 520, frontY: 920 },
-  ambient: { sky: 0xfff6dc, ground: 0x9a8a68 },
+  ambient: { sky: 0xe6f0ff, ground: 0x5a5a88 },
   glows: [
     // Sunbeams slanting down through the water (kept up above the path).
     ...[
@@ -369,6 +402,7 @@ export const SCENES = {
   office: OFFICE_SCENE,
   breakroom: BREAKROOM_SCENE,
   tidepool: TIDEPOOL_SCENE,
+  realty: REALTY_SCENE,
   leaf: LEAF_SCENE,
   canopy: CANOPY_SCENE,
   blood: BLOOD_SCENE,

@@ -11,6 +11,24 @@ export interface AchievementDef {
 }
 
 export const ACHIEVEMENTS = {
+  reorg: {
+    title: 'Vacancy Chain',
+    description: 'Get every hermit crab to move up one shell. A reorg!',
+    hidden: true,
+  },
+  burnout: { title: 'Burnout', description: 'Stress out the intern.', hidden: true },
+  snap: {
+    title: 'Loudest in the Office',
+    description: 'Snap the pistol shrimp ten times.',
+    hidden: true,
+  },
+  parking: {
+    title: 'Assigned Parking',
+    description: 'Bother the limpet about its spot.',
+    hidden: true,
+  },
+  noticed: { title: 'Read the Notices', description: 'Read every flyer on the notice board.' },
+  suggest: { title: 'Feedback Loop', description: 'Feed the suggestion box.', hidden: true },
   born: { title: 'Day One', description: 'Be born. Nailed it.' },
   photo: { title: 'Photogenic', description: 'Take your ID photo. Mid-blink, of course.' },
   soup: { title: 'Soup of the Day', description: 'Look into the fizzy pool.' },

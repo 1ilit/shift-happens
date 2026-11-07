@@ -34,6 +34,7 @@ const STARTS_DAY: Partial<Record<SceneId, number>> = { tidepool: 1, blood: 2, be
 const SIDE_AREAS: Partial<Record<SceneId, { parent: SceneId; from: Px; to: Px }>> = {
   ledge: { parent: 'onboarding', from: [2060, 440], to: [2040, 560] },
   breakroom: { parent: 'office', from: [1960, 480], to: [1955, 600] },
+  realty: { parent: 'tidepool', from: [700, 500], to: [690, 570] },
   canopy: { parent: 'leaf', from: [4140, 600], to: [4140, 680] },
 };
 

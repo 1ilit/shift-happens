@@ -16,7 +16,7 @@ import {
   HR_LOOK,
 } from '../../render/blob/cell-look';
 import type { Actor } from '../actor';
-import { setIdPhoto } from '../cast';
+import { idPhotoKind, setIdPhoto } from '../cast';
 import type { SceneApi } from '../scene-api';
 import type { Px } from '../walk';
 import { hop } from './moves';
@@ -57,7 +57,7 @@ interface LeafState {
 
 export async function leafScript(api: SceneApi): Promise<void> {
   const { player } = api;
-  setIdPhoto(true);
+  if (!idPhotoKind()) setIdPhoto(true);
   player.speed = ENERGISED_SPEED;
   player.restMood = 'neutral';
   // Straight here (for testing), the clock still says eleven.

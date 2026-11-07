@@ -25,7 +25,7 @@ import {
 } from '../../render/blob/cell-look';
 import type { Actor } from '../actor';
 import { LensView } from '../lens-view';
-import { setIdPhoto } from '../cast';
+import { idPhotoKind, setIdPhoto } from '../cast';
 import { TIME_CLOCK_SIZE, timeClock } from '../props';
 import type { Line } from '../cast';
 import type { SceneApi } from '../scene-api';
@@ -70,7 +70,7 @@ const ENERGISED_SPEED = 1.15;
 export async function officeScript(api: SceneApi): Promise<void> {
   const { player } = api;
   // He has his ID photo by now (also when jumping straight here).
-  setIdPhoto(true);
+  if (!idPhotoKind()) setIdPhoto(true);
   // HR waits on the walkway, just below the desk nook.
   const hr = api.addActor(HR_LOOK, [DESK[0] + 230, 960], 7);
   hr.hide();

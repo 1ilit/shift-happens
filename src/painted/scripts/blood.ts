@@ -10,7 +10,7 @@ import {
   VIRUS_LOOK,
 } from '../../render/blob/cell-look';
 import type { Actor } from '../actor';
-import { setIdPhoto } from '../cast';
+import { idPhotoKind, setIdPhoto } from '../cast';
 import { TIME_CLOCK_SIZE, timeClock } from '../props';
 import type { SceneApi } from '../scene-api';
 import { dayCard } from '../shift';
@@ -78,7 +78,7 @@ type Phase = 'arrived' | 'day' | 'five' | 'night' | 'dawn' | 'done';
 
 export async function bloodScript(api: SceneApi): Promise<void> {
   const { player } = api;
-  setIdPhoto(true);
+  if (!idPhotoKind()) setIdPhoto(true);
   player.speed = ENERGISED_SPEED;
   player.restMood = 'neutral';
 

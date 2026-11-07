@@ -37,6 +37,27 @@ export interface Hotspot {
   shift?: Shift;
 }
 
+/** A moving drawing (see `addPuppet`). */
+export interface Puppet {
+  /** Which frame shows. */
+  show(frame: number): void;
+  /** Squash and stretch, from its base (1, 1 is normal). */
+  scale(x: number, y: number): void;
+  /** Leans over, from its base (radians). */
+  tilt(angle: number): void;
+  /** Moves it (its base, in painting pixels). */
+  moveTo(at: Px): void;
+  visible: boolean;
+}
+
+/** A spot that reacts to a click straight away (see `addPoke`). */
+export interface Poke {
+  at: Spot;
+  radius: readonly [number, number];
+  poke(): void;
+  active?: () => boolean;
+}
+
 /** The workday, as a script sees it: the shift, the hour, and changing over. */
 export interface ShiftApi {
   readonly now: Shift;
@@ -141,6 +162,22 @@ export interface SceneApi {
   addProp(drawing: Drawing, at: Px, size: readonly [number, number]): void;
   /** The scene's water: ripple it at a point (false if there's none), or make a drip let go. */
   readonly water: { splash(at: Px, strength?: number): boolean; drip(index: number): void };
+  /**
+   * A drawing that moves: several frames to switch between (an anemone open and shut),
+   * standing with its base centred on `at`, `size` painting pixels across and tall.
+   */
+  addPuppet(
+    frames: readonly Drawing[],
+    at: Px,
+    size: readonly [number, number],
+    /** Draw order, as the painting y it sorts at (default: its base). */
+    sortY?: number,
+  ): Puppet;
+  /**
+   * Something that reacts the moment it's clicked, wherever the blob is (no walking
+   * over): poke an anemone, a shell. It doesn't stop the click doing anything else.
+   */
+  addPoke(poke: Poke): void;
   /** Where on-screen UI goes (for a script's own panels). */
   readonly overlay: HTMLElement;
   /** Runs when the scene is gone for good (to clean up a script's own panels). */

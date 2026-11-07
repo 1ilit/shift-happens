@@ -28,6 +28,14 @@ import {
   type CellLook,
 } from '../render/blob/cell-look';
 import type { Mood } from '../story/cutscene';
+import { decalCanvas, type Drawing } from '../render/blob/blob-decals';
+import {
+  cucumberDrawing,
+  nakedCrabDrawing,
+  shellyDrawing,
+  shrimpDrawing,
+  stellaDrawing,
+} from '../art/scenes/tidepool-critters';
 
 /** Everyone who can speak in the dialogue box. */
 export type SpeakerId =
@@ -55,6 +63,11 @@ export type SpeakerId =
   | 'sales'
   | 'tik'
   | 'ceo'
+  | 'stella'
+  | 'intern'
+  | 'gerald'
+  | 'snap'
+  | 'shelly'
   | 'narrator';
 
 export interface Speaker {
@@ -64,6 +77,8 @@ export interface Speaker {
   look: CellLook | null;
   /** Name tag colour. */
   color: string;
+  /** Not a cell: a plain drawing for the portrait instead (a sea star, a shrimp). */
+  art?: Drawing;
 }
 
 export const SPEAKERS: Record<SpeakerId, Speaker> = {
@@ -91,6 +106,21 @@ export const SPEAKERS: Record<SpeakerId, Speaker> = {
   sales: { name: 'Sales (Muscle)', look: SALES_LOOK, color: '#f0a8a8' },
   tik: { name: 'Tik (Expansion)', look: TIK_LOOK, color: '#c8d48a' },
   ceo: { name: 'The Founder (CEO)', look: CEO_LOOK, color: '#8fd4c4' },
+  stella: {
+    name: 'Stella (Middle Management)',
+    look: null,
+    color: '#f0a070',
+    art: stellaDrawing(false),
+  },
+  intern: { name: 'The Intern', look: null, color: '#c49080', art: cucumberDrawing(false) },
+  gerald: {
+    name: 'Gerald (between offices)',
+    look: null,
+    color: '#f4b0b8',
+    art: nakedCrabDrawing(1.6),
+  },
+  snap: { name: 'Snap (Pistol Shrimp)', look: null, color: '#f09a6a', art: shrimpDrawing(false) },
+  shelly: { name: 'Shelly (Realtor)', look: null, color: '#f2b8b0', art: shellyDrawing() },
   narrator: { name: null, look: null, color: '#b9ab98' },
 };
 
@@ -136,8 +166,21 @@ export function wobbled(image: HTMLCanvasElement, amount = 1, phase = 0): HTMLCa
 /** The portrait shown for a speaker's lines, or none (the narrator). */
 export function portraitFor(who: SpeakerId): HTMLCanvasElement | null {
   if (who === 'you') return idPhoto ? playerPhoto() : anonymousPortrait();
-  const { look } = SPEAKERS[who];
+  const { look, art } = SPEAKERS[who];
+  if (art) return drawingPortrait(who, art);
   return look ? portrait(look) : null;
+}
+
+const drawn = new Map<SpeakerId, HTMLCanvasElement>();
+
+/** A portrait from a plain drawing, made once. */
+function drawingPortrait(who: SpeakerId, art: Drawing): HTMLCanvasElement {
+  let canvas = drawn.get(who);
+  if (!canvas) {
+    canvas = decalCanvas(1.45, art, 'shapes', 150);
+    drawn.set(who, canvas);
+  }
+  return canvas;
 }
 
 /** One line of dialogue, and optionally the speaker's face while saying it. */

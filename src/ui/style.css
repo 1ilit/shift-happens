@@ -1188,6 +1188,11 @@ html {
   rotate: -2deg;
 }
 
+/* Out of the way while a close-up is open (it sits right where the Back button is). */
+#overlay:has(> .closeup) > .holding {
+  display: none;
+}
+
 /* A close-up's picture, with a clear layer over it for any moving parts. */
 .closeup-stage {
   position: relative;
