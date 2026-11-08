@@ -17,6 +17,7 @@ import {
   type Layout,
   type RockPalette,
 } from './kit';
+import { ellipse, type Drawing } from '../../render/blob/blob-decals';
 import { distanceOutsideLanes, lane, type Lane, type Vec } from './paths';
 
 /**
@@ -105,8 +106,11 @@ export const MITO_SPOT: Vec = [3660, 985];
 /** Steve's lost flagellum, lying at the edge of the plaza. */
 export const FLAGELLUM: Vec = [3060, 1155];
 
-/** Coworkers: Pam on the walkway, Dennis queueing for the printer. */
-export const COWORKERS = { pam: [980, 925] as Vec, dennis: [1275, 1235] as Vec } as const;
+/** Pam's desk (Dennis's by night), just off the walkway; she sits behind it. */
+export const PAM_DESK: Vec = [1000, 845];
+
+/** Coworkers: Pam behind her desk, Dennis queueing for the printer. */
+export const COWORKERS = { pam: [1000, 748] as Vec, dennis: [1275, 1235] as Vec } as const;
 
 const ROCKS: readonly RockPalette[] = [
   ['#937484', '#614856', '#2c1e28'],
@@ -125,6 +129,7 @@ const KEY_SPOTS: readonly Vec[] = [
   FLAGELLUM,
   COWORKERS.pam,
   COWORKERS.dennis,
+  PAM_DESK,
 ];
 
 export function drawOfficeLayout(): Layout {
@@ -153,7 +158,6 @@ export function drawOfficeLayout(): Layout {
     ripples: 150,
   });
   drawVentHoles(art);
-  drawFlagellum(art);
   drawBackWall(art);
   drawBreakDoor(art);
   drawPoster(art, POSTERS.hang, 'HANG IN THERE', drawHangingCell);
@@ -161,6 +165,7 @@ export function drawOfficeLayout(): Layout {
 
   const things: { y: number; draw: () => void }[] = [
     { y: DESK[1] + 30, draw: () => drawDesk(art) },
+    { y: PAM_DESK[1], draw: () => drawPamDesk(art) },
     { y: PRINTER[1] - 110, draw: () => drawSign(art, PRINTER[0], PRINTER[1] - 120, 'PRINTER') },
     {
       y: PRINTER[1] + 60,
@@ -280,6 +285,65 @@ function drawDesk(art: Art): void {
   drawSign(art, x + 140, y - 20, 'YOUR DESK');
 }
 
+/**
+ * Pam's desk, shared with Dennis: a slab on two stone legs, a strip of tape down the
+ * middle. Her side: a pink mug, sticky notes, a pot of moss. His: one lamp. Tidy.
+ */
+function drawPamDesk(art: Art): void {
+  const { fill: ctx, rand } = art;
+  const [x, y] = PAM_DESK;
+  art.solid(ellipsePath(x + 20, y + 4, 130, 22), 'rgba(10, 6, 18, 0.5)', 0);
+  for (const dx of [-80, 80]) {
+    art.solid(lumpyPath(x + dx, y - 22, 20, 24, rand, 8), '#6e5a52', 2.4);
+  }
+  const side = ctx.createLinearGradient(0, y - 80, 0, y - 30);
+  side.addColorStop(0, '#b39a82');
+  side.addColorStop(1, '#7a6458');
+  const slab = new Path2D();
+  slab.roundRect(x - 115, y - 78, 230, 34, 10);
+  art.solid(slab, side, 3);
+  art.solid(ellipsePath(x, y - 78, 115, 16), '#c6ae94', 2.4);
+  // The tape down the middle.
+  const tape = new Path2D();
+  tape.rect(x + 8, y - 92, 10, 52);
+  art.solid(tape, '#e8c860', 1.4);
+  // Pam's side: the mug, sticky notes, a pot of moss.
+  const mug = new Path2D();
+  mug.roundRect(x - 70, y - 118, 26, 34, 4);
+  art.solid(mug, '#f2a8b8', 2);
+  art.outline(ellipsePath(x - 40, y - 102, 8, 10), 2.4, '#241d2c');
+  for (const [dx, dy, c] of [
+    [-100, -90, '#b8e6c4'],
+    [-30, -86, '#f6e3a0'],
+    [-14, -94, '#f2c8d4'],
+  ] as const) {
+    const note = new Path2D();
+    note.rect(x + dx, y + dy, 18, 14);
+    art.solid(note, c, 1.4);
+  }
+  const pot = new Path2D();
+  pot.moveTo(x - 112, y - 104);
+  pot.lineTo(x - 108, y - 84);
+  pot.lineTo(x - 88, y - 84);
+  pot.lineTo(x - 84, y - 104);
+  pot.closePath();
+  art.solid(lumpyPath(x - 98, y - 110, 16, 12, rand, 8), '#6f8c62', 1.8);
+  art.solid(pot, '#c8885a', 1.8);
+  // Dennis's side: one lamp.
+  const stem = new Path2D();
+  stem.moveTo(x + 70, y - 84);
+  stem.lineTo(x + 70, y - 124);
+  art.outline(stem, 3, '#5c5858');
+  const shade = new Path2D();
+  shade.moveTo(x + 52, y - 116);
+  shade.lineTo(x + 88, y - 116);
+  shade.lineTo(x + 80, y - 140);
+  shade.lineTo(x + 60, y - 140);
+  shade.closePath();
+  art.solid(shade, '#c9c2bc', 2);
+  drawSign(art, x + 195, y - 70, 'PAM / DENNIS');
+}
+
 /** A small mound cubicle: a stubby stromatolite with a flat top. */
 function drawCubicle(art: Art, x: number, y: number, r: number): void {
   const { rand } = art;
@@ -393,27 +457,34 @@ function rectPath(cx: number, cy: number, w: number, h: number): Path2D {
   return p;
 }
 
-/** A long, wiggly flagellum lying on the floor (flat: walked over, not around). */
-function drawFlagellum(art: Art): void {
-  const [x, y] = FLAGELLUM;
-  const whip = new Path2D();
-  const steps = 24;
-  const top: [number, number][] = [];
-  const bottom: [number, number][] = [];
-  for (let k = 0; k <= steps; k++) {
-    const t = k / steps;
-    const px = x - 90 + t * 180;
-    const py = y + Math.sin(t * Math.PI * 3) * 14;
-    const w = 7 * (1 - t) + 1.5;
-    top.push([px, py - w]);
-    bottom.push([px, py + w]);
-  }
-  top.forEach(([px, py], k) => (k === 0 ? whip.moveTo(px, py) : whip.lineTo(px, py)));
-  for (let k = bottom.length - 1; k >= 0; k--) {
-    const [px, py] = bottom[k] ?? [x, y];
-    whip.lineTo(px, py);
-  }
-  whip.closePath();
-  art.solid(whip, '#c9d4b6', 2.2);
-  art.solid(ellipsePath(x - 92, y, 12, 10), '#a8b896', 2);
+/** Its box, in painting pixels: the puppet stands with its base centred under the whip. */
+export const FLAGELLUM_SIZE: readonly [number, number] = [220, 60];
+
+/**
+ * A long, wiggly flagellum lying on the floor (flat: walked over, not around). Drawn as
+ * its own piece, not into the floor, so it can go once it's picked up. Units: 100 px.
+ */
+export function flagellumDrawing(): Drawing {
+  return (pen) => {
+    const steps = 24;
+    const top: [number, number][] = [];
+    const bottom: [number, number][] = [];
+    for (let k = 0; k <= steps; k++) {
+      const t = k / steps;
+      const px = -0.9 + t * 1.8;
+      const py = Math.sin(t * Math.PI * 3) * 0.14;
+      const w = 0.07 * (1 - t) + 0.015;
+      top.push([px, py + w]);
+      bottom.push([px, py - w]);
+    }
+    const whip = new Path2D();
+    top.forEach(([px, py], k) => (k === 0 ? whip.moveTo(px, py) : whip.lineTo(px, py)));
+    for (let k = bottom.length - 1; k >= 0; k--) {
+      const [px, py] = bottom[k] ?? [0, 0];
+      whip.lineTo(px, py);
+    }
+    whip.closePath();
+    pen.solid(whip, '#c9d4b6');
+    pen.solid(ellipse(-0.92, 0, 0.12, 0.1), '#a8b896');
+  };
 }

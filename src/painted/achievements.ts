@@ -83,7 +83,6 @@ export const ACHIEVEMENTS = {
   endoffice: { title: 'Ending: The Corner Office', description: 'Take the job.' },
   respects: { title: 'F', description: 'Pay your respects to Steve.', hidden: true },
   cake: { title: 'The Cake Is a Lie', description: 'Insist on the cake.', hidden: true },
-  fine: { title: 'This Is Fine', description: 'Find the calmest cell in the vent.', hidden: true },
   konami: { title: '30 Extra Lives', description: 'Enter the old code.', hidden: true },
   poke: { title: 'Stop Hitting Yourself', description: 'Poke yourself ten times.', hidden: true },
   doge: { title: 'Such Queue', description: 'Keep asking Dennis about the queue.', hidden: true },

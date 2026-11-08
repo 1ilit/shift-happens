@@ -4,6 +4,7 @@ import {
   DESK,
   MITO_SPOT,
   OFFICE_LANES,
+  PAM_DESK,
   POSTERS,
   BREAK_DOOR,
   PLAZA,
@@ -11,6 +12,8 @@ import {
   SUGGESTION_BOX,
   VENTS,
   FLAGELLUM,
+  FLAGELLUM_SIZE,
+  flagellumDrawing,
 } from '../../art/scenes/office';
 import {
   DENNIS_LOOK,
@@ -35,6 +38,7 @@ import { hop } from './moves';
 import { printerJamCloseUp } from './printer-jam';
 import { contractCloseUp } from './contract';
 import { dayOffCloseUp } from './day-off';
+import { pamDeskCloseUp, receptorClockCloseUp } from '../minigames/office';
 
 /**
  * Scene 3, "First Shift": HR shows the blob his desk and his first target (energy), but
@@ -232,9 +236,16 @@ export async function officeScript(api: SceneApi): Promise<void> {
         who: 'narrator',
         text: "The time clock. It says nine o'clock. It always says nine o'clock.",
       },
-      { who: 'narrator', text: 'You wriggle your brand-new punch card into the slot.' },
+      { who: 'narrator', text: 'You wriggle your brand-new punch card towards the slot.' },
     ]);
-    audio.play('punch');
+    const clock = receptorClockCloseUp(api);
+    await api.closeUp(clock.spec);
+    if (!clock.punched()) {
+      await api.say([
+        { who: 'narrator', text: 'Not clocked in. The clock knows. The clock waits.' },
+      ]);
+      return;
+    }
     await api.say([{ who: 'narrator', text: '*ka-CHUNK*' }]);
     api.shift.clockIn();
     phase = 'day';
@@ -500,6 +511,18 @@ const INTERN_TASKS = [
 function addFlagellum(api: SceneApi): void {
   const at = FLAGELLUM;
   let taken = false;
+  // Its own piece on the floor (base under its middle), so it can go once picked up.
+  const whip = api.addPuppet(
+    [flagellumDrawing()],
+    [at[0], at[1] + FLAGELLUM_SIZE[1] / 2],
+    FLAGELLUM_SIZE,
+  );
+  // Already picked up (back from the break room, or skipped ahead): gone from the floor.
+  const gone = (): boolean => api.holding.has('flagellum') || api.checklist.isDone('flagellum');
+  api.onStep(() => {
+    if (!taken && gone()) taken = true;
+    whip.visible = !taken;
+  });
   api.addHotspot({
     id: 'flagellum',
     label: 'Something wiggly',
@@ -525,6 +548,7 @@ function addFlagellum(api: SceneApi): void {
         return;
       }
       taken = true;
+      whip.visible = false;
       api.holding.take('flagellum', "Steve's flagellum");
       await api.say([
         { who: 'narrator', text: "You pick up the flagellum. It's still a little wiggly." },
@@ -555,9 +579,9 @@ function addCoworkers(api: SceneApi, notes: { stage: NoteStage }): void {
     cursor: 'talk',
     label: 'Pam',
     shift: 'day',
-    at: () => [pam.pos[0], pam.pos[1] - 50],
-    radius: [70, 70],
-    standAt: [COWORKERS.pam[0] + 150, COWORKERS.pam[1] + 70],
+    at: () => [pam.pos[0], pam.pos[1] - 70],
+    radius: [60, 60],
+    standAt: [PAM_DESK[0] + 60, PAM_DESK[1] + 110],
     use: () => {
       pamTalks++;
       return api.say(
@@ -582,16 +606,18 @@ function addCoworkers(api: SceneApi, notes: { stage: NoteStage }): void {
       );
     },
   });
-  // Pam's half of the desk, on the night shift: where the reply goes.
+  // Pam's desk, shared with Dennis: a look by day; where the reply goes at night.
   api.addHotspot({
     id: 'pam-desk',
     label: "Pam's desk",
-    shift: 'night',
-    at: [COWORKERS.pam[0], COWORKERS.pam[1] - 30],
-    radius: [80, 60],
-    standAt: [COWORKERS.pam[0] + 150, COWORKERS.pam[1] + 70],
+    at: [PAM_DESK[0], PAM_DESK[1] - 50],
+    radius: [120, 40],
+    standAt: [PAM_DESK[0] + 60, PAM_DESK[1] + 110],
     use: async () => {
-      if (notes.stage === 'to-desk' && api.holding.has('note-dennis')) {
+      const withReply = notes.stage === 'to-desk' && api.holding.has('note-dennis');
+      const desk = pamDeskCloseUp(api, withReply);
+      await api.closeUp(desk.spec);
+      if (withReply && desk.delivered()) {
         notes.stage = 'done';
         api.holding.drop();
         api.career.helped('pam-dennis');
@@ -602,10 +628,11 @@ function addCoworkers(api: SceneApi, notes: { stage: NoteStage }): void {
         api.checklist.tick('desk');
         return;
       }
-      await api.say([
-        { who: 'narrator', text: "Pam's desk. A mug: WORLD'S OKAYEST CELL." },
-        { who: 'narrator', text: 'A yogurt-shaped gap in the clutter.' },
-      ]);
+      if (withReply) {
+        await api.say([
+          { who: 'narrator', text: 'Still holding the reply. Her mug is right there.' },
+        ]);
+      }
     },
   });
   api.addHotspot({
