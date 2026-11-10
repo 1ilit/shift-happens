@@ -1,6 +1,9 @@
 import {
   CanvasTexture,
   Color,
+  CustomBlending,
+  OneMinusSrcAlphaFactor,
+  SrcAlphaFactor,
   Mesh,
   MeshBasicMaterial,
   type Object3D,
@@ -91,7 +94,13 @@ class Surface {
     const mirrorY = spec.mirrorY ?? at[1] - ry;
     const line = (mirrorY - (at[1] - ry)) / (2 * ry);
     this.material = new ShaderMaterial({
-      transparent: true,
+      // Blended, but not "transparent": three.js draws transparent things after
+      // everything else, which put the water over anyone standing in front of its rim.
+      // Like the characters' shadows, it's drawn in depth order with the rest instead.
+      transparent: false,
+      blending: CustomBlending,
+      blendSrc: SrcAlphaFactor,
+      blendDst: OneMinusSrcAlphaFactor,
       depthTest: false,
       depthWrite: false,
       uniforms: {
@@ -374,7 +383,12 @@ class Drip {
   ) {
     const material = new MeshBasicMaterial({
       map: texture,
-      transparent: true,
+      // Blended but drawn in depth order (see the water above), so a drop falls behind
+      // anyone standing in front of it rather than over them.
+      transparent: false,
+      blending: CustomBlending,
+      blendSrc: SrcAlphaFactor,
+      blendDst: OneMinusSrcAlphaFactor,
       depthTest: false,
       depthWrite: false,
       toneMapped: false,

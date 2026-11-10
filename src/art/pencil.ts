@@ -1,3 +1,4 @@
+import { regionId } from './regions';
 import type { Layout } from './scenes/kit';
 
 /**
@@ -113,7 +114,7 @@ export function pencilDraw(
   const regions = pixels(layout.regions).data;
   const regionAt = (x: number, y: number): number => {
     const k = (Math.max(0, Math.min(h - 1, y)) * w + Math.max(0, Math.min(w - 1, x))) * 4;
-    return (regions[k + 2] ?? 0) === 255 ? (regions[k] ?? 0) + ((regions[k + 1] ?? 0) << 8) : 0;
+    return regionId(regions[k] ?? 0, regions[k + 1] ?? 0, regions[k + 2] ?? 0);
   };
   // Each object is coloured on its own: its own stroke angle, offset and rhythm.
   const strokeFor = new Map<number, { ca: number; sa: number; shift: number; seed: number }>();

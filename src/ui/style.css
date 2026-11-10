@@ -966,7 +966,6 @@ body {
   border-radius: 16px 20px 14px 18px;
   background: var(--paper);
   box-shadow: 3px 4px 0 rgb(36 29 44 / 35%);
-  rotate: -0.6deg;
 }
 
 .closeup-card h2 {

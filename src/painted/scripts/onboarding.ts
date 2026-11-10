@@ -253,11 +253,11 @@ function addErrands(api: SceneApi): void {
 
 /** Gary, dried up on his rock; carried to the drip, he puffs back up and mentors you. */
 function addGary(api: SceneApi): void {
-  // Sitting on top of the rock: feet just in front of its base, lifted onto its top.
+  // Sitting in the middle of the rock's flat top: feet in front of its base, lifted up onto it.
   const onRock: Px = [GARY_ROCK[0] - 10, GARY_ROCK[1] + 30];
-  const rockTop = 80;
+  const rockTop = 54;
   // Under the drip: in the seep's little puddle.
-  const underDrip: Px = [SEEP[0] - 40, SEEP[1] + 40];
+  const underDrip: Px = [SEEP[0] - 8, SEEP[1] + 58];
   const dry = api.addActor(GARY_DRY_LOOK, onRock, 11);
   dry.lift = rockTop;
   const awake = api.addActor(GARY_LOOK, underDrip, 12);

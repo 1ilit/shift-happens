@@ -79,7 +79,7 @@ export const POOLS: readonly Pool[] = [
 
 /** Gary's rock, and the seep that drips beside it, on the far side of the path. */
 export const GARY_ROCK: Vec = [2870, 650];
-export const SEEP: Vec = [3200, 630];
+export const SEEP: Vec = [3190, 650];
 
 const ROCKS: readonly RockPalette[] = [
   ['#8a6e78', '#5a4450', '#2a1c26'],
@@ -106,7 +106,7 @@ function isOpen(x: number, y: number, clearance: number): boolean {
   if (offPath(x, y) < clearance) return false;
   if (offPools(x, y, 60 + clearance) < 0) return false;
   if (Math.hypot(x - GARY_ROCK[0], y - GARY_ROCK[1]) < 200) return false;
-  if (Math.hypot(x - SEEP[0], y - SEEP[1]) < 120) return false;
+  if (Math.hypot(x - SEEP[0], y - SEEP[1]) < 175) return false;
   return true;
 }
 
@@ -136,10 +136,14 @@ export function drawOnboardingLayout(): Layout {
   drawPoolGlow(ctx);
   drawBackWall(art);
 
+  // The seep's pool is flat on the floor (walked over, never standing over anyone).
+  drawSeepPool(art);
   const things: { y: number; draw: () => void }[] = [
     ...POOLS.map((p) => ({ y: p.y - p.ry, draw: () => drawPool(art, p) })),
     { y: GARY_ROCK[1] + 20, draw: () => drawGaryRock(art) },
-    { y: SEEP[1] + 10, draw: () => drawSeep(art) },
+    // Sorted by the middle of its base, not the front edge: the path rises past its
+    // right side, and anyone there is beside it, not behind it.
+    { y: SEEP[1], draw: () => drawSeep(art) },
   ];
   // Stromatolites: big layered mounds, the pillars he walks behind.
   for (const [x, y, r] of [
@@ -408,33 +412,122 @@ function drawGaryRock(art: Art): void {
  * The seep: a tall spire of rock with a thin trickle of water running down it, dripping
  * into a little puddle at its foot (the drip that revives Gary).
  */
+/** The pool the seep stands in: a ring of dark wet sand, clear teal water, a few pebbles. */
+function drawSeepPool(art: Art): void {
+  // Its own random numbers, so drawing it early doesn't reshuffle the rest of the scene.
+  let seed = 4021;
+  const rand = (): number => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  const [x, y] = SEEP;
+  art.solid(lumpyPath(x - 6, y + 16, 150, 40, rand, 16), '#3e3640', 0);
+  art.solid(lumpyPath(x - 8, y + 14, 132, 33, rand, 16), '#5aa6a4', 2.4);
+  art.solid(lumpyPath(x - 22, y + 18, 96, 20, rand, 14), '#78c2bc', 0);
+  for (const [dx, dy, r] of [
+    [-118, 22, 10],
+    [96, 30, 8],
+    [-70, 40, 7],
+    [120, 6, 9],
+  ] as const)
+    art.solid(lumpyPath(x + dx, y + dy, r * 1.3, r, rand, 7), '#8a7f88', 1.6);
+}
+
+/**
+ * The seep: a tall stromatolite, stacked in tiers like the mounds around it, with a
+ * spring in its mossy top. The water spills over the lip of every tier on its way down
+ * into the pool, and moss hangs off the ledges where it's always wet.
+ */
 function drawSeep(art: Art): void {
   const { fill: ctx, rand } = art;
   const [x, y] = SEEP;
-  art.solid(ellipsePath(x + 40, y + 16, 90, 26), 'rgba(10, 6, 18, 0.5)', 0);
-  const spire = new Path2D();
-  spire.moveTo(x - 72, y);
-  spire.quadraticCurveTo(x - 80, y - 110, x - 44, y - 170);
-  spire.quadraticCurveTo(x - 30, y - 215, x + 6, y - 210);
-  spire.quadraticCurveTo(x + 44, y - 200, x + 50, y - 150);
-  spire.quadraticCurveTo(x + 80, y - 90, x + 74, y);
-  spire.closePath();
-  const g = ctx.createLinearGradient(x - 60, 0, x + 64, 0);
-  g.addColorStop(0, '#8d7a86');
-  g.addColorStop(0.5, '#5d4c5c');
-  g.addColorStop(1, '#2a2030');
-  art.solid(spire, g, 3);
-  // Ledges on the spire.
-  for (let k = 0; k < 3; k++) {
-    const ly = y - 50 - k * 50 - rand() * 14;
-    art.outline(arcPath(x + 2, ly, 52 - k * 10, 12), 1.8, '#3a2c3a');
+  // Tiers, bottom to top: centre height and half-width.
+  const tiers: [number, number][] = [
+    [y - 14, 96],
+    [y - 62, 88],
+    [y - 110, 74],
+    [y - 154, 60],
+    [y - 192, 46],
+  ];
+  for (const [ty, tw] of tiers) {
+    const g = ctx.createLinearGradient(x - tw, 0, x + tw, 0);
+    g.addColorStop(0, '#bda283');
+    g.addColorStop(0.45, '#8f7762');
+    g.addColorStop(1, '#3d2f2c');
+    art.solid(lumpyPath(x, ty, tw, tw * 0.5, rand, 11), g, 2.6);
+    // Growth layers.
+    art.outline(arcPath(x, ty + tw * 0.06, tw * 0.8, tw * 0.3), 1.6, '#4e3d36');
+    art.outline(arcPath(x, ty + tw * 0.18, tw * 0.58, tw * 0.2), 1.4, '#4e3d36');
   }
-  // The wet trickle down its face, and the puddle it feeds.
-  ctx.strokeStyle = 'rgba(170, 220, 230, 0.7)';
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(x - 4, y - 200);
-  ctx.quadraticCurveTo(x + 14, y - 110, x - 2, y - 30);
-  ctx.stroke();
-  art.solid(lumpyPath(x - 40, y + 26, 46, 14, rand, 10), '#6fb3b0', 2);
+
+  // The mossy top, with the spring welling up in the middle of it.
+  const [topY, topW] = tiers[tiers.length - 1] ?? [y - 192, 46];
+  const MOSS = '#6faa5c';
+  const MOSS_DARK = '#4d8642';
+  const MOSS_LIT = '#9fd07c';
+  art.solid(lumpyPath(x, topY - topW * 0.22, topW * 0.95, topW * 0.4, rand, 11), MOSS, 2.2);
+  art.solid(ellipsePath(x + 2, topY - topW * 0.24, topW * 0.42, topW * 0.15), '#5aa6a4', 1.8);
+  art.solid(ellipsePath(x - 4, topY - topW * 0.28, topW * 0.18, topW * 0.05), '#bfe8e6', 0);
+
+  // Moss on each ledge, draping over the lip in little hanging tufts.
+  for (const [ty, tw] of tiers.slice(0, -1)) {
+    for (const side of [-1, 1]) {
+      if (rand() < 0.25) continue;
+      const cx = x + side * tw * (0.45 + rand() * 0.2);
+      const cy = ty - tw * 0.32;
+      art.solid(lumpyPath(cx, cy, tw * 0.28, tw * 0.13, rand, 9), MOSS_DARK, 1.8);
+      art.solid(lumpyPath(cx - tw * 0.04, cy - tw * 0.03, tw * 0.18, tw * 0.07, rand, 8), MOSS, 0);
+      for (let k = 0; k < 3; k++) {
+        const hx = cx + (k - 1) * tw * 0.12;
+        const tuft = new Path2D();
+        tuft.moveTo(hx - 4, cy + tw * 0.08);
+        tuft.quadraticCurveTo(hx, cy + tw * 0.2 + rand() * 8, hx + 4, cy + tw * 0.08);
+        tuft.closePath();
+        art.solid(tuft, MOSS_DARK, 1.2);
+      }
+      art.solid(ellipsePath(cx + tw * 0.06, cy - tw * 0.05, 3, 2.4), MOSS_LIT, 0);
+    }
+  }
+  // Two sprouts on top.
+  for (const dx of [-18, 14]) {
+    const stem = new Path2D();
+    stem.moveTo(x + dx, topY - topW * 0.4);
+    stem.quadraticCurveTo(x + dx + 4, topY - topW * 0.4 - 12, x + dx + 2, topY - topW * 0.4 - 22);
+    art.outline(stem, 2, '#3e6a38');
+    art.solid(ellipsePath(x + dx + 2, topY - topW * 0.4 - 24, 4.5, 3.2), MOSS_LIT, 1.2);
+  }
+
+  // The water: spilling from the spring over the front of every tier, a little splash
+  // of white at each lip, down to where the drip lets go.
+  const stream: [number, number][] = [[x + 2, topY - topW * 0.14]];
+  for (let k = tiers.length - 1; k >= 0; k--) {
+    const [ty, tw] = tiers[k] ?? [y, 50];
+    stream.push([x + 2 + (k % 2 ? 5 : -4), ty + tw * 0.46]);
+  }
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (const [width, color] of [
+    [10, 'rgba(40, 70, 90, 0.35)'],
+    [6, 'rgba(176, 228, 236, 0.92)'],
+    [2, 'rgba(255, 255, 255, 0.85)'],
+  ] as const) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    stream.forEach(([sx, sy], k) => {
+      if (k === 0) ctx.moveTo(sx, sy);
+      else {
+        const [px, py] = stream[k - 1] ?? [sx, sy];
+        ctx.quadraticCurveTo(px + (sx - px) * 0.2 + 6, (py + sy) / 2, sx, sy);
+      }
+    });
+    ctx.stroke();
+  }
+  ctx.restore();
+  // White splashes where it tips over each lip.
+  for (const [sx, sy] of stream.slice(1, -1)) {
+    art.solid(ellipsePath(sx - 6, sy - 2, 4, 2.4), '#f2fbfc', 0);
+    art.solid(ellipsePath(sx + 7, sy - 1, 3, 2), '#f2fbfc', 0);
+  }
 }

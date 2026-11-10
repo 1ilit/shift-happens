@@ -1,3 +1,4 @@
+import { regionId } from './regions';
 import type { Layout } from './scenes/kit';
 
 /** A standing object cut out of the finished drawing, ready to be layered with the player. */
@@ -33,24 +34,36 @@ export function cutDepthSprites(painting: HTMLCanvasElement, layout: Layout): De
     for (let id = o.idStart; id < o.idEnd && id <= maxId; id++) groupOfId[id] = g;
   });
 
-  // Per-pixel occluder index, and each occluder's bounding box.
-  const groupAt = new Int32Array(w * h).fill(-1);
-  const boxes = layout.occluders.map(() => ({ x0: w, y0: h, x1: -1, y1: -1 }));
+  // Every pixel's object id (0: none, or a blended edge that fails the check).
+  const ids = new Int32Array(w * h);
   for (let p = 0; p < w * h; p++) {
     const k = p * 4;
-    if ((regions[k + 2] ?? 0) !== 255) continue;
-    const id = (regions[k] ?? 0) + ((regions[k + 1] ?? 0) << 8);
-    const g = id <= maxId ? (groupOfId[id] ?? -1) : -1;
-    if (g < 0) continue;
-    groupAt[p] = g;
-    const box = boxes[g];
-    if (!box) continue;
-    const x = p % w;
-    const y = (p - x) / w;
-    box.x0 = Math.min(box.x0, x);
-    box.y0 = Math.min(box.y0, y);
-    box.x1 = Math.max(box.x1, x);
-    box.y1 = Math.max(box.y1, y);
+    ids[p] = regionId(regions[k] ?? 0, regions[k + 1] ?? 0, regions[k + 2] ?? 0);
+  }
+
+  // Per-pixel occluder index, and each occluder's bounding box. A pixel only counts if
+  // its four neighbours have the same id: real shapes are solid, while the stray blends
+  // left along antialiased edges are thin lines, and would otherwise turn specks of the
+  // drawing far away into part of some rock (drawn over the player).
+  const groupAt = new Int32Array(w * h).fill(-1);
+  const boxes = layout.occluders.map(() => ({ x0: w, y0: h, x1: -1, y1: -1 }));
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      const p = y * w + x;
+      const id = ids[p] ?? 0;
+      if (!id || id > maxId) continue;
+      if (ids[p - 1] !== id || ids[p + 1] !== id || ids[p - w] !== id || ids[p + w] !== id)
+        continue;
+      const g = groupOfId[id] ?? -1;
+      if (g < 0) continue;
+      groupAt[p] = g;
+      const box = boxes[g];
+      if (!box) continue;
+      box.x0 = Math.min(box.x0, x);
+      box.y0 = Math.min(box.y0, y);
+      box.x1 = Math.max(box.x1, x);
+      box.y1 = Math.max(box.y1, y);
+    }
   }
 
   const belongs = (x: number, y: number, g: number): boolean =>

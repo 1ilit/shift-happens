@@ -1,5 +1,6 @@
 import { seeded } from '../rng';
 import { distanceOutsideLanes, type Lane, type Vec } from './paths';
+import { regionColor } from '../regions';
 
 /**
  * Shared tools for drawing a scene's layout: the two-layer drawing surface (flat colour
@@ -96,10 +97,10 @@ export class Art {
     }
   }
 
-  /** Marks the pixels drawn by `paint` as a new object in the region map. */
+  /** Marks the pixels drawn by `paint` as a new object in the region map (see `regionColor`). */
   claimRegion(paint: (ctx: CanvasRenderingContext2D) => void): void {
     const id = this.nextRegion++;
-    this.region.fillStyle = `rgb(${id & 255}, ${(id >> 8) & 255}, 255)`;
+    this.region.fillStyle = regionColor(id);
     this.region.strokeStyle = this.region.fillStyle;
     paint(this.region);
   }
@@ -328,11 +329,10 @@ export function drawLaneEdgeStones(
         const r = 7 + rand() * 12;
         // Not on another lane's sand (where a branch joins).
         if (distanceOutsideLanes(lanes, x, y) < 10 || avoid(x, y)) continue;
-        // Stones on the far (upper) border sit behind the sand: anyone standing on the
-        // lane is in front of them, even right at its edge.
-        const far = y < p[1];
-        const baseY = far ? Math.min(y + r * 0.65, p[1] - l.halfWidth - 1) : y + r * 0.65;
-        art.group(baseY, () => art.solid(ellipsePath(x, y, r, r * 0.65), color, 1.6));
+        // Border stones are just pebbles on the floor: flat, never standing objects, so
+        // they can't cover anyone walking along the edge (where a curving path once let
+        // the blob's feet slip "behind" one and the stone drew over him).
+        art.solid(ellipsePath(x, y, r, r * 0.65), color, 1.6);
       }
     }
   }

@@ -5,7 +5,7 @@ import { portrait } from '../../render/blob/portrait';
 import type { IdPhoto } from '../cast';
 import type { CloseUpSpec } from '../close-up';
 import type { SceneApi } from '../scene-api';
-import { FONT, rect, ring } from './draw';
+import { FONT, rect, ring, wonky } from './draw';
 
 /**
  * The ID photo, up close: looking down into the still pool through HR's viewfinder.
@@ -318,42 +318,6 @@ function drawRimRocks(pen: DecalPen): void {
     // Bunches: sometimes a step, sometimes a gap.
     a += rand() < 0.2 ? 0.35 + rand() * 0.3 : 0.07 + rand() * 0.14 + r;
   }
-}
-
-/**
- * A wonky blob: a lumpy, uneven outline round (x, y), never a clean oval. Some lumps
- * bulge, some sides go flat, and the whole thing is turned at a random angle.
- */
-function wonky(x: number, y: number, rx: number, ry: number, rand: () => number): Path2D {
-  const n = 7 + Math.floor(rand() * 4);
-  const turn = rand() * Math.PI;
-  const pts: [number, number][] = [];
-  for (let k = 0; k < n; k++) {
-    const a = (k / n) * Math.PI * 2 + (rand() - 0.5) * 0.5;
-    const r = 0.72 + rand() * 0.5;
-    const px = Math.cos(a) * rx * r;
-    const py = Math.sin(a) * ry * r;
-    pts.push([
-      x + px * Math.cos(turn) - py * Math.sin(turn),
-      y + px * Math.sin(turn) + py * Math.cos(turn),
-    ]);
-  }
-  // Smooth through the midpoints, so the lumps are soft, not spiky.
-  const p = new Path2D();
-  const mid = (i: number): [number, number] => {
-    const a = pts[i % n] ?? [x, y];
-    const b = pts[(i + 1) % n] ?? [x, y];
-    return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-  };
-  const start = mid(0);
-  p.moveTo(start[0], start[1]);
-  for (let i = 1; i <= n; i++) {
-    const c = pts[i % n] ?? [x, y];
-    const m = mid(i);
-    p.quadraticCurveTo(c[0], c[1], m[0], m[1]);
-  }
-  p.closePath();
-  return p;
 }
 
 /** A squashed, slightly lopsided rounded box: a hand-drawn rectangle, not a ruled one. */

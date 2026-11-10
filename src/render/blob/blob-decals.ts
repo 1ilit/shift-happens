@@ -1,3 +1,4 @@
+import { regionColor } from '../../art/regions';
 import { CanvasTexture, SRGBColorSpace } from 'three';
 import { pencilDraw } from '../../art/pencil';
 
@@ -77,7 +78,7 @@ export function decalCanvas(
       lines.fill(path);
       lines.restore();
       const id = nextId++;
-      regions.fillStyle = `rgb(${id & 255}, ${(id >> 8) & 255}, 255)`;
+      regions.fillStyle = regionColor(id);
       regions.fill(path);
       if (withOutline) outline(path, OUTLINE_WIDTH);
     },

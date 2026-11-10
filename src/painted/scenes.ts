@@ -145,9 +145,9 @@ export const ONBOARDING_SCENE: PaintedSceneSpec = {
       color: p.bubbly ? 0xc8e4c8 : 0x9fd8e0,
       fizz: p.bubbly ? 2.2 : 0,
     })),
-    { at: [SEEP[0] - 40, SEEP[1] + 26] as Px, rx: 44, ry: 13, reflect: false },
+    { at: [SEEP[0] - 8, SEEP[1] + 14] as Px, rx: 124, ry: 30, reflect: false },
   ],
-  drips: [{ from: [SEEP[0] - 8, SEEP[1] - 32], to: [SEEP[0] - 8, SEEP[1] + 22], every: [2.5, 5] }],
+  drips: [{ from: [SEEP[0] - 4, SEEP[1] - 26], to: [SEEP[0] - 4, SEEP[1] + 40], every: [2.5, 5] }],
   script: onboardingScript,
 };
 
