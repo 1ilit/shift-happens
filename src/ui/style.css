@@ -949,7 +949,7 @@ body {
   inset: 0;
   display: grid;
   place-items: center;
-  padding: 16px 16px 180px;
+  padding: 16px;
   background: rgb(6 4 12 / 72%);
   animation: lens-in 260ms ease-out;
 }
