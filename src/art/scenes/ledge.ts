@@ -43,9 +43,12 @@ export const LEDGE_LANES: readonly Lane[] = [
 export const LEDGE_ENTRY: { from: Vec; to: Vec } = { from: [-60, 935], to: [230, 915] };
 
 /** The microscope: where it stands, and the stage he hops up onto. */
-export const MICROSCOPE = { x: 1400, baseY: 780, stage: [1290, 545] as Vec };
+export const MICROSCOPE = { x: 1400, baseY: 840, stage: [1290, 660] as Vec };
 /** Where he stands to hop up (in front of the stage). */
 export const STAGE_FOOT: Vec = [1220, 860];
+/** The microscope's tube: the objective's tip, over the stage, and the eyepiece's top. */
+export const MICROSCOPE_OBJECTIVE: Vec = [1310, 485];
+export const MICROSCOPE_EYEPIECE: Vec = [1545, 245];
 
 const ROCKS: readonly RockPalette[] = [
   ['#6f6a86', '#45405c', '#1f1c30'],
@@ -175,74 +178,204 @@ function drawCaveWalls(art: Art): void {
  * at the top, and the stage (a flat plate with two clips) the blob hops onto.
  */
 function drawMicroscope(art: Art): void {
-  const { fill: ctx, rand } = art;
+  const { rand } = art;
   const { x, baseY } = MICROSCOPE;
-  const brass = (x0: number, x1: number): CanvasGradient => {
-    const g = ctx.createLinearGradient(x0, 0, x1, 0);
-    g.addColorStop(0, '#f1cf7c');
-    g.addColorStop(0.45, '#c9963e');
-    g.addColorStop(1, '#6e4a1c');
-    return g;
-  };
-  art.solid(ellipsePath(x + 40, baseY + 20, 300, 60), 'rgba(6, 4, 12, 0.5)', 0);
-
-  // Horseshoe foot.
-  const foot = new Path2D();
-  foot.moveTo(x - 220, baseY);
-  foot.quadraticCurveTo(x - 240, baseY - 70, x - 120, baseY - 80);
-  foot.lineTo(x + 170, baseY - 80);
-  foot.quadraticCurveTo(x + 260, baseY - 60, x + 230, baseY);
-  foot.closePath();
-  art.solid(foot, brass(x - 240, x + 260), 3.4);
-
-  // Pillar and the curved arm.
-  const pillar = new Path2D();
-  pillar.moveTo(x + 40, baseY - 80);
-  pillar.lineTo(x + 50, baseY - 330);
-  pillar.lineTo(x + 130, baseY - 330);
-  pillar.lineTo(x + 120, baseY - 80);
-  pillar.closePath();
-  art.solid(pillar, brass(x + 40, x + 130), 3);
-  const arm = new Path2D();
-  arm.moveTo(x + 70, baseY - 320);
-  arm.quadraticCurveTo(x + 240, baseY - 470, x + 120, baseY - 680);
-  arm.lineTo(x + 40, baseY - 640);
-  arm.quadraticCurveTo(x + 140, baseY - 470, x + 10, baseY - 340);
-  arm.closePath();
-  art.solid(arm, brass(x, x + 240), 3);
-
-  // The stage: a flat plate with two clips.
   const [sx, sy] = MICROSCOPE.stage;
-  art.solid(ellipsePath(sx + 30, sy + 14, 210, 46), '#4a3a2c', 3);
-  art.solid(ellipsePath(sx + 30, sy, 200, 40), brass(sx - 170, sx + 230), 3);
-  art.solid(ellipsePath(sx + 30, sy, 50, 14), '#2a2230', 2);
+  // A storybook palette, muted for the dark ledge: each colour with a shaded side.
+  const BODY = '#e2b866';
+  const BODY_SIDE = '#a87a36';
+  const BODY_LIT = '#f3d48e';
+  const BASE = '#8ea8bc';
+  const BASE_SIDE = '#5e7488';
+  const BAND = '#9cc28e';
+  const BAND_SIDE = '#6a9460';
+  const GLASS = '#a9cbe0';
+  const GLASS_SIDE = '#6f93ae';
+  const LAMP = '#c8684e';
+  const LAMP_SIDE = '#8e4434';
+  /** Which way things are thick: their shaded sides show to the right and down a touch. */
+  const DEPTH: Vec = [18, 8];
+  /** A shape with depth: a shaded copy pushed back, then the face on top. */
+  const solid3d = (shape: Path2D, face: string, side: string, line = 3): void => {
+    const back = new Path2D();
+    back.addPath(shape, new DOMMatrix().translateSelf(DEPTH[0], DEPTH[1]));
+    art.solid(back, side, line);
+    art.solid(shape, face, line);
+  };
+
+  art.solid(ellipsePath(x + 30, baseY + 14, 330, 54), 'rgba(6, 4, 12, 0.5)', 0);
+
+  const joint: Vec = [x + 70, baseY - 520];
+  // The C-shaped arm: from the pillar, round the back, up to the tube's joint.
+  const arm = band(
+    [x + 150, baseY - 140],
+    [x + 350, baseY - 270],
+    [x + 290, baseY - 510],
+    joint,
+    72,
+    58,
+  );
+  solid3d(arm, BODY, BODY_SIDE);
+  // A highlight down the arm's lit edge.
+  art.solid(
+    band(
+      [x + 175, baseY - 170],
+      [x + 320, baseY - 280],
+      [x + 265, baseY - 480],
+      [x + 95, baseY - 510],
+      10,
+      8,
+    ),
+    BODY_LIT,
+    0,
+  );
+
+  // The bracket under the stage, curving down into the pillar.
+  solid3d(
+    band(
+      [sx + 120, sy + 24],
+      [sx + 170, sy + 100],
+      [x + 40, baseY - 140],
+      [x + 120, baseY - 120],
+      44,
+      56,
+    ),
+    BODY,
+    BODY_SIDE,
+  );
+
+  // The lamp under the stage: a short cylinder, its round top showing.
+  const lampX = sx - 112;
+  const lampTop = sy + 66;
+  const lampBottom = baseY - 76;
+  const lamp = new Path2D();
+  lamp.moveTo(lampX - 38, lampTop);
+  lamp.lineTo(lampX - 38, lampBottom);
+  lamp.ellipse(lampX, lampBottom, 38, 11, 0, Math.PI, 0, true);
+  lamp.lineTo(lampX + 38, lampTop);
+  lamp.closePath();
+  art.solid(lamp, LAMP, 2.8);
+  const lampShade = new Path2D();
+  lampShade.rect(lampX + 14, lampTop, 24, lampBottom - lampTop);
+  art.solid(lampShade, LAMP_SIDE, 0);
+  art.solid(ellipsePath(lampX, lampTop, 44, 13), '#a65640', 2.6);
+  art.solid(ellipsePath(lampX, lampTop - 2, 26, 7), '#f6d27a', 1.8);
+
+  // The base: a thick slab, its top face and its front edge.
+  const front = new Path2D();
+  front.roundRect(x - 300, baseY - 52, 600, 52, 18);
+  art.solid(front, BASE_SIDE, 3.4);
+  const top = new Path2D();
+  top.roundRect(x - 290, baseY - 92, 580, 56, 24);
+  art.solid(top, BASE, 3);
+  art.solid(lumpyPath(x - 60, baseY - 78, 200, 6, rand, 14), 'rgba(255, 255, 255, 0.25)', 0);
+
+  // The pillar: a sturdy wedge on the base, with a bolt where the arm meets it.
+  const pillar = new Path2D();
+  pillar.moveTo(x + 40, baseY - 70);
+  pillar.lineTo(x + 250, baseY - 70);
+  pillar.quadraticCurveTo(x + 190, baseY - 190, x + 150, baseY - 240);
+  pillar.quadraticCurveTo(x + 110, baseY - 190, x + 40, baseY - 70);
+  pillar.closePath();
+  solid3d(pillar, BODY, BODY_SIDE);
+  art.solid(ellipsePath(x + 158, baseY - 128, 26, 26), GLASS_SIDE, 2.4);
+  art.solid(ellipsePath(x + 152, baseY - 131, 22, 22), GLASS, 2.2);
+
+  // The stage: a thick plate seen a little from above, clips on top, a hole for the light.
+  const plateFront = new Path2D();
+  plateFront.roundRect(sx - 200, sy + 6, 420, 26, 10);
+  art.solid(plateFront, BODY_SIDE, 3);
+  const plateTop = new Path2D();
+  plateTop.moveTo(sx - 190, sy + 8);
+  plateTop.lineTo(sx - 160, sy - 26);
+  plateTop.lineTo(sx + 240, sy - 26);
+  plateTop.lineTo(sx + 214, sy + 8);
+  plateTop.closePath();
+  art.solid(plateTop, BODY, 3);
+  art.solid(ellipsePath(sx + 30, sy - 9, 48, 11), '#2a2230', 2);
+  art.solid(ellipsePath(sx + 30, sy - 9, 30, 6), '#f6d27a', 0);
   for (const side of [-1, 1]) {
     const clip = new Path2D();
-    clip.moveTo(sx + 30 + side * 120, sy - 6);
-    clip.lineTo(sx + 30 + side * 170, sy - 18);
-    clip.lineTo(sx + 30 + side * 176, sy - 6);
-    clip.lineTo(sx + 30 + side * 126, sy + 6);
-    clip.closePath();
-    art.solid(clip, '#b8bcc4', 2);
+    clip.roundRect(sx + 30 + side * 140 - 30, sy - 24, 60, 12, 5);
+    art.solid(clip, '#c4c8ce', 2);
   }
 
-  // The tube, tilted toward the viewer, with the eyepiece on top and lenses below.
-  const tube = new Path2D();
-  tube.moveTo(x - 30, baseY - 700);
-  tube.lineTo(x + 50, baseY - 730);
-  tube.lineTo(x - 20, baseY - 340);
-  tube.lineTo(x - 90, baseY - 330);
-  tube.closePath();
-  art.solid(tube, brass(x - 90, x + 50), 3.2);
-  art.solid(lumpyPath(x + 10, baseY - 722, 52, 20, rand, 10), '#3a2c22', 3);
-  art.solid(ellipsePath(x + 10, baseY - 726, 34, 12), '#8fb0c8', 2);
-  for (const [lx, ly, r] of [
-    [x - 70, baseY - 300, 26],
-    [x - 30, baseY - 296, 20],
-  ] as const) {
-    art.solid(ellipsePath(lx, ly, r, r * 1.3), brass(lx - r, lx + r), 2.4);
+  // The tube, tilted: objective down over the stage, eyepiece up and to the right. Each
+  // part is a cylinder: a lit stripe down one side, a shaded one down the other.
+  const [ox, oy] = MICROSCOPE_OBJECTIVE;
+  const [ex, ey] = MICROSCOPE_EYEPIECE;
+  const len = Math.hypot(ex - ox, ey - oy);
+  const turn = new DOMMatrix()
+    .translateSelf(ox, oy)
+    .rotateSelf((Math.atan2(ey - oy, ex - ox) * 180) / Math.PI);
+  const placed = (box: Path2D): Path2D => {
+    const p = new Path2D();
+    p.addPath(box, turn);
+    return p;
+  };
+  const cylinder = (d: number, w: number, h: number, face: string, side: string, r = 10): void => {
+    const box = new Path2D();
+    box.roundRect(d, -w / 2, h, w, r);
+    art.solid(placed(box), face, 2.8);
+    const shade = new Path2D();
+    shade.rect(d + 4, w / 2 - w * 0.3, h - 8, w * 0.3 - 3);
+    art.solid(placed(shade), side, 0);
+    const lit = new Path2D();
+    lit.rect(d + 6, -w / 2 + w * 0.14, h - 12, w * 0.1);
+    art.solid(placed(lit), 'rgba(255, 255, 255, 0.35)', 0);
+  };
+  cylinder(-8, 54, 46, GLASS, GLASS_SIDE, 8); // the objective's glass tip
+  cylinder(30, 70, 70, BODY, BODY_SIDE, 8); // the nosepiece
+  cylinder(92, 104, len - 230, BODY, BODY_SIDE, 14); // the body tube
+  cylinder(110, 108, 26, BAND, BAND_SIDE, 6);
+  cylinder(len - 170, 108, 26, BAND, BAND_SIDE, 6);
+  cylinder(len - 140, 74, 112, GLASS, GLASS_SIDE, 8); // the eyepiece
+  cylinder(len - 34, 96, 26, '#7aa2bc', GLASS_SIDE, 8); // its rim
+  // The eyepiece's open end, an ellipse you can almost look into.
+  const lensEnd = new Path2D();
+  lensEnd.ellipse(len - 8, 0, 9, 40, 0, 0, Math.PI * 2);
+  art.solid(placed(lensEnd), '#2a3446', 2.2);
+
+  // The big focus knob on the joint: a short cylinder, face on.
+  art.solid(ellipsePath(joint[0] + 12, joint[1] + 6, 50, 50), BODY_SIDE, 3);
+  art.solid(ellipsePath(joint[0], joint[1], 50, 50), BODY, 3);
+  art.solid(ellipsePath(joint[0], joint[1], 30, 30), GLASS, 2.4);
+  art.solid(ellipsePath(joint[0] - 9, joint[1] - 9, 9, 7), 'rgba(255, 255, 255, 0.5)', 0);
+}
+
+/**
+ * A thick curved band along a cubic curve (a microscope arm): `w0` wide at the start,
+ * `w1` at the end, as one closed shape so it outlines cleanly.
+ */
+function band(a: Vec, c1: Vec, c2: Vec, b: Vec, w0: number, w1: number): Path2D {
+  const steps = 32;
+  const left: Vec[] = [];
+  const right: Vec[] = [];
+  const at = (t: number): Vec => {
+    const u = 1 - t;
+    return [
+      u * u * u * a[0] + 3 * u * u * t * c1[0] + 3 * u * t * t * c2[0] + t * t * t * b[0],
+      u * u * u * a[1] + 3 * u * u * t * c1[1] + 3 * u * t * t * c2[1] + t * t * t * b[1],
+    ];
+  };
+  for (let k = 0; k <= steps; k++) {
+    const t = k / steps;
+    const [px, py] = at(t);
+    const [qx, qy] = at(Math.min(1, t + 0.01));
+    const [rx, ry] = at(Math.max(0, t - 0.01));
+    const dx = qx - rx;
+    const dy = qy - ry;
+    const d = Math.hypot(dx, dy) || 1;
+    const half = (w0 + (w1 - w0) * t) / 2;
+    left.push([px - (dy / d) * half, py + (dx / d) * half]);
+    right.push([px + (dy / d) * half, py - (dx / d) * half]);
   }
-  // A focus knob on the arm.
-  art.solid(ellipsePath(x + 150, baseY - 420, 30, 30), brass(x + 120, x + 180), 2.6);
-  art.solid(ellipsePath(x + 150, baseY - 420, 12, 12), '#6e4a1c', 2);
+  const p = new Path2D();
+  left.forEach(([px, py], k) => (k === 0 ? p.moveTo(px, py) : p.lineTo(px, py)));
+  for (let k = right.length - 1; k >= 0; k--) {
+    const [px, py] = right[k] ?? a;
+    p.lineTo(px, py);
+  }
+  p.closePath();
+  return p;
 }

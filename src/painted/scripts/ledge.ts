@@ -101,7 +101,7 @@ async function medical(
 const WRONG: Record<LensPart, string> = {
   nucleus: "That's your nucleus. Head office. Not what I asked, but it's nice to see it's in.",
   pump: "That's your contractile vacuole. It pumps water out so you don't pop. Not what I asked.",
-  food: "That's lunch. A perfectly normal lunch.",
+  food: "That's lunch. A chicken leg. Where did you even get a chicken? Chickens don't exist yet.",
   rock: "That's... hm. We'll come back to that.",
   empty: "That's the vacant position. Nobody's there. Yet.",
   mito: "That's Mito. She says hi. She says it bossily.",

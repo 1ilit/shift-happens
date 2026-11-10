@@ -827,7 +827,8 @@ body {
 
 .lens-focus {
   position: absolute;
-  right: max(16px, 6vw);
+  /* Right beside the lens (clear of the checklist in the corner). */
+  left: min(calc(50% + min(calc(100vh - 210px), 92vw) / 2 + 36px), calc(100% - 64px));
   top: 50%;
   display: grid;
   justify-items: center;
@@ -870,7 +871,7 @@ body {
   width: 34px;
   height: min(46vh, 380px);
   accent-color: #c9963e;
-  cursor: grab;
+  cursor: var(--cursor-use, grab);
 }
 
 .lens-glass canvas {

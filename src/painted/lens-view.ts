@@ -1,4 +1,5 @@
 import { circle, cristae, decalCanvas, type Drawing } from '../render/blob/blob-decals';
+import { cursor } from '../ui/cursors';
 
 /**
  * Looking down the microscope: a big round lens filling the screen, showing the blob's
@@ -13,7 +14,7 @@ import { circle, cristae, decalCanvas, type Drawing } from '../render/blob/blob-
  */
 
 /** Model units across the lens, and its drawing resolution. */
-const SPAN = 2.1;
+const SPAN = 2.75;
 const PX = 720;
 const PX_PER_UNIT = PX / SPAN;
 
@@ -228,7 +229,7 @@ export class LensView {
 
   /** Waits for a click in the lens (with a reminder of what to click); resolves with what was clicked. */
   pick(prompt: string): Promise<LensPart> {
-    this.canvas.style.cursor = 'crosshair';
+    this.canvas.style.cursor = cursor('aim');
     this.glass.style.pointerEvents = 'auto';
     this.prompt.textContent = prompt;
     this.prompt.hidden = false;
@@ -409,7 +410,7 @@ function sprite(size: number, draw: Drawing): HTMLCanvasElement {
   return decalCanvas(size, draw, 'shapes', PX_PER_UNIT);
 }
 
-/** A food vacuole: green, with food curled up inside, or the swallowed pebble. */
+/** A food vacuole: green, with a chicken leg inside (lunch), or the swallowed pebble. */
 function foodVacuole(rock: boolean): Drawing {
   return (pen) => {
     pen.solid(circle(0, 0, 0.11), '#61c56b');
@@ -424,12 +425,29 @@ function foodVacuole(rock: boolean): Drawing {
       pen.solid(pebble, '#8a7f88');
       return;
     }
-    for (let k = 0; k < 2; k++) {
-      const curl = new Path2D();
-      curl.moveTo(-0.05, 0.03 - k * 0.05);
-      curl.bezierCurveTo(-0.01, 0.07 - k * 0.05, 0.02, -0.01 - k * 0.05, 0.05, 0.03 - k * 0.05);
-      pen.line(curl, 2.6);
-    }
+    // A chicken leg, engulfed whole: the bone sticking out one end, two knobs on it.
+    pen.at(
+      0,
+      0,
+      () => {
+        const bone = new Path2D();
+        bone.rect(0.01, -0.011, 0.05, 0.022);
+        pen.solid(bone, '#f6efe2');
+        pen.solid(circle(0.064, 0.014, 0.014), '#f6efe2');
+        pen.solid(circle(0.064, -0.014, 0.014), '#f6efe2');
+        const meat = new Path2D();
+        meat.moveTo(0.02, -0.016);
+        meat.bezierCurveTo(-0.01, -0.05, -0.07, -0.045, -0.072, 0);
+        meat.bezierCurveTo(-0.07, 0.045, -0.01, 0.05, 0.02, 0.016);
+        meat.closePath();
+        pen.solid(meat, '#c98a4a');
+        const crisp = new Path2D();
+        crisp.moveTo(-0.05, 0.022);
+        crisp.quadraticCurveTo(-0.03, 0.034, -0.008, 0.026);
+        pen.line(crisp, 1.6);
+      },
+      0.5,
+    );
   };
 }
 

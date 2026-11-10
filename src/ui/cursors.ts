@@ -2,9 +2,10 @@ import { circle, decalCanvas, ellipse, type Drawing } from '../render/blob/blob-
 
 /**
  * Hand-drawn cursors in the game's crayon style, one for each thing a click can do:
- * walk somewhere, look at / use something, talk to someone, go through an exit.
+ * walk somewhere, look at / use something, talk to someone, go through an exit, or aim
+ * at something down the microscope.
  */
-export type CursorKind = 'walk' | 'use' | 'talk' | 'go';
+export type CursorKind = 'walk' | 'use' | 'talk' | 'go' | 'aim';
 
 /** Cursor images are this many CSS pixels square (drawn twice as big for sharp screens). */
 const SIZE = 36;
@@ -94,6 +95,33 @@ const CURSORS: Record<CursorKind, CursorArt> = {
     },
     hotspot: [22, 22],
     fallback: 'pointer',
+  },
+  aim: {
+    // A pencilled crosshair: a wobbly ring, four ticks, and a pink dot in the middle.
+    drawing: (pen) => {
+      const ring = new Path2D();
+      for (let k = 0; k <= 24; k++) {
+        const a = (k / 24) * Math.PI * 2;
+        const r = 0.27 + Math.sin(a * 3 + 0.6) * 0.012;
+        if (k === 0) ring.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        else ring.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      pen.line(ring, 3.2);
+      const ticks = new Path2D();
+      for (const [dx, dy] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ] as const) {
+        ticks.moveTo(dx * 0.16, dy * 0.16);
+        ticks.lineTo(dx * 0.42, dy * 0.42);
+      }
+      pen.line(ticks, 3.2);
+      pen.solid(circle(0, 0, 0.065), '#ee9fb0');
+    },
+    hotspot: [22, 22],
+    fallback: 'crosshair',
   },
 };
 

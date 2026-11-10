@@ -28,7 +28,7 @@ import {
   LEDGE_ENTRY,
   LEDGE_LANES,
   LEDGE_SIZE,
-  MICROSCOPE,
+  MICROSCOPE_EYEPIECE,
 } from '../art/scenes/ledge';
 import {
   drawOfficeLayout,
@@ -165,7 +165,7 @@ export const LEDGE_SCENE: PaintedSceneSpec = {
   glows: [
     // Cold light on the eyepiece.
     {
-      at: [MICROSCOPE.x + 10, MICROSCOPE.baseY - 726],
+      at: MICROSCOPE_EYEPIECE,
       size: [90, 50],
       color: 0x8fb4d8,
       light: { color: 0xbfd6f0, intensity: 2.4, distance: 900 },
