@@ -2,6 +2,7 @@ import { audio } from '../audio/audio';
 import { Group, Mesh, type Object3D } from 'three';
 import type { Lane } from '../art/scenes/paths';
 import { CellCharacter } from '../render/blob/cell-character';
+import { SpriteCharacter } from '../render/blob/sprite-character';
 import type { CellLook } from '../render/blob/cell-look';
 import type { Mood } from '../story/cutscene';
 import type { Shift } from './shift';
@@ -32,7 +33,8 @@ export type DepthScale = (y: number) => number;
  * out, and looking at something.
  */
 export class Actor {
-  readonly character: CellCharacter;
+  /** A squishy 3D blob, or (for looks that have one) a pencil drawing standing up. */
+  readonly character: CellCharacter | SpriteCharacter;
   readonly rig = new Group();
   pos: Px;
   /** Where it was at the start of the last fixed step (to draw smoothly between steps). */
@@ -77,7 +79,7 @@ export class Actor {
   ) {
     this.pos = [...at];
     this.prevPos = [...at];
-    this.character = new CellCharacter(look, seed);
+    this.character = look.drawn ? new SpriteCharacter(look) : new CellCharacter(look, seed);
     this.character.root.rotation.x = VIEW_TILT;
     this.rig.add(this.character.root);
   }

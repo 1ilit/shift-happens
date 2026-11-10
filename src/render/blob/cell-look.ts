@@ -6,7 +6,6 @@ import {
   ellipse,
   blinkingEye,
   blush,
-  cilia,
   clipboard,
   cristae,
   closedEye,
@@ -28,6 +27,7 @@ import {
   tie,
   type Drawing,
 } from './blob-decals';
+import { DRAWN, type Drawn } from './drawn-cast';
 
 /**
  * What a cell character looks like: body size and colour, its hem, its eyes and any
@@ -49,6 +49,11 @@ export interface CellLook {
   antenna: string | null;
   /** Flat pieces drawn on the front (glasses, a tie, a clipboard...). */
   extras: readonly Extra[];
+  /**
+   * A pencil drawing of the whole character (see drawn-cast). If it has one, that's what
+   * stands in the scene and in its portrait, and the fields above are only a fallback.
+   */
+  drawn?: Drawn;
 }
 
 export interface EyeLook {
@@ -122,6 +127,7 @@ export const HR_LOOK: CellLook = {
     { drawing: tie('#c0404a'), size: 0.5, at: [0, 0.6] },
     { drawing: clipboard(), size: 0.36, at: [0.36, 0.42], rotation: -0.25 },
   ],
+  drawn: DRAWN.hr,
 };
 
 /**
@@ -151,6 +157,7 @@ export const GARY_LOOK: CellLook = {
     { drawing: snout('#e79aa5'), size: 0.14, at: [0, 0.8] },
     { drawing: folds(0.32, 2, 0.09), size: 0.72, at: [0, 0.52] },
   ],
+  drawn: DRAWN.gary,
 };
 
 /**
@@ -177,32 +184,7 @@ export const GARY_DRY_LOOK: CellLook = {
   blush: null,
   antenna: null,
   extras: [{ drawing: folds(0.24, 3, 0.06), size: 0.56, at: [0, 0.75] }],
-};
-
-/**
- * The grazer: a big, slow, lilac blob with heavy-lidded eyes and a fringe of cilia,
- * forever munching the mats. Not mean. Just in the way.
- */
-export const GRAZER_LOOK: CellLook = {
-  light: 0xb49ccc,
-  shade: 0x7d64a2,
-  width: 0.6,
-  height: 0.42,
-  flaps: 1.3,
-  eyes: {
-    drawing: beadEye('#1c1b22', 0.04),
-    size: 0.1,
-    spots: [
-      [-0.13, 0],
-      [0.13, 0],
-    ],
-    y: 0.95,
-    glint: { radius: 0.012, at: [0.013, 0.015] },
-    travel: [0.03, 0.015],
-  },
-  blush: null,
-  antenna: null,
-  extras: [{ drawing: cilia(0.28, '#9c84bc'), size: 0.7, at: [0, 1.5] }],
+  drawn: DRAWN.garyDry,
 };
 
 /** The player caught mid-blink: his ID photo. */
@@ -247,6 +229,7 @@ export const RECRUITER_LOOK: CellLook = {
     { drawing: smile(0.2), size: 0.5, at: [0, 0.76] },
     { drawing: badge(), size: 0.32, at: [0.42, 0.42] },
   ],
+  drawn: DRAWN.recruiter,
 };
 
 /**
@@ -263,6 +246,7 @@ export const MITO_LOOK: CellLook = {
   blush: null,
   antenna: null,
   extras: [{ drawing: cristae(0.17, '#c85a30'), size: 0.42, at: [0, 0.55] }],
+  drawn: DRAWN.mito,
 };
 
 /** Pam, from the next rock over: a round, mint-green gossip with big curious eyes. */
@@ -276,6 +260,7 @@ export const PAM_LOOK: CellLook = {
   blush: '#f0a0a8',
   antenna: null,
   extras: [],
+  drawn: DRAWN.pam,
 };
 
 /** Dennis: a grey, droopy cell who has been on shift since the Cambrian. */
@@ -289,6 +274,7 @@ export const DENNIS_LOOK: CellLook = {
   blush: null,
   antenna: null,
   extras: [],
+  drawn: DRAWN.dennis,
 };
 
 /**
@@ -305,6 +291,7 @@ export const PRINTER_LOOK: CellLook = {
   blush: '#e8a0a0',
   antenna: null,
   extras: [],
+  drawn: DRAWN.printer,
 };
 
 /**
@@ -321,6 +308,7 @@ export const STEVE_LOOK: CellLook = {
   blush: null,
   antenna: null,
   extras: [{ drawing: plaster(), size: 0.24, at: [0.2, 1.25], rotation: 0.5 }],
+  drawn: DRAWN.steve,
 };
 
 /** The eye glint drawing for a look. */
@@ -357,6 +345,7 @@ export const LYSO_LOOK: CellLook = {
   blush: '#f0a0b8',
   antenna: null,
   extras: [{ drawing: mop(), size: 0.5, at: [0.36, 0.6], rotation: -0.25 }],
+  drawn: DRAWN.lyso,
 };
 
 /**
@@ -373,18 +362,21 @@ export const LUMI_LOOK: CellLook = {
   blush: '#f0b0a0',
   antenna: '#f6e27a',
   extras: [{ drawing: badge(), size: 0.24, at: [0.18, 0.5] }],
+  drawn: DRAWN.lumi,
 };
 
 /** Gary, on his break: sunglasses on. */
 export const GARY_SUN_LOOK: CellLook = {
   ...GARY_LOOK,
   extras: [...GARY_LOOK.extras, { drawing: sunglasses(0.075, 0.05), size: 0.3, at: [0, 1.06] }],
+  drawn: DRAWN.garyShades,
 };
 
 /** Gary, on his break, with a sun hat (it's the visitor log, folded). */
 export const GARY_HAT_LOOK: CellLook = {
   ...GARY_SUN_LOOK,
   extras: [...GARY_SUN_LOOK.extras, { drawing: paperHat(), size: 0.36, at: [0.02, 1.62] }],
+  drawn: DRAWN.garyHat,
 };
 
 /**

@@ -1,5 +1,6 @@
 import { circle, decalCanvas, ellipse, type DecalPen } from './blob-decals';
 import { antennaDrawing, blushDrawing, css, glintDrawing, type CellLook } from './cell-look';
+import { drawnPortrait } from './drawn-cast';
 
 /** Portrait framing: model units shown, and canvas pixels per unit. */
 const FRAME = 1.3;
@@ -14,7 +15,9 @@ const cache = new Map<CellLook, HTMLCanvasElement>();
 export function portrait(look: CellLook): HTMLCanvasElement {
   let canvas = cache.get(look);
   if (!canvas) {
-    canvas = decalCanvas(FRAME, (pen) => drawCell(pen, look), 'shapes', PX_PER_UNIT);
+    canvas = look.drawn
+      ? drawnPortrait(look.drawn, FRAME, PX_PER_UNIT)
+      : decalCanvas(FRAME, (pen) => drawCell(pen, look), 'shapes', PX_PER_UNIT);
     cache.set(look, canvas);
   }
   return canvas;

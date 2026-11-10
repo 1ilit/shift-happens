@@ -31,6 +31,7 @@ function element<T extends HTMLElement>(selector: string): T {
  *             tidepool: clocked, shuttle
  *             leaf: inside (past the guard cells), five (5 PM, elevator open)
  *   ?map      map of all scenes with paths and key spots labelled
+ *   ?cast     character design sheet (redesign drafts beside the current looks)
  *   ?paint    background painting preview (&layout for the unpainted shapes, &scene=N)
  *   ?old      the previous version (title, campaign); ?step=N jumps into it
  */
@@ -40,6 +41,11 @@ function boot(): void {
   if (params.has('map')) {
     // Map of the scenes so far; doesn't start the game.
     void import('./art/map').then((m) => m.showSceneMap());
+    return;
+  }
+  if (params.has('cast')) {
+    // Character design sheet (Onboarding and the Office); doesn't start the game.
+    void import('./art/cast-sheet').then((m) => m.showCastSheet());
     return;
   }
   if (params.has('paint')) {

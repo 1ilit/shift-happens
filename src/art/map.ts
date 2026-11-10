@@ -124,10 +124,7 @@ const SCENES: MapScene[] = [
       { at: [560, 765], label: 'HR pops in' },
       ...(BUBBLY_POOL ? [{ at: [BUBBLY_POOL.x, BUBBLY_POOL.y] as Vec, label: 'bubbly pool' }] : []),
       ...(STILL_POOL
-        ? [
-            { at: [STILL_POOL.x, STILL_POOL.y] as Vec, label: 'still pool (ID photo)' },
-            { at: [STILL_POOL.x, STILL_POOL.y - 140] as Vec, label: 'grazer lane' },
-          ]
+        ? [{ at: [STILL_POOL.x, STILL_POOL.y] as Vec, label: 'still pool (ID photo)' }]
         : []),
       { at: CRACK, label: 'crack → microscope ledge' },
       { at: GARY_ROCK, label: "Gary's rock" },

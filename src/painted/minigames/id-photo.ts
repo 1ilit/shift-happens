@@ -9,7 +9,7 @@ import { FONT, rect, ring, wonky } from './draw';
 
 /**
  * The ID photo, up close: looking down into the still pool through HR's viewfinder.
- * The water keeps getting disturbed (a bubble, the grazer's wake, a speck landing) and
+ * The water keeps getting disturbed (a bubble, a speck landing) and
  * the blob keeps blinking. Press the shutter when the water's calm and his eye is open.
  * Clicking the water yourself only makes it worse.
  */

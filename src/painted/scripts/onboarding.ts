@@ -1,12 +1,11 @@
-import { audio } from '../../audio/audio';
-import { CRACK, GARY_ROCK, ONBOARDING_LANES, POOLS, SEEP } from '../../art/scenes/onboarding';
-import { GARY_DRY_LOOK, GARY_LOOK, GRAZER_LOOK, HR_LOOK } from '../../render/blob/cell-look';
+import { CRACK, GARY_ROCK, POOLS, SEEP } from '../../art/scenes/onboarding';
+import { GARY_DRY_LOOK, GARY_LOOK, HR_LOOK } from '../../render/blob/cell-look';
 import type { Actor } from '../actor';
 import { idPhotoKind, setIdPhoto } from '../cast';
 import { dripCatchCloseUp } from '../minigames/drip-catch';
 import { idPhotoCloseUp } from '../minigames/id-photo';
 import type { SceneApi } from '../scene-api';
-import { clampToWalkable, type Px } from '../walk';
+import type { Px } from '../walk';
 import { hop } from './moves';
 
 /**
@@ -14,7 +13,7 @@ import { hop } from './moves';
  * checklist. Three errands (ID photo, medical, meet your mentor), then HR waits by the
  * exit to stamp him approved. (No shifts yet: those start with his first real shift.)
  *
- * - ID photo: the still pool, guarded by a slow grazer that bonks you out of its way.
+ * - ID photo: the still pool.
  * - Medical: up through the crack to the microscope ledge (its own side area).
  * - Mentor: Gary, dried up on his rock. Carry him to the drip and he puffs back to life.
  */
@@ -248,7 +247,6 @@ function addErrands(api: SceneApi): void {
   });
 
   addGary(api);
-  if (still) addGrazer(api, [still.x, still.y - still.ry - 60]);
 }
 
 /** Gary, dried up on his rock; carried to the drip, he puffs back up and mentors you. */
@@ -372,65 +370,6 @@ function addGary(api: SceneApi): void {
         { who: 'gary', text: 'Still here. Still wet. Still mentoring.' },
         { who: 'gary', text: "I'll catch up with you. Eventually." },
       ]),
-  });
-}
-
-/**
- * The grazer: a big slow blob drifting back and forth along the near edge of the path,
- * right in front of the still pool, munching. Walking past along the far side is fine,
- * but stepping up to the pool means getting in its way, so you have to time it.
- */
-function addGrazer(api: SceneApi, guarding: Px): void {
-  const lane: [Px, Px] = [
-    clampToWalkable(ONBOARDING_LANES, [guarding[0] - 230, guarding[1]]),
-    clampToWalkable(ONBOARDING_LANES, [guarding[0] + 230, guarding[1]]),
-  ];
-  const grazer = api.addActor(GRAZER_LOOK, lane[0], 13);
-  grazer.speed = 0.42;
-  grazer.character.setMood('annoyed');
-  let bonks = 0;
-
-  // Back and forth, pausing at each end, and holding still while anyone's talking.
-  void (async () => {
-    for (let end = 1; ; end = 1 - end) {
-      await api.until(() => !api.isBusy());
-      await grazer.walkTo(lane[end] ?? lane[0], false);
-      await api.wait(1.2);
-    }
-  })();
-  // Paused mid-walk when a cutscene starts, then carries on.
-  api.onStep(() => {
-    if (api.isBusy() && grazer.walking) grazer.stop();
-  });
-
-  api.onStep(() => {
-    if (api.isBusy()) return;
-    const [px, py] = api.player.pos;
-    const [gx, gy] = grazer.pos;
-    // Bodies touching: the grazer is wide, so this reaches well out to the sides.
-    if (Math.hypot(px - gx, (py - gy) * 2.2) > 150) return;
-    const away = Math.sign(px - gx) || -1;
-    void api.cutscene(async () => {
-      api.player.stop();
-      api.player.character.setMood('annoyed');
-      api.player.character.boing(1);
-      audio.play('bonk');
-      grazer.character.boing(0.5);
-      const pushed = clampToWalkable(ONBOARDING_LANES, [px + away * 230, py]);
-      await hop(api, api.player, pushed, 0);
-      bonks++;
-      if (bonks === 3) api.achieve('bonk');
-      if (bonks === 1) {
-        await api.say([
-          {
-            who: 'narrator',
-            text: 'The grazer bonks you out of its way. It does not even look up.',
-          },
-          { who: 'narrator', text: 'It is very busy eating.' },
-        ]);
-      }
-      api.player.character.setMood(api.player.restMood);
-    });
   });
 }
 

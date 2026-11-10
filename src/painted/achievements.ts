@@ -36,7 +36,6 @@ export const ACHIEVEMENTS = {
   mentor: { title: 'Just Add Water', description: 'Revive your mentor.' },
   clockin: { title: 'Punching In', description: 'Clock in for the very first time.' },
   nightowl: { title: 'Graveyard Shift', description: 'Work the night shift.' },
-  bonk: { title: 'Bonk', description: 'Get bonked by the grazer three times.', hidden: true },
   approved: { title: 'Probationary', description: 'Get through onboarding.' },
   squeak: {
     title: 'Rubber Duck Debugging',
