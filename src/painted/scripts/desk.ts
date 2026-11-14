@@ -1,7 +1,9 @@
 import { audio } from '../../audio/audio';
 import { circle, ellipse, type DecalPen } from '../../render/blob/blob-decals';
 import type { CloseUpSpec } from '../close-up';
+import { openComputer } from '../computer/computer';
 import type { SceneApi } from '../scene-api';
+import { WEEK } from '../shift';
 
 /**
  * The blob's desk, seen from above: a stone top with the dent he sits in, and the stuff
@@ -17,6 +19,18 @@ export function deskCloseUp(api: SceneApi): CloseUpSpec {
     size: [2.4, 1.5],
     drawing: drawDesk,
     items: [
+      {
+        id: 'computer',
+        label: 'Computer',
+        at: [0.1, 0.4],
+        radius: [0.27, 0.2],
+        use: () =>
+          openComputer(api.overlay, {
+            achieve: (id) => api.achieve(id),
+            hour: api.shift.hour,
+            day: WEEK[0]?.day ?? 'Monday',
+          }),
+      },
       {
         id: 'dent',
         label: 'The dent',
@@ -82,17 +96,6 @@ export function deskCloseUp(api: SceneApi): CloseUpSpec {
           ),
       },
       {
-        id: 'inbox',
-        label: 'Inbox',
-        at: [0.88, -0.25],
-        radius: [0.2, 0.2],
-        use: () =>
-          narrate(
-            '4,000,000 unread messages.',
-            "All of them are pheromones. Most of them just say 'FOOD?'",
-          ),
-      },
-      {
         id: 'calendar',
         label: 'Calendar',
         at: [-0.32, 0.44],
@@ -121,6 +124,19 @@ function drawDesk(pen: DecalPen): void {
   pen.solid(blob(0, 0, 1.12, 0.68), '#a39284');
   pen.solid(ellipse(-0.2, -0.05, 0.3, 0.16), '#7d6d64');
   pen.solid(ellipse(-0.2, -0.07, 0.24, 0.11), '#6a5b53', false);
+
+  // The computer: a chunky stone monitor, its screen glowing, with a keyboard in front.
+  pen.at(0.1, 0.42, () => {
+    pen.solid(roundRect(-0.26, -0.04, 0.52, 0.3, 0.04), '#8a7a6e');
+    pen.solid(roundRect(-0.22, 0.0, 0.44, 0.22, 0.02), '#7fc4c0');
+    pen.solid(roundRect(-0.2, 0.15, 0.13, 0.05, 0.01), '#f3eee2', false);
+    pen.solid(roundRect(-0.2, 0.07, 0.24, 0.035, 0.01), '#e8786c', false);
+    pen.solid(roundRect(-0.2, 0.03, 0.18, 0.025, 0.01), '#9cc46a', false);
+    pen.solid(roundRect(-0.05, -0.1, 0.1, 0.06, 0.01), '#7a6a60');
+    pen.solid(roundRect(-0.2, -0.2, 0.4, 0.08, 0.02), '#c4b8a8');
+    for (let k = 0; k < 7; k++)
+      pen.solid(rect(-0.15 + k * 0.05, -0.16, 0.03, 0.025), '#e8e0d2', false);
+  });
 
   // Rubber ducky: plump yellow body, round head, orange beak.
   pen.at(-0.78, 0.2, () => {
@@ -162,15 +178,6 @@ function drawDesk(pen: DecalPen): void {
   note(-0.02, -0.38, 0.1, '#f5e27a', ["DON'T", 'TRUST', 'THE BEAN']);
   note(0.27, -0.42, -0.08, '#f4b3c6', ['LUNCH =', 'WHATEVER', 'TOUCHES U']);
   note(0.52, -0.33, 0.06, '#a9d4ef', ['TURN IT', 'OFF & ON', '(mitosis)']);
-
-  // The inbox: a stack of stone tablets.
-  pen.at(0.88, -0.25, () => {
-    for (let k = 0; k < 4; k++) {
-      pen.solid(roundRect(-0.15 + k * 0.01, -0.14 + k * 0.035, 0.3, 0.16, 0.02), '#b7aea2');
-    }
-    pen.text('INBOX', 0.02, 0.03, 0.045);
-    pen.text('4,000,000', 0.02, -0.02, 0.04);
-  });
 
   // The calendar: one page, forever.
   pen.at(-0.32, 0.44, () => {

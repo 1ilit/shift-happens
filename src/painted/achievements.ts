@@ -85,6 +85,18 @@ export const ACHIEVEMENTS = {
   konami: { title: '30 Extra Lives', description: 'Enter the old code.', hidden: true },
   poke: { title: 'Stop Hitting Yourself', description: 'Poke yourself ten times.', hidden: true },
   doge: { title: 'Such Queue', description: 'Keep asking Dennis about the queue.', hidden: true },
+  phished: {
+    title: 'Free Nucleus',
+    description: 'Click the link in a spam email.',
+    hidden: true,
+  },
+  inboxzero: {
+    title: 'Inbox Zero',
+    description: 'Clear out your inbox. A feeling no cell has had before.',
+    hidden: true,
+  },
+  meaning: { title: 'Replicate', description: 'Ask Clade the meaning of life.', hidden: true },
+  declined: { title: 'Respectfully, No', description: 'Decline a meeting.', hidden: true },
 } as const satisfies Record<string, AchievementDef>;
 
 export type AchievementId = keyof typeof ACHIEVEMENTS;
