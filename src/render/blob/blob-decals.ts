@@ -23,8 +23,11 @@ export interface DecalPen {
   line(path: Path2D, width?: number): void;
   /** Draws with the origin moved to (x, y), and optionally rotated and scaled. */
   at(x: number, y: number, draw: () => void, rotation?: number, scale?: number): void;
-  /** Hand-written graphite text, centred on (x, y), `size` model units tall. */
-  text(text: string, x: number, y: number, size: number): void;
+  /**
+   * Hand-written graphite text, `size` model units tall, centred on (x, y), or starting
+   * at x with `align: 'left'`.
+   */
+  text(text: string, x: number, y: number, size: number, align?: 'center' | 'left'): void;
 }
 
 /** Handwriting for text on things (mugs, notes, signs). */
@@ -95,14 +98,14 @@ export function decalCanvas(
       draw();
       for (const ctx of all) ctx.restore();
     },
-    text(text, x, y, size) {
+    text(text, x, y, size, align = 'center') {
       lines.save();
       lines.translate(x, y);
       // The canvas is y-up; text is drawn y-down, so flip it back for the letters.
       lines.scale(size / 100, -size / 100);
       lines.fillStyle = GRAPHITE;
       lines.font = `700 100px ${HAND_FONT}`;
-      lines.textAlign = 'center';
+      lines.textAlign = align;
       lines.textBaseline = 'middle';
       lines.fillText(text, 0, 0);
       lines.restore();

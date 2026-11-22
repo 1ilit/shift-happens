@@ -62,7 +62,6 @@ const PATCH: readonly Px[] = [
 const PATCH_LIFT = 190;
 
 const DAY_TASKS = [
-  { id: 'clock', label: 'Clock in' },
   { id: 'lineup', label: 'Security training (see Mac)' },
   { id: 'oxygen', label: 'Help Ruby with the oxygen run' },
 ] as const;
@@ -112,7 +111,6 @@ export async function bloodScript(api: SceneApi): Promise<void> {
         ]);
         api.shift.clockIn();
         phase = 'day';
-        api.checklist.tick('clock');
         return;
       }
       if (phase === 'five') {
@@ -199,7 +197,6 @@ export async function bloodScript(api: SceneApi): Promise<void> {
     api.checklist.show('Wednesday', DAY_TASKS);
     api.shift.clockIn();
     phase = 'day';
-    api.checklist.tick('clock');
   }
   if (skipTo >= 1) {
     lineup.finish();
@@ -238,8 +235,12 @@ export async function bloodScript(api: SceneApi): Promise<void> {
         { who: 'hr', text: "You're in Security. The immune system! Report to Mac." },
         { who: 'chlo', text: '(muffled) It is DARK in here. No light! None! I am going to sleep.' },
         { who: 'mito', text: '(muffled) Finally, some peace. Goodnight, Chlo.' },
-        { who: 'hr', text: 'Clock in, sweetie. The clock is by the wall. Ba-dum!' },
+        { who: 'hr', text: 'I punched you in already, sweetie. On the clock! Ba-dum!' },
       ]);
+      audio.play('punch');
+      api.shift.clockIn();
+      phase = 'day';
+      await api.say([{ who: 'narrator', text: '*ka-CHUNK* Wednesday, 9:00 AM.' }]);
       api.checklist.show('Wednesday', DAY_TASKS);
       await hr.pop(false);
     });

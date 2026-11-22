@@ -21,6 +21,8 @@ export interface ComputerOptions {
   achieve(id: AchievementId): void;
   hour: number;
   day: string;
+  /** Whether the day-off request has been sent up yet. */
+  dayOffRequested(): boolean;
 }
 
 /** The apps, made once and kept (so the state lasts between visits). */
@@ -94,6 +96,7 @@ export function openComputer(overlay: HTMLElement, options: ComputerOptions): Pr
     achieve: (id) => options.achieve(id),
     hour: options.hour,
     day: options.day,
+    dayOffRequested: () => options.dayOffRequested(),
     toast: (text, from) => {
       const t = h('div', 'pc-toast', from ? h('b', '', from) : null, h('span', '', text));
       toasts.append(t);

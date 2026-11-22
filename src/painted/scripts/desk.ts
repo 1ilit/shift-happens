@@ -29,6 +29,8 @@ export function deskCloseUp(api: SceneApi): CloseUpSpec {
             achieve: (id) => api.achieve(id),
             hour: api.shift.hour,
             day: WEEK[0]?.day ?? 'Monday',
+            // Only once the form has been signed and stamped.
+            dayOffRequested: () => !['wish', 'goal', null].includes(api.career.request),
           }),
       },
       {

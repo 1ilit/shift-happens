@@ -17,6 +17,8 @@ interface Meeting {
   /** Can't be declined (and what it says if you try). */
   locked?: string;
   answer?: 'yes' | 'no' | 'maybe';
+  /** Only there once he has actually asked for the day off. */
+  dayOff?: true;
 }
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'] as const;
@@ -163,6 +165,7 @@ function thisWeek(): Meeting[] {
       start: 9,
       length: 9,
       title: '☀ Day off (requested)',
+      dayOff: true,
       kind: 'personal',
       where: 'Outside. In the sun.',
       who: [P.you],
@@ -234,7 +237,7 @@ export function cellendarApp(): PcApp {
   let ctx: PcContext | null = null;
 
   const meetings = (): Meeting[] => {
-    if (offset === 0) return week;
+    if (offset === 0) return ctx?.dayOffRequested() ? week : week.filter((m) => !m.dayOff);
     const other = OTHER_WEEKS[offset];
     return other ? DAYS.flatMap((_, d) => other[1](d)) : [];
   };

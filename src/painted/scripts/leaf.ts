@@ -3,7 +3,10 @@ import {
   AIR_POCKET,
   DEWDROP,
   GREEN_ENERGY,
+  LEAF_CLOCK,
+  LEAF_LUMI,
   LOOKOUT,
+  STARCH,
   STOMA,
   WAITING,
   XYLEM,
@@ -14,9 +17,12 @@ import {
   EUGLENA_LOOK,
   GUARD_LOOK,
   HR_LOOK,
+  LUMI_LOOK,
 } from '../../render/blob/cell-look';
+import { ellipse, type Drawing } from '../../render/blob/blob-decals';
 import type { Actor } from '../actor';
 import { idPhotoKind, setIdPhoto } from '../cast';
+import { TIME_CLOCK_SIZE, timeClock } from '../props';
 import type { SceneApi } from '../scene-api';
 import type { Px } from '../walk';
 import { hop } from './moves';
@@ -25,8 +31,13 @@ import { hop } from './moves';
  * Scene 5, "Inside the Leaf" (Act 2, Tuesday, from 11:00): Facilities' head office. Get
  * past the guard cells (security, and also the doors), help Chlo's Green Energy team hit
  * the quarterly sugar target (photosynthesis: light, water and CO₂; they have all the
- * light they could want), and Chlo moves in with you. At five, someone upstairs wants a
- * word: up the xylem to the glass ceiling (the canopy side area).
+ * light they could want), and Chlo moves in with you.
+ * Five o'clock: Green Energy goes home (no light, no work), but a leaf never closes.
+ * Punch in for the night shift. The doors (the guard cells) shut for the night, Lumi
+ * does her rounds, and the night crew's job is the one plants really do at night: unpack
+ * the day's sugar (stored as starch) and post it down the phloem to the rest of the plant.
+ * Five AM: punch out. At sunrise, someone upstairs wants a word: up the xylem to the
+ * glass ceiling (the canopy side area).
  */
 
 const ENERGISED_SPEED = 1.15;
@@ -40,8 +51,16 @@ const TASKS = [
   { id: 'sugar', label: 'Hit the sugar target' },
 ] as const;
 
-/** Hours each task takes: 11:00 in, five o'clock when the sugar's made. */
-const HOURS: Partial<Record<string, number>> = { co2: 2, water: 2, sugar: 2 };
+const NIGHT_TASKS = [
+  { id: 'starch', label: "Unpack the day's sugar" },
+  { id: 'post', label: 'Post it down the phloem' },
+] as const;
+
+/** Hours each task takes: 11:00 in, five o'clock when the sugar's made; nine to five at night. */
+const HOURS: Partial<Record<string, number>> = { co2: 2, water: 2, sugar: 2, starch: 4, post: 4 };
+
+/** Where the day is up to: the day shift, five o'clock, the night shift, five AM, morning. */
+type Phase = 'day' | 'five' | 'night' | 'dawn' | 'done';
 
 interface LeafState {
   /** The guard cells have let him in. */
@@ -51,8 +70,9 @@ interface LeafState {
   delivered: Set<'co2' | 'water'>;
   /** Chlo's inside him now. */
   chlo: boolean;
-  /** Five o'clock: the elevator's open to him. */
+  /** Sunrise: the elevator's open to him. */
   upstairs: boolean;
+  phase: Phase;
 }
 
 export async function leafScript(api: SceneApi): Promise<void> {
@@ -75,6 +95,7 @@ export async function leafScript(api: SceneApi): Promise<void> {
     delivered: new Set(),
     chlo: false,
     upstairs: false,
+    phase: 'day',
   };
   addGuards(api, state);
   addChlo(api, state);
@@ -82,6 +103,66 @@ export async function leafScript(api: SceneApi): Promise<void> {
   addSupplies(api, state);
   addXylem(api, state);
   addLobby(api, state);
+  addStarch(api);
+  addLumi(api);
+
+  // The time clock: in for the night at five, out at five in the morning.
+  api.addProp(timeClock(), LEAF_CLOCK, TIME_CLOCK_SIZE);
+  api.addHotspot({
+    id: 'time-clock',
+    label: 'Time clock',
+    at: [LEAF_CLOCK[0], LEAF_CLOCK[1] - 100],
+    radius: [70, 110],
+    standAt: [LEAF_CLOCK[0] + 20, LEAF_CLOCK[1] + 140],
+    use: async () => {
+      if (state.phase === 'five') {
+        audio.play('punch');
+        await api.say([{ who: 'narrator', text: '*ka-CHUNK* Out. *ka-CHUNK* Back in.' }]);
+        api.checklist.tick('punch');
+        state.phase = 'night';
+        await api.shift.change('night', 21);
+        api.checklist.show('Night shift', NIGHT_TASKS);
+        await nightfall(api);
+        return;
+      }
+      if (state.phase === 'dawn') {
+        await morning();
+        return;
+      }
+      await api.say([
+        {
+          who: 'narrator',
+          text:
+            state.phase === 'night'
+              ? 'Night shift. The clock ticks very quietly, so as not to wake Green Energy.'
+              : 'The leaf has a time clock too. Of course it does. You are on the clock.',
+        },
+      ]);
+    },
+  });
+
+  /** Five AM, punched out: sunrise, and someone upstairs would like a word. */
+  const morning = async (): Promise<void> => {
+    audio.play('punch');
+    await api.say([{ who: 'narrator', text: '*ka-CHUNK* Clocked out.' }]);
+    api.checklist.tick('out');
+    state.phase = 'done';
+    await api.shift.change('day', 6);
+    hr.pos = [player.pos[0] + 220, player.pos[1]];
+    await hr.pop(true);
+    await api.say([
+      { who: 'hr', text: 'Good morning! A day AND a night in Facilities! Look at you go!' },
+      { who: 'hr', text: 'Someone upstairs would like to see you. All the way upstairs.' },
+      { who: 'hr', text: 'Take the elevator. The xylem. It only goes up. Like you, sweetie!' },
+      {
+        who: 'hr',
+        text: 'Quick, before sunrise. The view up there is lovely. Not that you get it.',
+      },
+    ]);
+    state.upstairs = true;
+    api.checklist.show('Sunrise', [{ id: 'up', label: 'Ride the xylem up' }]);
+    await hr.pop(false);
+  };
 
   api.onDispose(
     api.checklist.onTick((id) => {
@@ -95,8 +176,8 @@ export async function leafScript(api: SceneApi): Promise<void> {
       api.say([{ who: 'narrator', text: 'You are inside a leaf. There is no way out but up.' }]),
   );
 
-  // Development: skipping ahead (?at=inside|five).
-  const skipTo = ['inside', 'five'].indexOf(api.checkpoint ?? '');
+  // Development: skipping ahead (?at=inside|five|night|dawn).
+  const skipTo = ['inside', 'five', 'night', 'dawn'].indexOf(api.checkpoint ?? '');
   await api.arrived;
   api.checklist.show('Tuesday · the leaf', TASKS);
   if (skipTo >= 0) state.open = true;
@@ -105,6 +186,20 @@ export async function leafScript(api: SceneApi): Promise<void> {
     state.briefed = true;
     state.chlo = true;
     for (const id of ['co2', 'water', 'sugar']) api.checklist.tick(id);
+  }
+  if (skipTo >= 2) {
+    state.phase = 'night';
+    player.pos = [LEAF_CLOCK[0] + 20, LEAF_CLOCK[1] + 140];
+    api.checklist.show("Five o'clock", [{ id: 'punch', label: 'Punch in for the night shift' }]);
+    api.checklist.tick('punch');
+    await api.shift.change('night', 21);
+    api.checklist.show('Night shift', NIGHT_TASKS);
+  }
+  if (skipTo >= 3) {
+    state.phase = 'dawn';
+    api.checklist.tick('starch');
+    api.checklist.tick('post');
+    api.checklist.show('Five AM', [{ id: 'out', label: 'Punch out' }]);
   }
   if (skipTo < 0) {
     await api.say([
@@ -117,22 +212,60 @@ export async function leafScript(api: SceneApi): Promise<void> {
     ]);
   }
 
-  // Five o'clock: the sugar's made, and someone upstairs would like a word.
+  // Five o'clock: the sugar's made. The day crew goes home; Facilities doesn't.
   await api.until(() => api.checklist.isDone('sugar') && !api.isBusy());
+  if (state.phase === 'day')
+    await api.cutscene(async () => {
+      player.stop();
+      audio.play('bell');
+      await api.say([{ who: 'narrator', text: "*DING DING* Five o'clock." }]);
+      hr.pos = [player.pos[0] + 220, player.pos[1]];
+      await hr.pop(true);
+      await api.say([
+        { who: 'hr', text: 'What a Tuesday! Two departments in one Associate!' },
+        { who: 'hr', text: 'Green Energy clocks off at sunset. No light, no work. Lucky them.' },
+        { who: 'hr', text: 'But a leaf never really closes. Facilities runs nights!' },
+        { who: 'hr', text: 'Punch in at the clock by the door, sweetie. Night shift!' },
+        { who: 'you', text: '...', mood: 'sad' },
+      ]);
+      state.phase = 'five';
+      api.checklist.show("Five o'clock", [{ id: 'punch', label: 'Punch in for the night shift' }]);
+      await hr.pop(false);
+    });
+
+  // Five in the morning: the night's work done.
+  await api.until(() => api.checklist.isDone('post') && !api.isBusy());
+  if (state.phase === 'night')
+    await api.cutscene(async () => {
+      player.stop();
+      audio.play('bell');
+      await api.say([
+        { who: 'narrator', text: '*DING DING* Five AM. The night shift is over.' },
+        { who: 'mito', text: '(muffled) Already? I was just getting going.' },
+      ]);
+      state.phase = 'dawn';
+      api.checklist.show('Five AM', [{ id: 'out', label: 'Punch out' }]);
+    });
+}
+
+/** Sunset in the leaf: the light goes, Green Energy powers down, and Mito perks up. */
+async function nightfall(api: SceneApi): Promise<void> {
   await api.cutscene(async () => {
-    player.stop();
-    audio.play('bell');
-    await api.say([{ who: 'narrator', text: "*DING DING* Five o'clock." }]);
-    hr.pos = [player.pos[0] + 220, player.pos[1]];
-    await hr.pop(true);
     await api.say([
-      { who: 'hr', text: 'What a Tuesday! Two departments in one Associate!' },
-      { who: 'hr', text: 'Someone upstairs would like to see you. All the way upstairs.' },
-      { who: 'hr', text: 'Take the elevator. The xylem. It only goes up. Like you, sweetie!' },
+      { who: 'narrator', text: 'The light through the ceiling goes orange, then pink, then out.' },
+      {
+        who: 'narrator',
+        text: 'All along the cubicle row, the chloroplasts power down. Asleep at their desks.',
+      },
+      { who: 'chlo', text: '(muffled) No light... no work... night night...' },
+      { who: 'mito', text: '(muffled) Finally. The night shift. MY shift.' },
+      {
+        who: 'mito',
+        text: '(muffled) Plants stop making sugar after dark. I never stop burning it.',
+      },
+      { who: 'guards', text: '(from the door) Closing for the night! Stomata shut in the dark!' },
+      { who: 'narrator', text: 'Somewhere in the dark, something starts to glow.' },
     ]);
-    state.upstairs = true;
-    api.checklist.show("Five o'clock", [{ id: 'up', label: 'Ride the xylem up' }]);
-    await hr.pop(false);
   });
 }
 
@@ -231,11 +364,42 @@ function addGuards(api: SceneApi, state: LeafState): void {
     if (state.open) return;
     if (player.pos[0] > STOMA[0] - 60) player.pos = [STOMA[0] - 60, player.pos[1]];
   });
+  // Stomata shut at night (it saves water), and open again with the light.
+  api.shift.onChange((shift) => {
+    if (!state.open) return;
+    const night = shift === 'night';
+    left.size = night ? 1 : 1.15;
+    right.size = night ? 1 : 1.15;
+    for (const g of [left, right]) g.character.setMood(night ? 'sleepy' : 'determined');
+    void hop(api, left, [STOMA[0] + (night ? 70 : 60), STOMA[1] + (night ? -20 : -95)], 0);
+    void hop(api, right, [STOMA[0] + (night ? 70 : 60), STOMA[1] + (night ? 40 : 95)], 0);
+  });
+  // Shut, they keep him in: there's no going back out to the lobby until morning.
+  api.onStep(() => {
+    if (!state.open || api.shift.now !== 'night') return;
+    if (player.pos[0] < STOMA[0] + 160) player.pos = [STOMA[0] + 160, player.pos[1]];
+  });
+  api.addHotspot({
+    id: 'guards-night',
+    cursor: 'talk',
+    label: 'Guard cells (shut)',
+    shift: 'night',
+    at: [STOMA[0] + 70, STOMA[1] - 60],
+    radius: [90, 130],
+    standAt: [STOMA[0] + 180, STOMA[1]],
+    use: () =>
+      api.say([
+        { who: 'guards', text: '(left) Closed. Night. Stomata shut in the dark.' },
+        { who: 'guards', text: '(right) No light, no sugar, no point letting the water out.' },
+        { who: 'guards', text: '(left) We open at sunrise. Not a minute before. Union rules.' },
+      ]),
+  });
 
   api.addHotspot({
     id: 'guards',
     cursor: 'talk',
     label: 'Guard cells',
+    shift: 'day',
     at: [STOMA[0] + 70, STOMA[1] - 60],
     radius: [90, 130],
     standAt: [STOMA[0] - 80, STOMA[1]],
@@ -380,7 +544,14 @@ function addTeam(api: SceneApi): void {
   team.forEach(([at, lines], i) => {
     const member: Actor = api.addActor(CHLORO_LOOK, at, 64 + i);
     member.lookAt = () => [player.pos[0], player.pos[1] - 60];
-    member.character.setMood(i ? 'sad' : 'happy');
+    const mood = i ? 'sad' : 'happy';
+    member.character.setMood(mood);
+    member.restMood = mood;
+    // No light, no work: asleep at their desks all night.
+    api.shift.onChange((shift) => {
+      member.restMood = shift === 'night' ? 'sleepy' : mood;
+      member.character.setMood(member.restMood);
+    });
     api.addHotspot({
       id: `team-${i}`,
       cursor: 'talk',
@@ -388,7 +559,12 @@ function addTeam(api: SceneApi): void {
       at: [at[0], at[1] - 40],
       radius: [60, 50],
       standAt: [at[0], at[1] + 80],
-      use: () => api.say(lines.map((text) => ({ who: 'narrator' as const, text: `"${text}"` }))),
+      use: () =>
+        api.say(
+          (api.shift.now === 'night' ? ['Zzz... photons... five more minutes...'] : lines).map(
+            (text) => ({ who: 'narrator' as const, text: `"${text}"` }),
+          ),
+        ),
     });
   });
 }
@@ -469,11 +645,157 @@ function addXylem(api: SceneApi, state: LeafState): void {
     at: [XYLEM[0] + 70, XYLEM[1] - 200],
     radius: [45, 120],
     standAt: [XYLEM[0] + 60, XYLEM[1] + 40],
-    use: () =>
-      api.say([
+    use: async () => {
+      if (api.holding.has('starch')) {
+        await api.say([
+          {
+            who: 'narrator',
+            text: 'A sign on the chute: SUGAR ONLY. NO STARCH. NIGHT CREW, PLEASE.',
+          },
+          {
+            who: 'narrator',
+            text: 'You break the granule down, chain by chain, into little sugars.',
+          },
+          { who: 'mito', text: '(muffled) I will just take one. For respiration. Night snack.' },
+        ]);
+        api.holding.drop();
+        audio.play('slurp', { pitch: 0.8 });
+        await api.say([
+          { who: 'narrator', text: '*fwoomp* Down the phloem, to the stem, the roots, the lot.' },
+          {
+            who: 'narrator',
+            text: 'The plant grows overnight on sugar made in the day. Somebody posts it.',
+          },
+        ]);
+        api.checklist.tick('post');
+        return;
+      }
+      await api.say([
         { who: 'narrator', text: 'The phloem: sugar going down, to the rest of the plant.' },
-        { who: 'narrator', text: 'Xylem up, phloem down. Never mix them up. Someone did once.' },
-      ]),
+        {
+          who: 'narrator',
+          text:
+            api.shift.now === 'night' && !api.checklist.isDone('post')
+              ? "It runs all night. Tonight's sugar isn't packed for it yet."
+              : 'Xylem up, phloem down. Never mix them up. Someone did once.',
+        },
+      ]);
+    },
+  });
+}
+
+/**
+ * The starch basket in the Green Energy nook. By day the team makes more sugar than it
+ * can ship, so it packs the rest as starch; at night someone has to unpack it and post
+ * it down the phloem. (Leaves really do this.) That someone is the night shift.
+ */
+function addStarch(api: SceneApi): void {
+  api.addProp(starchBasket(), STARCH, [110, 90]);
+  api.addHotspot({
+    id: 'starch',
+    label: 'Starch basket',
+    at: [STARCH[0], STARCH[1] - 45],
+    radius: [60, 50],
+    standAt: [GREEN_ENERGY[0], GREEN_ENERGY[1] + 60],
+    use: async () => {
+      if (api.shift.now !== 'night') {
+        await api.say([
+          {
+            who: 'narrator',
+            text: 'STARCH. The sugar Green Energy makes but cannot ship, packed for later.',
+          },
+          {
+            who: 'narrator',
+            text: 'Someone unpacks it at night. Not them. They are asleep by then.',
+          },
+        ]);
+        return;
+      }
+      if (api.checklist.isDone('starch')) {
+        await api.say([{ who: 'narrator', text: 'Empty. Green Energy will refill it tomorrow.' }]);
+        return;
+      }
+      if (!api.holding.empty) {
+        await api.say([{ who: 'narrator', text: 'Your pseudopods are full.' }]);
+        return;
+      }
+      api.holding.take('starch', 'A granule of starch');
+      await api.say([
+        { who: 'narrator', text: 'You lift out a starch granule. It has rings, like a tree.' },
+        {
+          who: 'narrator',
+          text: "One ring per hour of sunlight. It's the whole of today, in a lump.",
+        },
+      ]);
+      api.checklist.tick('starch');
+    },
+  });
+}
+
+/** A woven basket of starch granules (pale, with growth rings). */
+function starchBasket(): Drawing {
+  return (pen) => {
+    const grains: [number, number, number, number][] = [
+      [-0.24, 0.08, 0.2, 0.16],
+      [0.06, 0.16, 0.22, 0.18],
+      [0.3, 0.06, 0.18, 0.15],
+    ];
+    for (const [x, y, rx, ry] of grains) {
+      pen.solid(ellipse(x, y, rx, ry, -0.2), '#f4efdc');
+      pen.line(ellipse(x + 0.02, y - 0.01, rx * 0.6, ry * 0.6, -0.2), 1.2);
+      pen.line(ellipse(x + 0.03, y - 0.02, rx * 0.25, ry * 0.25, -0.2), 1.2);
+    }
+    const basket = new Path2D();
+    basket.moveTo(-0.5, 0.02);
+    basket.lineTo(0.5, 0.02);
+    basket.lineTo(0.42, -0.44);
+    basket.lineTo(-0.42, -0.44);
+    basket.closePath();
+    pen.solid(basket, '#c9a46a');
+    const weave = new Path2D();
+    for (const y of [-0.12, -0.28]) {
+      weave.moveTo(-0.46, y);
+      weave.lineTo(0.46, y);
+    }
+    pen.line(weave, 1.2);
+    pen.text('STARCH', 0, -0.2, 0.12);
+  };
+}
+
+/**
+ * Lumi, night security, on her rounds: a dinoflagellate, so in a leaf at night she's the
+ * only light there is. She was in the vent office on Monday; night security goes
+ * wherever the night is.
+ */
+function addLumi(api: SceneApi): void {
+  const lumi = api.addActor(LUMI_LOOK, LEAF_LUMI, 67);
+  lumi.shift = 'night';
+  lumi.facing = -1;
+  lumi.lookAt = () => [api.player.pos[0], api.player.pos[1] - 60];
+  let talks = 0;
+  api.addHotspot({
+    id: 'lumi',
+    cursor: 'talk',
+    label: 'Night security',
+    shift: 'night',
+    at: () => [lumi.pos[0], lumi.pos[1] - 60],
+    radius: [70, 80],
+    standAt: [LEAF_LUMI[0] + 140, LEAF_LUMI[1]],
+    use: () => {
+      talks++;
+      if (talks === 1) {
+        return api.say([
+          { who: 'lumi', text: 'Halt! Night security. ...Oh. Blink photo. From the vent office.' },
+          { who: 'lumi', text: 'They moved me. Night security goes wherever the night is.' },
+          { who: 'lumi', text: "In a leaf, at night, I'm the only light. Green Energy hates me." },
+          { who: 'lumi', text: 'They keep trying to photosynthesise off me in their sleep.' },
+        ]);
+      }
+      return api.say([
+        { who: 'lumi', text: 'Night shift tip: nothing ever happens. That is still the tip.' },
+        { who: 'lumi', text: 'Except the sugar. The sugar happens. Go and post it.' },
+      ]);
+    },
   });
 }
 

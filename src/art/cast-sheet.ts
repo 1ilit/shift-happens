@@ -13,13 +13,13 @@ import {
   STEVE_LOOK,
   type CellLook,
 } from '../render/blob/cell-look';
-import { CAST_DRAWINGS, DRAWN_FRAME, DRAWN_LIFT } from '../render/blob/drawn-cast';
+import { BLOB_DRAWINGS, CAST_DRAWINGS, DRAWN_FRAME, DRAWN_LIFT } from '../render/blob/drawn-cast';
 import { portrait } from '../render/blob/portrait';
 
 /**
  * `?cast`: a design sheet for the cast of Onboarding and the Office. Each character is
- * redrawn to look like its real species, in the same coloured pencil as the backgrounds,
- * next to how it looks in the game. The drawings themselves are in render/blob/drawn-cast.
+ * redrawn as a blob like the player (same gumdrop body and hem; Gary and Mito keep their
+ * own shapes), next to how it looks in the game. The drawings themselves are in render/blob/drawn-cast.
  */
 
 const FONT = "'Gaegu', 'Comic Sans MS', cursive";
@@ -48,9 +48,9 @@ const ONBOARDING: readonly CastCard[] = [
     name: 'HR',
     species: 'Paramecium',
     role: 'Onboarding, photo, medical',
-    note: 'A chunky pink slipper fringed with little cilia, the fold of her oral groove (her open-door policy), two faint star vacuoles, freckles, and her glasses, tie and clipboard.',
+    note: 'Built like you: a taller pink gumdrop with his soft hem. Paramecium cilia fringing her top and sides, the fold of her oral groove, glasses, tie and clipboard.',
     now: HR_LOOK,
-    draw: CAST_DRAWINGS.hr,
+    draw: BLOB_DRAWINGS.hr,
   },
   {
     name: 'Gary',
@@ -75,57 +75,57 @@ const OFFICE: readonly CastCard[] = [
     name: 'The Recruiter',
     species: 'Amoeba proteus',
     role: 'Talent Acquisition',
-    note: 'A big splat of pseudopods: a nucleus, a vacuole, a previous hire still in onboarding inside it, a HIRING badge and a huge grin.',
+    note: 'A big lilac gumdrop reaching out with two pseudopods. Its nucleus, a vacuole and Mito inside (swallowed whole, never digested, still in onboarding), a HIRING badge and a huge grin.',
     now: RECRUITER_LOOK,
-    draw: CAST_DRAWINGS.recruiter,
+    draw: BLOB_DRAWINGS.recruiter,
   },
   {
     name: 'Pam',
     species: 'Diatom',
     role: 'Day shift, gossip',
-    note: 'Lives in a glass house: a round pillbox seen a little from the side, rays and a ring of pores in her glass, golden chloroplasts glowing through.',
+    note: 'A gold gumdrop in her glass house: a clear glass band with a ring of pores round her middle, a glass lid on top, golden chloroplasts glowing through.',
     now: PAM_LOOK,
-    draw: CAST_DRAWINGS.pam,
+    draw: BLOB_DRAWINGS.pam,
   },
   {
     name: 'Dennis',
     species: 'Cyanothece',
     role: 'Night shift, same desk',
-    note: 'A cyanobacterium that really does its nitrogen-fixing only at night. Rings of thylakoids inside, a night cap with a moon, bags under his eyes.',
+    note: 'A sleepy teal gumdrop in a night cap with a moon. Thylakoid rings inside (he fixes nitrogen only at night), bags under his eyes.',
     now: DENNIS_LOOK,
-    draw: CAST_DRAWINGS.dennis,
+    draw: BLOB_DRAWINGS.dennis,
   },
   {
     name: 'The printer',
     species: 'Budding yeast',
     role: 'Stuck mid-print',
-    note: 'The mother cell straining, the bud stuck coming out of her: a bud-scar ring for every copy before, a drop of sweat, and a PAPER JAM note.',
+    note: 'A cream gumdrop with its bud (a little copy of itself) stuck halfway out of the top. Bud scars from every copy before, a drop of sweat, PAPER JAM.',
     now: PRINTER_LOOK,
-    draw: CAST_DRAWINGS.printer,
+    draw: BLOB_DRAWINGS.printer,
   },
   {
     name: 'Steve',
     species: 'Chlamydomonas',
     role: 'Lost his flagellum',
-    note: 'One flagellum left and a plaster where the other was; his cup-shaped chloroplast, a red eyespot freckle, and a crease where he got crumpled.',
+    note: 'A green gumdrop with one flagellum left and a plaster where the other was. His cup-shaped chloroplast, a red eyespot, a crumple crease.',
     now: STEVE_LOOK,
-    draw: CAST_DRAWINGS.steve,
+    draw: BLOB_DRAWINGS.steve,
   },
   {
     name: 'Lyso',
     species: 'Lysosome',
     role: 'Night janitor',
-    note: 'A calm bubble with his membrane showing and little chomping enzymes inside, leaning on his mop. Breaks down the office’s waste.',
+    note: 'A calm violet gumdrop with little chomping enzymes inside, leaning on his mop.',
     now: LYSO_LOOK,
-    draw: CAST_DRAWINGS.lyso,
+    draw: BLOB_DRAWINGS.lyso,
   },
   {
     name: 'Lumi',
     species: 'Dinoflagellate',
     role: 'Night security',
-    note: 'Armour plates, a flagellum rippling in the groove round her waist and another trailing behind, a lantern on her horn, a security star. She glows.',
+    note: 'A glowing teal gumdrop: a lantern on her horn, the groove round her waist with a flagellum rippling in it, a trailing flagellum, a security star.',
     now: LUMI_LOOK,
-    draw: CAST_DRAWINGS.lumi,
+    draw: BLOB_DRAWINGS.lumi,
   },
 ];
 
@@ -145,7 +145,7 @@ export function showCastSheet(): void {
     title.style.cssText = 'margin:0;font-size:44px';
     const sub = document.createElement('p');
     sub.textContent =
-      'Redesign draft: each character as its real species, in the backgrounds’ coloured pencil. Small inset: how they look now.';
+      'Everyone built like the player (the same gumdrop body and soft, uneven hem), species shown in the details. Gary and Mito stay as they are. Small inset: how they look in the game now.';
     sub.style.cssText = 'margin:-18px 0 0;font-size:22px;opacity:0.75';
     page.append(title, sub, section('Onboarding', ONBOARDING), section('The Office', OFFICE));
     document.body.replaceChildren(page);

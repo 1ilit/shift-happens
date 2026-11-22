@@ -76,32 +76,6 @@ function oval(rx: number, ry: number): (a: number) => number {
   return (a) => (rx * ry) / Math.hypot(ry * Math.cos(a), rx * Math.sin(a));
 }
 
-/** The outline of overlapping circles, as one shape: sampled round their middle. */
-function merged(
-  circles: readonly [number, number, number][],
-  cx: number,
-  cy: number,
-  n = 26,
-): Vec[] {
-  const out: Vec[] = [];
-  for (let k = 0; k < n; k++) {
-    const a = (k / n) * Math.PI * 2;
-    const [ux, uy] = [Math.cos(a), Math.sin(a)];
-    let best = 0;
-    for (const [x, y, r] of circles) {
-      // How far along the ray from (cx, cy) this circle reaches.
-      const ox = cx - x;
-      const oy = cy - y;
-      const b = ox * ux + oy * uy;
-      const c = ox * ox + oy * oy - r * r;
-      const disc = b * b - c;
-      if (disc >= 0) best = Math.max(best, -b + Math.sqrt(disc));
-    }
-    out.push([cx + ux * best, cy + uy * best]);
-  }
-  return out;
-}
-
 /** A tapering strand along a quadratic curve (a flagellum), rounded at the tip. */
 function strand(a: Vec, c: Vec, b: Vec, w0: number, w1: number): Path2D {
   const left: Vec[] = [];
@@ -398,13 +372,13 @@ const drawYou: Drawing = (pen) => {
     [-0.22, 0.04],
     [-0.32, -0.16],
     [-0.35, -0.4],
-    [-0.32, -0.51],
-    [-0.235, -0.545],
-    [-0.12, -0.47],
-    [0, -0.545],
-    [0.12, -0.47],
-    [0.235, -0.545],
-    [0.32, -0.51],
+    [-0.33, -0.5],
+    [-0.25, -0.548],
+    [-0.13, -0.522],
+    [-0.02, -0.552],
+    [0.1, -0.53],
+    [0.23, -0.55],
+    [0.325, -0.505],
     [0.35, -0.4],
     [0.32, -0.16],
     [0.22, 0.04],
@@ -417,139 +391,6 @@ const drawYou: Drawing = (pen) => {
   pen.solid(circle(-0.03, -0.2, 0.011), '#ffffff', false);
   pen.solid(ellipse(-0.2, -0.24, 0.036, 0.02), '#e895ac', false);
   pen.solid(ellipse(0.2, -0.24, 0.036, 0.02), '#e895ac', false);
-};
-
-/** HR: a Paramecium. A tall pink slipper with a soft fringe of cilia, and her glasses. */
-const drawHr: Drawing = (pen) => {
-  shadow(pen, 0.27);
-  const BODY = '#f4a9c4';
-  const DEEP = '#d8739a';
-  const PALE = '#fbd6e3';
-  // A chunky slipper, like a real Paramecium: a rounded top, fullest low down, a soft
-  // blunt point at the bottom, and the dip of her oral groove in one side.
-  const cy = -0.2;
-  const near = (a: number, a0: number, w: number): number => {
-    const d = Math.atan2(Math.sin(a - a0), Math.cos(a - a0));
-    return Math.exp(-((d / w) ** 2));
-  };
-  const r = (a: number): number =>
-    oval(0.25, 0.33)(a) * (1 - 0.13 * Math.sin(a)) -
-    0.05 * near(a, -0.05, 0.3) +
-    0.02 * near(a, -Math.PI / 2, 0.25);
-  // Her cilia: a fringe of short soft hairs all the way round, behind her body.
-  const hairs = 46;
-  for (let k = 0; k < hairs; k++) {
-    const a = ((k + 0.5) / hairs) * Math.PI * 2;
-    const sway = Math.sin(k * 1.9) * 0.2 - 0.25;
-    const at = (d: number, turn: number): Vec => [
-      Math.cos(a + turn) * (r(a) + d),
-      cy + Math.sin(a + turn) * (r(a) + d),
-    ];
-    pen.solid(
-      strand(at(-0.02, 0), at(0.016, sway * 0.04), at(0.034, sway * 0.1), 0.02, 0.011),
-      '#e58fb0',
-      false,
-    );
-  }
-  shaded(pen, blob(ring(0, cy, r, 40)), BODY);
-  // The oral groove: a soft fold curling in from the dip, down to her little cell mouth.
-  mark(pen, arcPoints(0.25, -0.33, 0.13, 0.13, Math.PI * 0.55, Math.PI * 1.02, 20), DEEP, 0.011);
-  pen.solid(ellipse(0.125, -0.345, 0.016, 0.012), DEEP, false);
-  // Her two contractile vacuoles: faint little stars, one on her brow, one low down.
-  for (const [vx, vy] of [
-    [0.11, 0.05],
-    [-0.02, -0.5],
-  ] as const) {
-    for (let k = 0; k < 6; k++) {
-      const a = (k / 6) * Math.PI * 2 + 0.3;
-      mark(
-        pen,
-        [
-          [vx, vy],
-          [vx + Math.cos(a) * 0.038, vy + Math.sin(a) * 0.038],
-        ],
-        PALE,
-        0.007,
-      );
-    }
-    pen.solid(circle(vx, vy, 0.016), PALE, false);
-  }
-  // Freckles (her trichocysts), a few clusters.
-  for (const [fx, fy] of [
-    [-0.12, 0.07],
-    [-0.17, -0.42],
-    [0.15, -0.46],
-  ] as const)
-    for (const [dx, dy] of [
-      [0, 0],
-      [0.02, 0.012],
-      [-0.016, 0.016],
-      [0.006, -0.02],
-    ] as const)
-      pen.solid(circle(fx + dx, fy + dy, 0.006), DEEP, false);
-  // Her face, with her round glasses.
-  const fy = -0.12;
-  face(pen, -0.02, fy, { blush: '#e8799c', apart: 0.068 });
-  for (const side of [-1, 1])
-    pen.line(
-      ring(side * 0.078 - 0.02, fy, () => 0.052, 20).reduce(
-        (path, [x, y], k) => (k ? path.lineTo(x, y) : path.moveTo(x, y), path),
-        new Path2D(),
-      ),
-      2.2,
-    );
-  pen.line(curve([-0.046, fy + 0.006], [-0.02, fy + 0.016], [0.006, fy + 0.006]), 2.2);
-  // A little red tie: a soft knot and a rounded blade.
-  pen.solid(
-    blob([
-      [-0.02, -0.25],
-      [-0.045, -0.27],
-      [-0.058, -0.36],
-      [-0.02, -0.405],
-      [0.018, -0.36],
-      [0.005, -0.27],
-    ]),
-    '#e0606c',
-  );
-  pen.solid(blob(ring(-0.02, -0.25, oval(0.032, 0.022), 10)), '#c84c5a');
-  // Her clipboard, tucked against her side in a tuft of cilia.
-  pen.at(
-    -0.29,
-    -0.33,
-    () => {
-      const board = new Path2D();
-      board.roundRect(-0.08, -0.105, 0.16, 0.21, 0.03);
-      pen.solid(board, '#d8a878');
-      const paper = new Path2D();
-      paper.roundRect(-0.06, -0.085, 0.12, 0.16, 0.018);
-      pen.solid(paper, '#fbf6ea', false);
-      for (const [y, w] of [
-        [0.03, 0.075],
-        [-0.003, 0.075],
-        [-0.036, 0.05],
-      ] as const)
-        mark(
-          pen,
-          [
-            [-0.037, y],
-            [-0.037 + w, y],
-          ],
-          '#b8a9c4',
-          0.011,
-        );
-      const clip = new Path2D();
-      clip.roundRect(-0.033, 0.08, 0.066, 0.038, 0.013);
-      pen.solid(clip, '#9a8e98');
-    },
-    0.2,
-  );
-  // A few cilia curling over its edge, holding it.
-  for (const dy of [-0.02, 0.015, 0.05])
-    pen.solid(
-      strand([-0.2, -0.3 + dy], [-0.225, -0.29 + dy], [-0.245, -0.3 + dy], 0.02, 0.012),
-      DEEP,
-      false,
-    );
 };
 
 /** Gary: a tardigrade. A long, chubby peach blob on four pairs of stubby nub legs. */
@@ -742,433 +583,513 @@ const drawMito: Drawing = (pen) => {
   face(pen, 0, cy + 0.055, { mouth: 'frown', brows: 'grumpy', blush: '#e6804a', apart: 0.07 });
 };
 
-/** The Recruiter: Amoeba proteus. A big lavender splat of pseudopods, very eager to acquire. */
-const drawRecruiter: Drawing = (pen) => {
-  shadow(pen, 0.5);
-  const BODY = '#b8b4f4';
-  const DEEP = '#8780dc';
-  const PALE = '#dedcfc';
-  const cy = -0.16;
-  shaded(
-    pen,
-    blob(
-      ring(
-        0,
-        cy,
-        (a) => {
-          const lobes = 0.075 * Math.cos(5 * a + 0.4) + 0.045 * Math.cos(3 * a - 1);
-          const flat = Math.sin(a) < -0.5 ? -0.08 * (-Math.sin(a) - 0.5) : 0;
-          return 0.37 + lobes + flat;
-        },
-        34,
-      ),
-    ),
-    BODY,
-  );
-  // Droplets it's let go of.
-  pen.solid(circle(0.47, 0.03, 0.03), BODY);
-  pen.solid(circle(-0.49, -0.05, 0.022), BODY);
-  pen.solid(circle(0.38, 0.19, 0.016), BODY);
-  // Inside: its nucleus, a contractile vacuole...
-  pen.solid(blob(ring(0.21, -0.33, oval(0.07, 0.055), 12)), DEEP, false);
-  pen.solid(circle(0.225, -0.32, 0.02), PALE, false);
-  pen.solid(circle(-0.25, 0.0, 0.04), PALE, false);
-  mark(pen, closed(arcPoints(-0.25, 0.0, 0.04, 0.04, 0, Math.PI * 2, 24)), DEEP, 0.007);
-  // ...and a food vacuole, with a previous hire still in onboarding.
-  pen.solid(circle(-0.2, -0.34, 0.07), PALE, false);
-  mark(pen, closed(arcPoints(-0.2, -0.34, 0.07, 0.07, 0, Math.PI * 2, 30)), DEEP, 0.007);
-  pen.solid(ellipse(-0.2, -0.345, 0.038, 0.034), '#9cc8ee', false);
-  pen.solid(circle(-0.2, -0.34, 0.013), INK, false);
-  freckles(pen, 0.05, -0.4, DEEP);
-  freckles(pen, -0.06, 0.12, DEEP);
-  freckles(pen, 0.3, -0.16, DEEP);
-  face(pen, 0, cy + 0.08, { mouth: 'grin', blush: '#9a8ee6', apart: 0.085 });
-  // Its name badge.
-  pen.at(
-    0.24,
-    0.04,
-    () => {
-      const badge = new Path2D();
-      badge.roundRect(-0.075, -0.042, 0.15, 0.084, 0.02);
-      pen.solid(badge, '#fbf6ea');
-      const band = new Path2D();
-      band.roundRect(-0.065, 0.012, 0.13, 0.022, 0.008);
-      pen.solid(band, '#e58fa6', false);
-      pen.text('HIRING', 0, -0.014, 0.032);
-    },
-    -0.15,
-  );
-};
+// ---- Everyone else: blobs like him ----
+//
+// Everyone built like him: the same gumdrop body with its soft, uneven hem, in their own
+// colour and proportions, with their species worn as a few small details (cilia, a cap,
+// a bud, a flagellum) and the house face of two dot eyes (the big eye stays his).
 
-/** Pam: a diatom. She lives in a glass house: a patterned mint pillbox. */
-const drawPam: Drawing = (pen) => {
+/** His body outline, in his units (with his soft, uneven hem). */
+const GUMDROP: readonly Vec[] = [
+  [0, 0.1],
+  [-0.22, 0.04],
+  [-0.32, -0.16],
+  [-0.35, -0.4],
+  [-0.33, -0.5],
+  [-0.25, -0.548],
+  [-0.13, -0.522],
+  [-0.02, -0.552],
+  [0.1, -0.53],
+  [0.23, -0.55],
+  [0.325, -0.505],
+  [0.35, -0.4],
+  [0.32, -0.16],
+  [0.22, 0.04],
+];
+
+/** A touch stubbier than him: this much as tall, and this much wider. */
+const SQUAT = 0.92;
+const WIDE = 1.03;
+
+/** A body shaped like his, `w` as wide and `h` as tall, standing on the ground at `x`. */
+function gumdrop(w: number, h: number, x = 0): Path2D {
+  return blob(GUMDROP.map(([px, py]) => [x + px * w * WIDE, GROUND + (py - GROUND) * h * SQUAT]));
+}
+
+/** A height on his body (his eye is at -0.16), on a body `h` times as tall. */
+function up(y: number, h: number): number {
+  return GROUND + (y - GROUND) * h * SQUAT;
+}
+
+/** Points round the top and sides of a gumdrop (for hairs, rims, glows). */
+function rim(w: number, h: number, from: number, to: number, n: number): Vec[] {
+  const cy = up(-0.22, h);
+  const ry = up(0.1, h) - cy;
+  return arcPoints(0, cy, 0.345 * w * WIDE, ry, from, to, n);
+}
+
+/** HR: a Paramecium. Pink and tall, fringed with cilia; glasses, tie and clipboard. */
+const blobHr: Drawing = (pen) => {
+  const [w, h] = [0.92, 1.18];
   shadow(pen, 0.34);
-  const BODY = '#a8e2c2';
-  const DEEP = '#5fb088';
-  const cy = -0.24;
-  const R = 0.3;
-  // The side of her box showing behind (the girdle band), then the round face of it.
-  pen.solid(blob(ring(0.04, cy - 0.03, () => R + 0.005, 24)), mix(BODY, '#4a3a6a', 0.3));
-  shaded(pen, blob(ring(0, cy, () => R, 28)), BODY);
-  // Golden chloroplasts glowing through the glass.
-  for (const a of [0.7, 2.3, 3.9, 5.5])
+  const BODY = '#f4a9c4';
+  const DEEP = '#d8739a';
+  // Cilia: a fringe of short hairs round her top and sides, behind her.
+  const cy = up(-0.22, h);
+  for (const [x, y] of rim(w, h, -0.2, Math.PI + 0.2, 30)) {
+    const dx = x;
+    const dy = y - cy;
+    const d = Math.hypot(dx, dy) || 1;
+    const [ux, uy] = [dx / d, dy / d];
     pen.solid(
-      ellipse(Math.cos(a) * 0.21, cy + Math.sin(a) * 0.21, 0.05, 0.036, a),
-      '#ecd486',
+      strand(
+        [x - ux * 0.02, y - uy * 0.02],
+        [x + ux * 0.02 - uy * 0.008, y + uy * 0.02 + ux * 0.008],
+        [x + ux * 0.045 - uy * 0.016, y + uy * 0.045 + ux * 0.016],
+        0.018,
+        0.01,
+      ),
+      '#e58fb0',
       false,
     );
-  // Her pattern: rays out to the edge, and a ring of tiny pores.
-  for (let k = 0; k < 26; k++) {
-    const a = (k / 26) * Math.PI * 2;
-    mark(
-      pen,
-      [
-        [Math.cos(a) * 0.17, cy + Math.sin(a) * 0.17],
-        [Math.cos(a) * 0.252, cy + Math.sin(a) * 0.252],
-      ],
-      DEEP,
-      0.008,
+  }
+  shaded(pen, gumdrop(w, h), BODY);
+  // Her oral groove: a soft fold down one side.
+  mark(
+    pen,
+    arcPoints(0.36, up(-0.34, h), 0.16, 0.14, Math.PI * 0.6, Math.PI * 1.02, 16),
+    DEEP,
+    0.01,
+  );
+  freckles(pen, -0.17, up(-0.42, h), DEEP);
+  const fy = up(-0.16, h);
+  face(pen, 0, fy, { blush: '#e8799c', apart: 0.07 });
+  for (const side of [-1, 1])
+    pen.line(
+      ring(side * 0.08, fy, () => 0.052, 20).reduce(
+        (path, [x, y], k) => (k ? path.lineTo(x, y) : path.moveTo(x, y), path),
+        new Path2D(),
+      ),
+      2.2,
     );
-  }
-  for (let k = 0; k < 34; k++) {
-    const a = (k / 34) * Math.PI * 2 + 0.1;
-    pen.solid(circle(Math.cos(a) * 0.272, cy + Math.sin(a) * 0.272, 0.006), DEEP, false);
-  }
-  // The clear middle, where her face is.
-  pen.solid(circle(0, cy, 0.155), mix(BODY, '#ffffff', 0.4), false);
-  mark(pen, closed(arcPoints(0, cy, 0.155, 0.155, 0, Math.PI * 2, 40)), DEEP, 0.008);
-  pen.solid(ellipse(-0.17, cy + 0.19, 0.05, 0.022, 0.7), 'rgba(255, 255, 255, 0.6)', false);
-  face(pen, 0, cy + 0.03, { mouth: 'o', blush: '#e8a0a8', apart: 0.055 });
-};
-
-/** Dennis: Cyanothece, a cyanobacterium that only fixes nitrogen at night. Very tired. */
-const drawDennis: Drawing = (pen) => {
-  shadow(pen, 0.32);
-  const BODY = '#86c2bc';
-  const DEEP = '#4c968f';
-  const cy = -0.25;
-  shaded(pen, blob(ring(0, cy, (a) => oval(0.3, 0.31)(a) * (1 - 0.05 * Math.sin(a)), 24)), BODY);
-  // Thylakoids: membranes in rings, just inside his wall.
-  mark(pen, arcPoints(0, cy, 0.245, 0.255, Math.PI * 0.93, Math.PI * 2.07, 40), DEEP, 0.008);
-  mark(pen, arcPoints(0, cy, 0.2, 0.21, Math.PI * 1.08, Math.PI * 1.92, 30), DEEP, 0.007);
-  mark(pen, arcPoints(0, cy, 0.155, 0.165, Math.PI * 1.2, Math.PI * 1.8, 24), DEEP, 0.007);
-  freckles(pen, -0.1, cy - 0.11, DEEP);
-  freckles(pen, 0.12, cy - 0.09, DEEP);
-  // A soft, droopy night cap, with a little moon on it.
+  pen.line(curve([-0.028, fy + 0.006], [0, fy + 0.016], [0.028, fy + 0.006]), 2.2);
+  // The tie, just under her face.
+  const ty = fy - 0.1;
   pen.solid(
     blob([
-      [-0.27, -0.1],
-      [-0.21, 0.05],
-      [0.0, 0.12],
-      [0.2, 0.1],
-      [0.34, 0.02],
-      [0.39, -0.1],
-      [0.31, -0.04],
-      [0.2, -0.05],
-      [0.0, -0.035],
+      [0, ty],
+      [-0.025, ty - 0.02],
+      [-0.038, ty - 0.11],
+      [0, ty - 0.155],
+      [0.038, ty - 0.11],
+      [0.025, ty - 0.02],
+    ]),
+    '#e0606c',
+  );
+  pen.solid(blob(ring(0, ty, oval(0.032, 0.022), 10)), '#c84c5a');
+  // Her clipboard, against her side.
+  pen.at(
+    -0.3,
+    up(-0.36, h),
+    () => {
+      const board = new Path2D();
+      board.roundRect(-0.075, -0.1, 0.15, 0.2, 0.03);
+      pen.solid(board, '#d8a878');
+      const paper = new Path2D();
+      paper.roundRect(-0.056, -0.08, 0.112, 0.15, 0.018);
+      pen.solid(paper, '#fbf6ea', false);
+      for (const [y, len] of [
+        [0.03, 0.07],
+        [-0.003, 0.07],
+        [-0.036, 0.045],
+      ] as const)
+        mark(
+          pen,
+          [
+            [-0.035, y],
+            [-0.035 + len, y],
+          ],
+          '#b8a9c4',
+          0.01,
+        );
+      const clip = new Path2D();
+      clip.roundRect(-0.03, 0.075, 0.06, 0.035, 0.012);
+      pen.solid(clip, '#9a8e98');
+    },
+    0.2,
+  );
+};
+
+/**
+ * The Recruiter: an amoeba. Big, lilac, reaching out with pseudopods; with Mito inside,
+ * swallowed whole and still "in onboarding" (until it hiccups him out).
+ */
+function recruiter(withMito: boolean): Drawing {
+  return (pen) => {
+    const [w, h] = [1.2, 1.12];
+    shadow(pen, 0.46);
+    const BODY = '#b8b4f4';
+    const DEEP = '#8780dc';
+    const PALE = '#dedcfc';
+    // Two pseudopods reaching out from its sides, behind the body: soft lobes.
+    shaded(pen, ellipse(-0.38, up(-0.2, h), 0.17, 0.075, -0.9), BODY);
+    shaded(pen, ellipse(0.42, up(-0.3, h), 0.15, 0.07, 0.5), BODY);
+    shaded(pen, gumdrop(w, h), BODY);
+    // A nucleus, a vacuole, and its latest hire: Mito, a grumpy orange bean, still whole.
+    pen.solid(ellipse(0.2, up(-0.38, h), 0.075, 0.062), PALE, false);
+    mark(pen, closed(ring(0.2, up(-0.38, h), oval(0.075, 0.062), 16)), DEEP, 0.007);
+    pen.solid(circle(-0.22, up(-0.4, h), 0.04), mix(BODY, '#ffffff', 0.45), false);
+    if (withMito) {
+      const [mx, my] = [-0.04, up(-0.43, h)];
+      // A food vacuole round him (a bubble of the Recruiter), then the bean.
+      pen.solid(ellipse(mx, my, 0.1, 0.075), mix(BODY, '#ffffff', 0.3), false);
+      pen.solid(ellipse(mx, my, 0.075, 0.048, 0.15), '#f6a768');
+      mark(pen, arcPoints(mx, my, 0.05, 0.02, Math.PI * 1.1, Math.PI * 1.9, 10), '#d97632', 0.006);
+      // Grumpy little face: two dots, and a frown.
+      for (const side of [-1, 1])
+        pen.solid(circle(mx + side * 0.022, my + 0.012, 0.007), INK, false);
+      pen.line(curve([mx - 0.012, my - 0.012], [mx, my - 0.002], [mx + 0.012, my - 0.012]), 1.6);
+    }
+    face(pen, 0, up(-0.15, h), { mouth: 'grin', blush: '#9a8ee6', apart: 0.09 });
+    // HIRING badge.
+    pen.at(0.22, up(-0.2, h), () => {
+      const badge = new Path2D();
+      badge.roundRect(-0.07, -0.03, 0.14, 0.06, 0.015);
+      pen.solid(badge, '#f3eee2');
+      pen.text('HIRING', 0, 0, 0.034);
+    });
+  };
+}
+const blobRecruiter = recruiter(true);
+const blobRecruiterEmpty = recruiter(false);
+
+/** Pam: a diatom. Gold-green, in her glass house: a clear glass band with pores round her. */
+const blobPam: Drawing = (pen) => {
+  const [w, h] = [1.02, 0.95];
+  shadow(pen, 0.37);
+  const BODY = '#e4d27a';
+  const DEEP = '#b89a3a';
+  shaded(pen, gumdrop(w, h), BODY);
+  // Golden chloroplasts glowing through.
+  for (const [x, y] of [
+    [-0.2, -0.38],
+    [0.18, -0.42],
+    [0.02, -0.46],
+  ] as const)
+    pen.solid(ellipse(x, up(y, h), 0.05, 0.026, 0.3), mix(BODY, '#c08a20', 0.45), false);
+  // Her glass: a clear stripe round her middle, with a row of little pores.
+  const gy = up(-0.3, h);
+  mark(
+    pen,
+    arcPoints(0, gy + 0.03, 0.335 * w, 0.05, Math.PI * 1.02, Math.PI * 1.98, 30),
+    'rgba(226, 248, 252, 0.6)',
+    0.06,
+  );
+  for (let k = 0; k < 9; k++) {
+    const a = Math.PI * (1.12 + (0.76 * k) / 8);
+    pen.solid(
+      circle(Math.cos(a) * 0.3 * w, gy + 0.03 + Math.sin(a) * 0.05, 0.009),
+      '#7aaab8',
+      false,
+    );
+  }
+  // And a little glass cap on top: the other half of the pillbox.
+  const top = up(0.1, h);
+  const lid = new Path2D();
+  lid.ellipse(0, top - 0.035, 0.13, 0.05, 0, Math.PI, 0);
+  lid.closePath();
+  pen.solid(lid, 'rgba(226, 248, 252, 0.7)');
+  for (const x of [-0.06, 0, 0.06]) pen.solid(circle(x, top - 0.01, 0.007), '#7aaab8', false);
+  face(pen, 0, up(-0.15, h), { mouth: 'o', blush: '#e8a0a8', apart: 0.065 });
+  freckles(pen, -0.16, up(-0.06, h), DEEP);
+};
+
+/** Dennis: Cyanothece. Teal, sleepy, in a night cap; thylakoid rings inside. */
+const blobDennis: Drawing = (pen) => {
+  const [w, h] = [1.0, 0.98];
+  shadow(pen, 0.36);
+  const BODY = '#86c2bc';
+  const DEEP = '#4c968f';
+  shaded(pen, gumdrop(w, h), BODY);
+  const cy = up(-0.34, h);
+  mark(pen, arcPoints(0, cy, 0.24, 0.1, Math.PI * 1.08, Math.PI * 1.92, 26), DEEP, 0.007);
+  mark(pen, arcPoints(0, cy + 0.02, 0.18, 0.075, Math.PI * 1.15, Math.PI * 1.85, 20), DEEP, 0.007);
+  // His night cap, flopped over to one side, with a moon.
+  const top = up(0.1, h);
+  pen.solid(
+    blob([
+      [-0.25, top - 0.13],
+      [-0.2, top - 0.02],
+      [0.0, top + 0.05],
+      [0.2, top + 0.02],
+      [0.34, top - 0.06],
+      [0.4, top - 0.18],
+      [0.31, top - 0.11],
+      [0.2, top - 0.1],
+      [0.0, top - 0.075],
     ]),
     '#6f78b8',
   );
-  pen.solid(circle(0.39, -0.13, 0.032), '#f3eee2');
-  pen.solid(circle(-0.02, 0.04, 0.03), '#f6e27a', false);
-  pen.solid(circle(-0.005, 0.05, 0.026), '#6f78b8', false);
-  // Sleepy eyes, bags under them, a flat little mouth.
-  face(pen, 0, cy + 0.02, { eyes: 'sleepy', mouth: 'flat', blush: '#6aa49e', apart: 0.08 });
+  pen.solid(circle(0.4, top - 0.21, 0.032), '#f3eee2');
+  pen.solid(circle(-0.04, top - 0.03, 0.028), '#f6e27a', false);
+  pen.solid(circle(-0.025, top - 0.02, 0.024), '#6f78b8', false);
+  const fy = up(-0.16, h);
+  face(pen, 0, fy, { eyes: 'sleepy', mouth: 'flat', blush: '#6aa49e', apart: 0.08 });
   for (const side of [-1, 1])
     mark(
       pen,
-      arcPoints(side * 0.092, cy - 0.008, 0.028, 0.014, Math.PI * 1.1, Math.PI * 1.9, 10),
+      arcPoints(side * 0.092, fy - 0.03, 0.028, 0.014, Math.PI * 1.1, Math.PI * 1.9, 10),
       DEEP,
       0.007,
     );
 };
 
-/** The printer: budding yeast. It prints copies of itself, and this one is stuck. */
-const drawPrinter: Drawing = (pen) => {
+/** The printer: budding yeast. A cream blob with its bud stuck halfway out the top. */
+const blobPrinter: Drawing = (pen) => {
+  const [w, h] = [1.05, 0.95];
+  shadow(pen, 0.38);
+  const BODY = '#f6dd94';
+  const DEEP = '#d6a448';
+  // The bud: a little copy of the body, stuck coming out of the top.
+  const bud = new Path2D();
+  bud.addPath(
+    gumdrop(0.42, 0.42),
+    new DOMMatrix().translateSelf(0.12, up(0.06, h) - GROUND - 0.06).rotateSelf(-18),
+  );
+  shaded(pen, bud, BODY);
+  shaded(pen, gumdrop(w, h), BODY);
+  // The neck where it's stuck, and the bud scars of every copy before.
+  mark(
+    pen,
+    arcPoints(0.1, up(0.04, h), 0.09, 0.03, Math.PI * 1.05, Math.PI * 1.95, 12),
+    DEEP,
+    0.009,
+  );
+  for (const [x, y] of [
+    [-0.2, -0.36],
+    [0.2, -0.42],
+    [-0.05, -0.47],
+  ] as const)
+    mark(pen, closed(ring(x, up(y, h), oval(0.03, 0.022), 12)), DEEP, 0.007);
+  face(pen, 0, up(-0.16, h), { eyes: 'squeeze', mouth: 'wobble', blush: '#eeae7a', apart: 0.08 });
+  // A drop of sweat.
+  pen.solid(
+    blob([
+      [-0.27, up(-0.02, h)],
+      [-0.295, up(-0.09, h)],
+      [-0.27, up(-0.11, h)],
+      [-0.245, up(-0.09, h)],
+    ]),
+    '#bfe6f6',
+  );
+  // PAPER JAM.
+  pen.at(
+    0.24,
+    up(-0.34, h),
+    () => {
+      const note = new Path2D();
+      note.rect(-0.08, -0.05, 0.16, 0.1);
+      pen.solid(note, '#f5e27a');
+      pen.text('PAPER', 0, 0.018, 0.03);
+      pen.text('JAM', 0, -0.022, 0.034);
+    },
+    -0.12,
+  );
+};
+
+/** One half of the printer in the game: the same cream blob, straining to finish dividing. */
+const blobPrinterHalf: Drawing = (pen) => {
+  const [w, h] = [1.0, 0.95];
   shadow(pen, 0.36);
   const BODY = '#f6dd94';
   const DEEP = '#d6a448';
-  const PALE = '#fdf2cc';
-  shaded(
-    pen,
-    blob(
-      merged(
-        [
-          [-0.03, -0.3, 0.26],
-          [0.09, -0.15, 0.13],
-          [0.18, -0.03, 0.15],
-        ],
-        0.05,
-        -0.2,
-        44,
-      ),
-    ),
-    BODY,
-  );
-  // Her vacuole, faintly; and bud scars, one ring for every copy she's printed.
-  pen.solid(circle(0.07, -0.43, 0.065), PALE, false);
+  shaded(pen, gumdrop(w, h), BODY);
   for (const [x, y] of [
-    [-0.21, -0.14],
-    [-0.25, -0.3],
-    [-0.2, -0.45],
-  ] as const) {
-    mark(pen, closed(arcPoints(x, y, 0.024, 0.024, 0, Math.PI * 2, 16)), DEEP, 0.008);
-    pen.solid(circle(x, y, 0.007), DEEP, false);
-  }
-  // Straining: little effort lines at the neck, a drop of sweat.
-  mark(
-    pen,
-    [
-      [0.0, -0.07],
-      [-0.03, -0.035],
-    ],
-    DEEP,
-    0.009,
-  );
-  mark(
-    pen,
-    [
-      [-0.05, -0.09],
-      [-0.09, -0.065],
-    ],
-    DEEP,
-    0.009,
-  );
-  pen.solid(ellipse(0.14, -0.2, 0.014, 0.022), '#aee1f0');
-  face(pen, -0.05, -0.27, { eyes: 'squeeze', mouth: 'wobble', blush: '#eeae7a', apart: 0.075 });
-  // The bud: a tiny curious face of its own.
-  pen.solid(ellipse(0.155, -0.0, 0.015, 0.018), INK, false);
-  pen.solid(ellipse(0.215, -0.0, 0.015, 0.018), INK, false);
-  pen.solid(ellipse(0.185, -0.045, 0.01, 0.012), INK, false);
-  // The sticky note on her.
-  pen.at(
-    -0.1,
-    -0.47,
-    () => {
-      const note = new Path2D();
-      note.roundRect(-0.075, -0.05, 0.15, 0.1, 0.012);
-      pen.solid(note, '#f6b8c6');
-      pen.text('PAPER', 0, 0.018, 0.03);
-      pen.text('JAM', 0, -0.02, 0.03);
-    },
-    0.12,
-  );
-};
-
-/** Steve: a little Chlamydomonas. Two flagella, until the Recruiter. */
-const drawSteve: Drawing = (pen) => {
-  shadow(pen, 0.27);
-  const BODY = '#c6e8a2';
-  const DEEP = '#74b450';
-  const PALE = '#e8f6d6';
-  // His one remaining flagellum, a bit limp; and where the other was, a plaster.
-  pen.solid(strand([-0.07, -0.03], [-0.3, 0.16], [-0.38, -0.08], 0.045, 0.026), BODY);
-  shaded(
-    pen,
-    blob([
-      [0, 0.0],
-      [-0.16, -0.06],
-      [-0.26, -0.22],
-      [-0.265, -0.4],
-      [-0.15, -0.54],
-      [0.0, -0.56],
-      [0.15, -0.54],
-      [0.265, -0.4],
-      [0.26, -0.22],
-      [0.16, -0.06],
-    ]),
-    BODY,
-  );
-  pen.at(
-    0.075,
-    -0.025,
-    () => {
-      const p = new Path2D();
-      p.roundRect(-0.045, -0.017, 0.09, 0.034, 0.014);
-      pen.solid(p, '#f2cfa6');
-    },
-    0.5,
-  );
-  // His cup-shaped chloroplast, with the pyrenoid in the bottom of it.
+    [-0.2, -0.36],
+    [0.2, -0.42],
+  ] as const)
+    mark(pen, closed(ring(x, up(y, h), oval(0.03, 0.022), 12)), DEEP, 0.007);
+  face(pen, 0, up(-0.16, h), { eyes: 'squeeze', mouth: 'wobble', blush: '#eeae7a', apart: 0.08 });
   pen.solid(
     blob([
-      [-0.205, -0.24],
-      [-0.215, -0.39],
-      [-0.12, -0.5],
-      [0, -0.525],
-      [0.12, -0.5],
-      [0.215, -0.39],
-      [0.205, -0.24],
-      [0.15, -0.36],
-      [0.08, -0.425],
-      [0, -0.44],
-      [-0.08, -0.425],
-      [-0.15, -0.36],
+      [-0.27, up(-0.02, h)],
+      [-0.295, up(-0.09, h)],
+      [-0.27, up(-0.11, h)],
+      [-0.245, up(-0.09, h)],
     ]),
-    '#a2d67c',
+    '#bfe6f6',
+  );
+};
+
+/** Steve: Chlamydomonas. Green, one flagellum left, a plaster where the other was. */
+const blobSteve: Drawing = (pen) => {
+  const [w, h] = [0.95, 1.0];
+  shadow(pen, 0.34);
+  const BODY = '#c6e8a2';
+  const DEEP = '#74b450';
+  const top = up(0.1, h);
+  pen.solid(
+    strand([0.04, top - 0.02], [0.12, top + 0.14], [0.3, top + 0.12], 0.024, 0.012),
+    DEEP,
     false,
   );
-  pen.solid(circle(0, -0.485, 0.026), PALE, false);
-  mark(pen, closed(arcPoints(0, -0.485, 0.026, 0.026, 0, Math.PI * 2, 16)), DEEP, 0.006);
-  // His red eyespot (a freckle), two tiny vacuoles, a crease where he got crumpled.
-  pen.solid(circle(-0.18, -0.13, 0.02), '#e0605a', false);
-  pen.solid(circle(-0.035, -0.07, 0.013), PALE, false);
-  pen.solid(circle(0.02, -0.075, 0.013), PALE, false);
+  shaded(pen, gumdrop(w, h), BODY);
+  // His cup-shaped chloroplast, a red eyespot, and a crease from being crumpled.
+  mark(pen, arcPoints(0, up(-0.3, h), 0.22, 0.17, Math.PI * 1.05, Math.PI * 1.95, 24), DEEP, 0.012);
+  pen.solid(circle(0.2, up(-0.06, h), 0.022), '#e0505a', false);
   mark(
     pen,
     [
-      [0.16, -0.14],
-      [0.2, -0.19],
-      [0.17, -0.23],
+      [-0.24, up(-0.3, h)],
+      [-0.18, up(-0.36, h)],
+      [-0.22, up(-0.42, h)],
     ],
     DEEP,
-    0.007,
+    0.006,
   );
-  face(pen, 0, -0.2, { eyes: 'wink', mouth: 'wobble', blush: '#a0cc78', apart: 0.065 });
+  // The plaster, where the other flagellum was.
+  pen.at(
+    -0.06,
+    top - 0.015,
+    () => {
+      const plaster = new Path2D();
+      plaster.roundRect(-0.06, -0.022, 0.12, 0.044, 0.02);
+      pen.solid(plaster, '#f3d2b0');
+      mark(
+        pen,
+        [
+          [-0.018, 0],
+          [0.018, 0],
+        ],
+        '#d8a888',
+        0.006,
+      );
+    },
+    0.35,
+  );
+  face(pen, 0, up(-0.16, h), { eyes: 'wink', mouth: 'wobble', blush: '#a0cc78', apart: 0.07 });
 };
 
-/** Lyso: a lysosome. A calm bubble of digestive enzymes; the cell's janitor. */
-const drawLyso: Drawing = (pen) => {
-  shadow(pen, 0.32);
+/** Lyso: a lysosome. Calm violet, with little chomping enzymes inside, leaning on his mop. */
+const blobLyso: Drawing = (pen) => {
+  const [w, h] = [0.98, 0.94];
+  shadow(pen, 0.36);
   const BODY = '#c8a6ec';
   const PALE = '#e8d8f8';
-  const cy = -0.27;
   // His mop, leaning behind him.
-  pen.solid(strand([0.33, 0.14], [0.31, -0.2], [0.27, -0.46], 0.028, 0.028), '#c49a6c');
-  const head: Vec[] = [
-    [0.19, -0.44],
-    [0.35, -0.44],
-    [0.38, -0.55],
-  ];
-  for (let k = 6; k >= 0; k--) head.push([0.16 + k * 0.035, k % 2 ? -0.535 : -0.56]);
-  pen.solid(blob(head), '#f3eee2');
-  shaded(pen, blob(ring(0, cy, (a) => 0.285 * (1 + 0.02 * Math.sin(5 * a + 1)), 28)), BODY);
-  // His membrane, and the enzymes inside: little chompers.
-  mark(pen, closed(arcPoints(0, cy, 0.238, 0.238, 0, Math.PI * 2, 60)), PALE, 0.01);
+  pen.solid(
+    strand([0.4, GROUND + 0.02], [0.37, up(-0.1, h)], [0.33, up(0.12, h)], 0.03, 0.026),
+    '#b08a5a',
+  );
+  pen.solid(
+    blob([
+      [0.32, GROUND + 0.06],
+      [0.48, GROUND + 0.06],
+      [0.52, GROUND - 0.005],
+      [0.28, GROUND - 0.005],
+    ]),
+    '#e8e0d0',
+  );
+  shaded(pen, gumdrop(w, h), BODY);
+  // Enzymes: little open mouths, chomping.
   for (const [x, y, a] of [
-    [-0.16, cy - 0.13, 0.4],
-    [0.15, cy - 0.15, 2.6],
-    [0.19, cy + 0.1, 3.4],
-    [-0.19, cy + 0.11, 5.6],
-    [0.0, cy - 0.2, 1.4],
+    [-0.18, -0.36, 0.3],
+    [0.16, -0.4, 2.4],
+    [-0.02, -0.46, 4.2],
   ] as const) {
-    const p = new Path2D();
-    p.moveTo(x, y);
-    p.arc(x, y, 0.028, a + 0.55, a + Math.PI * 2 - 0.55);
-    p.closePath();
-    pen.solid(p, '#e58fc4', false);
+    const cx = x;
+    const cyy = up(y, h);
+    const chomp = new Path2D();
+    chomp.moveTo(cx, cyy);
+    chomp.arc(cx, cyy, 0.035, a + 0.5, a + Math.PI * 2 - 0.5);
+    chomp.closePath();
+    pen.solid(chomp, PALE, false);
   }
-  pen.solid(ellipse(-0.14, cy + 0.17, 0.055, 0.024, 0.6), 'rgba(255, 255, 255, 0.5)', false);
-  face(pen, 0, cy + 0.03, { eyes: 'sleepy', blush: '#b688dc', apart: 0.07 });
+  face(pen, 0, up(-0.16, h), { eyes: 'sleepy', blush: '#b688dc', apart: 0.075 });
 };
 
-/** Lumi: a dinoflagellate. Armoured in plates, a whip round her waist, and she glows. */
-const drawLumi: Drawing = (pen) => {
-  shadow(pen, 0.28);
+/** Lumi: a dinoflagellate. Glowing teal, a groove round her waist, a lantern horn and a star. */
+const blobLumi: Drawing = (pen) => {
+  const [w, h] = [0.92, 1.05];
+  shadow(pen, 0.33);
   const BODY = '#9fe6dc';
   const DEEP = '#4fb0a4';
-  const cy = -0.2;
+  const cy = up(-0.22, h);
   for (const [r, alpha] of [
-    [0.46, 0.07],
-    [0.38, 0.09],
-    [0.31, 0.11],
+    [0.5, 0.07],
+    [0.42, 0.09],
+    [0.35, 0.11],
   ] as const)
     pen.solid(circle(0, cy, r), `rgba(246, 230, 140, ${alpha})`, false);
-  // Her trailing flagellum, curling out from between her two little horns.
-  pen.solid(strand([0.01, -0.5], [0.22, -0.52], [0.33, -0.42], 0.022, 0.01), DEEP, false);
-  shaded(
-    pen,
-    blob([
-      [0, 0.18],
-      [-0.08, 0.08],
-      [-0.22, -0.02],
-      [-0.28, -0.2],
-      [-0.23, -0.4],
-      [-0.13, -0.5],
-      [-0.075, -0.56],
-      [-0.02, -0.5],
-      [0.04, -0.5],
-      [0.095, -0.56],
-      [0.14, -0.5],
-      [0.23, -0.4],
-      [0.28, -0.2],
-      [0.22, -0.02],
-      [0.08, 0.08],
-    ]),
-    BODY,
+  // Her horn, with the lantern on the tip, and a trailing flagellum.
+  const top = up(0.1, h);
+  pen.solid(strand([0, top - 0.04], [0.0, top + 0.04], [0.02, top + 0.1], 0.06, 0.03), BODY);
+  pen.solid(circle(0.02, top + 0.11, 0.032), '#f6e27a');
+  pen.solid(
+    strand([0.18, GROUND + 0.06], [0.34, GROUND + 0.02], [0.44, GROUND + 0.1], 0.02, 0.01),
+    DEEP,
+    false,
   );
-  // The groove round her waist, with her other flagellum rippling along in it.
+  shaded(pen, gumdrop(w, h), BODY);
+  // The groove round her waist, a flagellum rippling along it.
+  const gy = up(-0.3, h);
   mark(
     pen,
-    arcPoints(0, cy - 0.02, 0.268, 0.04, Math.PI * 1.03, Math.PI * 1.97, 30),
+    arcPoints(0, gy, 0.33 * w, 0.045, Math.PI * 1.03, Math.PI * 1.97, 30),
     mix(BODY, DEEP, 0.45),
-    0.05,
+    0.045,
   );
   const whip: Vec[] = [];
   for (let k = 0; k <= 40; k++) {
     const a = Math.PI * (1.05 + (0.9 * k) / 40);
-    whip.push([Math.cos(a) * 0.262, cy - 0.02 + Math.sin(a) * 0.04 + Math.sin(k * 1.2) * 0.01]);
+    whip.push([Math.cos(a) * 0.32 * w, gy + Math.sin(a) * 0.045 + Math.sin(k * 1.2) * 0.01]);
   }
   mark(pen, whip, DEEP, 0.007);
-  // The plates of her armour.
-  for (const plate of [
+  // Two armour plate seams, and her security star.
+  mark(
+    pen,
     [
-      [0, 0.11],
-      [-0.11, 0.03],
-      [-0.2, -0.1],
+      [-0.12, up(-0.38, h)],
+      [-0.1, up(-0.5, h)],
     ],
+    DEEP,
+    0.007,
+  );
+  mark(
+    pen,
     [
-      [0, 0.11],
-      [0.11, 0.03],
-      [0.2, -0.1],
+      [0.12, up(-0.38, h)],
+      [0.11, up(-0.5, h)],
     ],
-    [
-      [-0.11, -0.29],
-      [-0.09, -0.46],
-    ],
-    [
-      [0.11, -0.29],
-      [0.1, -0.46],
-    ],
-    [
-      [-0.1, -0.4],
-      [0.1, -0.4],
-    ],
-  ] as Vec[][])
-    mark(pen, plate, DEEP, 0.007);
-  // The tip of her horn is her lantern; and her security star.
-  pen.solid(circle(0, 0.2, 0.03), '#f6e27a');
+    DEEP,
+    0.007,
+  );
   const star = new Path2D();
   for (let k = 0; k < 10; k++) {
     const a = Math.PI / 2 + (k / 10) * Math.PI * 2;
     const rr = k % 2 ? 0.017 : 0.038;
-    const x = 0.17 + Math.cos(a) * rr;
-    const y = -0.33 + Math.sin(a) * rr;
+    const x = 0.2 + Math.cos(a) * rr;
+    const y = up(-0.42, h) + Math.sin(a) * rr;
     if (k === 0) star.moveTo(x, y);
     else star.lineTo(x, y);
   }
   star.closePath();
   pen.solid(star, '#f0cf60');
-  face(pen, 0, -0.07, { blush: '#7cc8bc', apart: 0.07 });
+  face(pen, 0, up(-0.16, h), { blush: '#7cc8bc', apart: 0.075 });
 };
 
-/** One half of the printer in the game: a round yeast cell, straining to finish dividing. */
-const drawPrinterHalf: Drawing = (pen) => {
-  shadow(pen, 0.26);
-  const BODY = '#f6dd94';
-  const DEEP = '#d6a448';
-  shaded(pen, blob(ring(0, -0.3, (a) => 0.26 * (1 + 0.02 * Math.sin(3 * a + 1)), 24)), BODY);
-  pen.solid(circle(0.07, -0.42, 0.06), '#fdf2cc', false);
-  for (const [x, y] of [
-    [-0.17, -0.16],
-    [-0.2, -0.36],
-  ] as const) {
-    mark(pen, closed(arcPoints(x, y, 0.024, 0.024, 0, Math.PI * 2, 16)), DEEP, 0.008);
-    pen.solid(circle(x, y, 0.007), DEEP, false);
-  }
-  pen.solid(ellipse(0.17, -0.17, 0.014, 0.022), '#aee1f0');
-  face(pen, 0, -0.27, { eyes: 'squeeze', mouth: 'wobble', blush: '#eeae7a', apart: 0.075 });
-};
+/** The blob cast (everyone but him, Gary and Mito). */
+export const BLOB_DRAWINGS = {
+  hr: blobHr,
+  recruiter: blobRecruiter,
+  pam: blobPam,
+  dennis: blobDennis,
+  printer: blobPrinter,
+  printerHalf: blobPrinterHalf,
+  steve: blobSteve,
+  lyso: blobLyso,
+  lumi: blobLumi,
+} as const;
 
 // ---- Into the game ----
 
@@ -1234,32 +1155,26 @@ export function drawnPortrait(drawn: Drawn, size: number, pxPerUnit: number): HT
 }
 
 export const DRAWN = {
-  hr: { draw: drawHr, scale: 1.6, portrait: [1.2, -0.17] },
+  hr: { draw: blobHr, scale: 1.45, portrait: [1.06, -0.135] },
   gary: { draw: drawGary, scale: 1.35, portrait: [1.35, -0.22] },
   garyDry: { draw: drawGaryDry, scale: 1.35, portrait: [1.9, -0.37] },
   garyShades: { draw: drawGaryShades, scale: 1.35, portrait: [1.35, -0.22] },
   garyHat: { draw: drawGaryHat, scale: 1.35, portrait: [1.25, -0.16] },
   mito: { draw: drawMito, scale: 1.0, portrait: [1.45, -0.33] },
-  recruiter: { draw: drawRecruiter, scale: 2.1, flip: false, portrait: [1.0, -0.14] },
-  pam: { draw: drawPam, scale: 1.1, portrait: [1.4, -0.24] },
-  dennis: { draw: drawDennis, scale: 1.1, portrait: [1.25, -0.2] },
-  printer: { draw: drawPrinterHalf, scale: 1.2, portrait: [1.6, -0.3] },
-  steve: { draw: drawSteve, scale: 1.05, portrait: [1.25, -0.24] },
-  lyso: { draw: drawLyso, scale: 1.1, portrait: [1.35, -0.25] },
-  lumi: { draw: drawLumi, scale: 1.0, portrait: [1.15, -0.18] },
+  recruiter: { draw: blobRecruiter, scale: 1.9, flip: false, portrait: [1.16, -0.157] },
+  recruiterEmpty: { draw: blobRecruiterEmpty, scale: 1.9, flip: false, portrait: [1.16, -0.157] },
+  pam: { draw: blobPam, scale: 1.14, portrait: [1.37, -0.218] },
+  dennis: { draw: blobDennis, scale: 1.12, portrait: [1.23, -0.18] },
+  printer: { draw: blobPrinterHalf, scale: 1.03, portrait: [1.37, -0.218] },
+  steve: { draw: blobSteve, scale: 0.87, portrait: [1.2, -0.2] },
+  lyso: { draw: blobLyso, scale: 1.16, portrait: [1.26, -0.222] },
+  lumi: { draw: blobLumi, scale: 0.96, portrait: [1.15, -0.182] },
 } as const satisfies Record<string, Drawn>;
 
 /** The drawings by themselves, for the design sheet. */
 export const CAST_DRAWINGS = {
   you: drawYou,
-  hr: drawHr,
   gary: drawGary,
   mito: drawMito,
-  recruiter: drawRecruiter,
-  pam: drawPam,
-  dennis: drawDennis,
-  printer: drawPrinter,
-  steve: drawSteve,
-  lyso: drawLyso,
-  lumi: drawLumi,
+  ...BLOB_DRAWINGS,
 } as const;

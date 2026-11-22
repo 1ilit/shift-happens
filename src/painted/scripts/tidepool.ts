@@ -21,13 +21,9 @@ import {
 } from '../../render/blob/cell-look';
 import { idPhotoKind, setIdPhoto } from '../cast';
 import { TIME_CLOCK_SIZE, timeClock } from '../props';
-import {
-  badgeCloseUp,
-  barnacleClockCloseUp,
-  parasolCloseUp,
-  shuttleHopCloseUp,
-} from '../minigames/tidepool';
+import { badgeCloseUp, parasolCloseUp, shuttleHopCloseUp } from '../minigames/tidepool';
 import type { SceneApi } from '../scene-api';
+import { clockInGate } from './punch';
 import { dayCard } from '../shift';
 import type { Px } from '../walk';
 import { hop } from './moves';
@@ -55,7 +51,6 @@ const DESK_TOP = 84;
 const ROCK_TOP = 34;
 
 const CHECKLIST = [
-  { id: 'clock', label: 'Clock in' },
   { id: 'badge', label: 'Get a Facilities badge' },
   { id: 'shuttle', label: 'Catch the leaf shuttle (11:00)' },
 ] as const;
@@ -144,7 +139,6 @@ export async function tidepoolScript(api: SceneApi): Promise<void> {
     api.checklist.show('Tuesday', CHECKLIST);
     api.shift.clockIn();
     clocked = true;
-    api.checklist.tick('clock');
   }
   if (skipTo >= 1) {
     errand.stage = 'signed';
@@ -178,7 +172,7 @@ export async function tidepoolScript(api: SceneApi): Promise<void> {
       ]);
       player.lookAt = look;
       await api.say([
-        { who: 'hr', text: 'Clock in, get your badge from Barb, and catch the leaf shuttle.' },
+        { who: 'hr', text: 'Clock in on your way, get your badge from Barb, catch the shuttle.' },
         { who: 'hr', text: 'It comes at eleven. It is a jellyfish. Do not ask.' },
         { who: 'mito', text: '(muffled) It is very bright here. I hate it.' },
       ]);
@@ -253,31 +247,36 @@ function addAnemone(api: SceneApi, at: Px, index: number): void {
   });
 }
 
-/** The time clock: punch in for Tuesday (the corner clock appears if it hadn't already). */
+/**
+ * The time clock, standing by the path like a turnstile: walking past it punches him in
+ * for Tuesday. Clicking it afterwards is just for a look.
+ */
 function addTimeClock(api: SceneApi, onPunched: () => void, punched: () => boolean): void {
   api.addProp(timeClock(), TIDEPOOL_CLOCK, TIME_CLOCK_SIZE);
+  clockInGate(api, TIDEPOOL_CLOCK[0], punched, async () => {
+    audio.play('punch');
+    await api.say([
+      { who: 'narrator', text: 'The time clock grabs your card as you squeeze past. *ka-CHUNK*' },
+      { who: 'narrator', text: 'There is a little barnacle living in the card slot. It waves.' },
+    ]);
+    api.shift.clockIn();
+    onPunched();
+  });
   api.addHotspot({
     id: 'time-clock',
     label: 'Time clock',
     at: [TIDEPOOL_CLOCK[0], TIDEPOOL_CLOCK[1] - 100],
     radius: [70, 110],
     standAt: [TIDEPOOL_CLOCK[0] + 20, TIDEPOOL_CLOCK[1] + 130],
-    use: async () => {
-      if (punched()) {
-        await api.say([{ who: 'narrator', text: 'You are on the clock. Tuesday is happening.' }]);
-        return;
-      }
-      await api.say([
-        { who: 'narrator', text: 'The clock has a little barnacle on it. Everything here does.' },
-        { who: 'narrator', text: 'It is feeding. Through the card slot.' },
-      ]);
-      const clock = barnacleClockCloseUp(api);
-      await api.closeUp(clock.spec);
-      if (!clock.punched()) return;
-      api.shift.clockIn();
-      onPunched();
-      api.checklist.tick('clock');
-    },
+    use: () =>
+      api.say([
+        {
+          who: 'narrator',
+          text: punched()
+            ? 'You are on the clock. Tuesday is happening. The barnacle is eating your card.'
+            : 'The time clock. A little barnacle lives in the card slot. It is feeding.',
+        },
+      ]),
   });
 }
 

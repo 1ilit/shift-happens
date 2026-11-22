@@ -5,7 +5,7 @@ import type { SceneApi } from '../scene-api';
 import { hop } from './moves';
 
 /**
- * Up the xylem, at the very top of the leaf: the cuticle, clear wax, and right behind
+ * Up the xylem at sunrise, after the night shift, to the very top of the leaf: the cuticle, clear wax, and right behind
  * it, the sun. He presses against it. It doesn't give. The glass ceiling. Then autumn
  * comes, the whole leaf goes orange and is "let go", and his day-off request comes back
  * PENDING. End of Tuesday.
@@ -42,7 +42,10 @@ export async function canopyScript(api: SceneApi): Promise<void> {
     player.lookAt = () => [CANOPY_SUN[0], CANOPY_SUN[1]];
     await player.walkTo(CEILING_SPOT);
     await api.say([
-      { who: 'narrator', text: 'The sun. Huge. Gold. Close enough to touch, almost.' },
+      {
+        who: 'narrator',
+        text: 'The sun, just coming up. Huge. Gold. Close enough to touch, almost.',
+      },
       { who: 'you', text: '!!!', mood: 'surprised' },
     ]);
     // He presses right up against it.

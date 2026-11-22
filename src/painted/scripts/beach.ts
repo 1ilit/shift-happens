@@ -57,7 +57,6 @@ const CEO_LIFT = 420;
 const REVIEW_SPOT: Px = [STROMATOLITE[0] - 60, 840];
 
 const TASKS = [
-  { id: 'clock', label: 'Clock in' },
   { id: 'request', label: 'Find your time-off request' },
   { id: 'tik', label: 'Help Expansion' },
 ] as const;
@@ -99,7 +98,6 @@ export async function beachScript(api: SceneApi): Promise<void> {
       ]);
       api.shift.clockIn();
       clocked = true;
-      api.checklist.tick('clock');
     },
   });
   addWrack(api, () => clocked);
@@ -168,7 +166,6 @@ export async function beachScript(api: SceneApi): Promise<void> {
     api.checklist.show('Thursday', TASKS);
     api.shift.clockIn();
     clocked = true;
-    api.checklist.tick('clock');
   }
   if (skipTo >= 1) {
     api.checklist.tick('request');
@@ -197,11 +194,15 @@ export async function beachScript(api: SceneApi): Promise<void> {
           who: 'hr',
           text: 'The Founder sees people at five. The corner office, over on dry land.',
         },
-        { who: 'hr', text: 'Clock in! Expansion needs a hand. And bring your request, sweetie.' },
+        { who: 'hr', text: 'I punched you in. Expansion needs a hand. And your request, sweetie.' },
         { who: 'you', text: '?', mood: 'surprised' },
         { who: 'hr', text: 'It got escalated, so it got lost. Things get lost at the top.' },
         { who: 'hr', text: 'Everything washes up on the wrack line eventually. Check there!' },
       ]);
+      audio.play('punch');
+      api.shift.clockIn();
+      clocked = true;
+      await api.say([{ who: 'narrator', text: '*ka-CHUNK* Thursday, 9:00 AM.' }]);
       api.checklist.show('Thursday', TASKS);
       await hr.pop(false);
     });

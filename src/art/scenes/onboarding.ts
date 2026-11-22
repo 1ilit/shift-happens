@@ -77,9 +77,53 @@ export const POOLS: readonly Pool[] = [
   { x: 1620, y: 990, rx: 205, ry: 68, bubbly: false },
 ];
 
-/** Gary's rock, and the seep that drips beside it, on the far side of the path. */
-export const GARY_ROCK: Vec = [2870, 650];
+/** Gary's rock, on the near side of the path (below the road). */
+export const GARY_ROCK: Vec = [2820, 945];
+/** The seep, the dripping rock, on the far side of the path. */
 export const SEEP: Vec = [3190, 650];
+
+/** The seep's tiers, bottom to top: centre height and half-width. */
+function seepTiers(): [number, number][] {
+  const [, y] = SEEP;
+  return [
+    [y - 14, 96],
+    [y - 62, 88],
+    [y - 110, 74],
+    [y - 154, 60],
+    [y - 192, 46],
+  ];
+}
+
+/**
+ * Where the seep's water runs: from the spring in its top, over the lip of every tier,
+ * down to the pool. A smooth line of points (painting pixels), and the lips it spills
+ * over (for little splashes). The stream itself is animated by the scene's script.
+ */
+export function seepStream(): { line: [number, number][]; lips: [number, number][] } {
+  const [x] = SEEP;
+  const tiers = seepTiers();
+  const [topY, topW] = tiers[tiers.length - 1] ?? [SEEP[1] - 192, 46];
+  const knots: [number, number][] = [[x + 2, topY - topW * 0.14]];
+  for (let k = tiers.length - 1; k >= 0; k--) {
+    const [ty, tw] = tiers[k] ?? [SEEP[1], 50];
+    knots.push([x + 2 + (k % 2 ? 5 : -4), ty + tw * 0.46]);
+  }
+  const line: [number, number][] = [knots[0] ?? [x, topY]];
+  for (let k = 1; k < knots.length; k++) {
+    const [px, py] = knots[k - 1] ?? [x, topY];
+    const [sx, sy] = knots[k] ?? [x, topY];
+    const [cx, cy] = [px + (sx - px) * 0.2 + 6, (py + sy) / 2];
+    for (let i = 1; i <= 10; i++) {
+      const t = i / 10;
+      const u = 1 - t;
+      line.push([
+        u * u * px + 2 * u * t * cx + t * t * sx,
+        u * u * py + 2 * u * t * cy + t * t * sy,
+      ]);
+    }
+  }
+  return { line, lips: knots.slice(1, -1) };
+}
 
 const ROCKS: readonly RockPalette[] = [
   ['#8a6e78', '#5a4450', '#2a1c26'],
@@ -150,7 +194,7 @@ export function drawOnboardingLayout(): Layout {
     [430, 610, 70],
     [1330, 600, 62],
     [2330, 600, 78],
-    [2700, 1000, 66],
+    [2520, 1010, 62],
     [3420, 590, 72],
     [760, 1010, 58],
   ] as const) {
@@ -441,14 +485,7 @@ function drawSeepPool(art: Art): void {
 function drawSeep(art: Art): void {
   const { fill: ctx, rand } = art;
   const [x, y] = SEEP;
-  // Tiers, bottom to top: centre height and half-width.
-  const tiers: [number, number][] = [
-    [y - 14, 96],
-    [y - 62, 88],
-    [y - 110, 74],
-    [y - 154, 60],
-    [y - 192, 46],
-  ];
+  const tiers = seepTiers();
   for (const [ty, tw] of tiers) {
     const g = ctx.createLinearGradient(x - tw, 0, x + tw, 0);
     g.addColorStop(0, '#bda283');
@@ -496,38 +533,5 @@ function drawSeep(art: Art): void {
     art.outline(stem, 2, '#3e6a38');
     art.solid(ellipsePath(x + dx + 2, topY - topW * 0.4 - 24, 4.5, 3.2), MOSS_LIT, 1.2);
   }
-
-  // The water: spilling from the spring over the front of every tier, a little splash
-  // of white at each lip, down to where the drip lets go.
-  const stream: [number, number][] = [[x + 2, topY - topW * 0.14]];
-  for (let k = tiers.length - 1; k >= 0; k--) {
-    const [ty, tw] = tiers[k] ?? [y, 50];
-    stream.push([x + 2 + (k % 2 ? 5 : -4), ty + tw * 0.46]);
-  }
-  ctx.save();
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  for (const [width, color] of [
-    [10, 'rgba(40, 70, 90, 0.35)'],
-    [6, 'rgba(176, 228, 236, 0.92)'],
-    [2, 'rgba(255, 255, 255, 0.85)'],
-  ] as const) {
-    ctx.strokeStyle = color;
-    ctx.lineWidth = width;
-    ctx.beginPath();
-    stream.forEach(([sx, sy], k) => {
-      if (k === 0) ctx.moveTo(sx, sy);
-      else {
-        const [px, py] = stream[k - 1] ?? [sx, sy];
-        ctx.quadraticCurveTo(px + (sx - px) * 0.2 + 6, (py + sy) / 2, sx, sy);
-      }
-    });
-    ctx.stroke();
-  }
-  ctx.restore();
-  // White splashes where it tips over each lip.
-  for (const [sx, sy] of stream.slice(1, -1)) {
-    art.solid(ellipsePath(sx - 6, sy - 2, 4, 2.4), '#f2fbfc', 0);
-    art.solid(ellipsePath(sx + 7, sy - 1, 3, 2), '#f2fbfc', 0);
-  }
+  // The water running down it is animated (see seepStream).
 }

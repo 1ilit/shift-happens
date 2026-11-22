@@ -1,4 +1,5 @@
-import { CRACK, GARY_ROCK, POOLS, SEEP } from '../../art/scenes/onboarding';
+import { CRACK, GARY_ROCK, POOLS, SEEP, seepStream } from '../../art/scenes/onboarding';
+import { ellipse, type Drawing } from '../../render/blob/blob-decals';
 import { GARY_DRY_LOOK, GARY_LOOK, HR_LOOK } from '../../render/blob/cell-look';
 import type { Actor } from '../actor';
 import { idPhotoKind, setIdPhoto } from '../cast';
@@ -83,7 +84,7 @@ export async function onboardingScript(api: SceneApi): Promise<void> {
         },
         {
           who: 'hr',
-          text: 'But work hard, climb the ladder, and who knows! Probably not you. But who knows!',
+          text: 'But work hard, climb the career ladder, and who knows! Probably not you. But who knows!',
         },
         { who: 'hr', text: 'Before you can start, I need three teeny things from you.' },
         { who: 'hr', text: 'An ID photo, a quick medical, and you meet your mentor.' },
@@ -247,6 +248,108 @@ function addErrands(api: SceneApi): void {
   });
 
   addGary(api);
+  addSeepStream(api);
+}
+
+/** Where the seep's stream runs into its pool. */
+const SEEP_FOOT: Px = seepStream().line.at(-1) ?? [SEEP[0], SEEP[1] + 30];
+
+/**
+ * The seep's water, running: a stream down the front of the rock with ripples of light
+ * travelling down it, splashing white at each lip, rippling the pool where it lands.
+ */
+function addSeepStream(api: SceneApi): void {
+  const { line, lips } = seepStream();
+  const pad = 16;
+  const xs = line.map(([x]) => x);
+  const ys = line.map(([, y]) => y);
+  const [x0, x1] = [Math.min(...xs) - pad, Math.max(...xs) + pad];
+  const [y0, y1] = [Math.min(...ys) - pad, Math.max(...ys) + pad];
+  const cx = (x0 + x1) / 2;
+  const cy = (y0 + y1) / 2;
+  // Painting pixels to the puppet's units (100 px each, centred, y up).
+  const unit = ([x, y]: readonly [number, number]): [number, number] => [
+    (x - cx) / 100,
+    (cy - y) / 100,
+  ];
+  const pts = line.map(unit);
+  const lengths = [0];
+  for (let i = 1; i < pts.length; i++) {
+    const [ax, ay] = pts[i - 1] ?? [0, 0];
+    const [bx, by] = pts[i] ?? [0, 0];
+    lengths.push((lengths[i - 1] ?? 0) + Math.hypot(bx - ax, by - ay));
+  }
+  const total = lengths.at(-1) ?? 1;
+  /** A point along the stream (0..total), and which way it's going there. */
+  const along = (d: number): { at: [number, number]; angle: number } => {
+    let i = 1;
+    while (i < pts.length - 1 && (lengths[i] ?? 0) < d) i++;
+    const [ax, ay] = pts[i - 1] ?? [0, 0];
+    const [bx, by] = pts[i] ?? [0, 0];
+    const t =
+      (d - (lengths[i - 1] ?? 0)) / Math.max(1e-6, (lengths[i] ?? 0) - (lengths[i - 1] ?? 0));
+    return {
+      at: [ax + (bx - ax) * t, ay + (by - ay) * t],
+      angle: Math.atan2(by - ay, bx - ax),
+    };
+  };
+  /** The stream as a ribbon `half` units either side of its line. */
+  const ribbon = (half: number): Path2D => {
+    const left: [number, number][] = [];
+    const right: [number, number][] = [];
+    pts.forEach(([x, y], i) => {
+      const [ax, ay] = pts[Math.max(0, i - 1)] ?? [x, y];
+      const [bx, by] = pts[Math.min(pts.length - 1, i + 1)] ?? [x, y];
+      const d = Math.hypot(bx - ax, by - ay) || 1;
+      // Thinnest where it wells up, a little fuller lower down.
+      const w = half * (0.6 + 0.4 * Math.min(1, i / 12));
+      left.push([x - ((by - ay) / d) * w, y + ((bx - ax) / d) * w]);
+      right.push([x + ((by - ay) / d) * w, y - ((bx - ax) / d) * w]);
+    });
+    const p = new Path2D();
+    [...left, ...right.reverse()].forEach(([x, y], k) => (k ? p.lineTo(x, y) : p.moveTo(x, y)));
+    p.closePath();
+    return p;
+  };
+  const FRAMES = 6;
+  const SPACING = 0.26;
+  const frames: Drawing[] = Array.from({ length: FRAMES }, (_, f) => (pen) => {
+    pen.solid(ribbon(0.05), 'rgba(40, 70, 90, 0.35)', false);
+    pen.solid(ribbon(0.032), 'rgba(176, 228, 236, 0.92)', false);
+    // Glints of light, travelling down.
+    for (let d = (f / FRAMES) * SPACING; d < total; d += SPACING) {
+      const { at, angle } = along(d);
+      pen.solid(ellipse(at[0], at[1], 0.045, 0.011, angle), 'rgba(255, 255, 255, 0.9)', false);
+    }
+    // White splashes where it tips over each lip, and foam where it lands.
+    lips.map(unit).forEach(([x, y], k) => {
+      const puff = 1 + 0.35 * Math.sin(f * 2.1 + k * 1.7);
+      pen.solid(ellipse(x - 0.06, y + 0.02, 0.04 * puff, 0.024 * puff), '#f2fbfc', false);
+      pen.solid(ellipse(x + 0.07, y + 0.01, 0.03 * puff, 0.02 * puff), '#f2fbfc', false);
+    });
+    const [fx, fy] = pts.at(-1) ?? [0, 0];
+    for (const [dx, r] of [
+      [-0.07, 0.028],
+      [0.0, 0.036],
+      [0.07, 0.026],
+    ] as const) {
+      const puff = 1 + 0.3 * Math.sin(f * 2.4 + dx * 40);
+      pen.solid(ellipse(fx + dx, fy - 0.01, r * puff, r * 0.55 * puff), '#f2fbfc', false);
+    }
+  });
+  // Standing on the rock's front (drawn just in front of it).
+  const stream = api.addPuppet(frames, [cx, y1], [x1 - x0, y1 - y0], SEEP[1] + 1);
+  let clock = 0;
+  let ripple = 0;
+  api.onStep((dt) => {
+    clock += dt;
+    stream.show(Math.floor(clock * 9) % FRAMES);
+    ripple -= dt;
+    if (ripple <= 0) {
+      ripple = 0.6 + Math.random() * 0.4;
+      api.water.splash(SEEP_FOOT, 0.35);
+    }
+  });
 }
 
 /** Gary, dried up on his rock; carried to the drip, he puffs back up and mentors you. */
@@ -281,7 +384,7 @@ function addGary(api: SceneApi): void {
     label: 'Dried-up little something',
     at: () => [dry.pos[0], dry.pos[1] - dry.lift - 20],
     radius: [80, 50],
-    standAt: [GARY_ROCK[0], GARY_ROCK[1] + 170],
+    standAt: [GARY_ROCK[0], GARY_ROCK[1] - 150],
     active: () => state === 'on-rock',
     use: async () => {
       await api.say([
@@ -304,13 +407,18 @@ function addGary(api: SceneApi): void {
     active: () => state !== 'under-drip',
     use: async () => {
       if (state !== 'carried') {
-        api.water.drip(0);
-        await api.say([{ who: 'narrator', text: 'Drip. ... ... Drip.' }]);
+        api.water.splash(SEEP_FOOT, 1);
+        await api.say([
+          {
+            who: 'narrator',
+            text: 'A trickle of water, running down every tier. Trickle trickle.',
+          },
+        ]);
         return;
       }
       await api.say([
-        { who: 'narrator', text: 'Drip. ... ... Drip.' },
-        { who: 'narrator', text: 'The seep drips from all over. Gary needs every drop.' },
+        { who: 'narrator', text: 'Trickle trickle. It drips off every ledge on the way down.' },
+        { who: 'narrator', text: 'Gary needs every drop.' },
       ]);
       const catcher = dripCatchCloseUp();
       await api.closeUp(catcher.spec);
@@ -320,7 +428,7 @@ function addGary(api: SceneApi): void {
       }
       state = 'under-drip';
       await hop(api, dry, underDrip, 0);
-      api.water.drip(0);
+      api.water.splash(SEEP_FOOT, 1);
       await api.wait(1.2);
       // He soaks it up and puffs back to life.
       await dry.pop(false);
@@ -352,7 +460,7 @@ function addGary(api: SceneApi): void {
     label: "Gary's rock",
     at: [GARY_ROCK[0], GARY_ROCK[1] - 60],
     radius: [110, 70],
-    standAt: [GARY_ROCK[0], GARY_ROCK[1] + 170],
+    standAt: [GARY_ROCK[0], GARY_ROCK[1] - 150],
     active: () => state === 'awake',
     use: () => waitItOut(api, onRock, rockTop),
   });

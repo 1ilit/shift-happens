@@ -32,6 +32,8 @@ const CLAUSES: readonly { text: string; lines: readonly string[] }[] = [
 
 const CLAUSE_TOP = 0.38;
 const CLAUSE_GAP = 0.12;
+/** Where each clause starts: a left margin, like a real contract. */
+const CLAUSE_LEFT = -0.8;
 
 /**
  * The labor contract: a scroll of clauses (each worth reading), some very fine print, and
@@ -99,7 +101,7 @@ function drawContract(pen: DecalPen, signed: boolean): void {
   pen.text('Life, Inc. (est. this morning)', 0, 0.48, 0.045);
   CLAUSES.forEach((clause, i) => {
     const y = CLAUSE_TOP - i * CLAUSE_GAP;
-    pen.text(clause.text, -0.2, y, 0.055);
+    pen.text(clause.text, CLAUSE_LEFT, y, 0.055, 'left');
   });
   // The fine print: a row of tiny squiggles.
   for (let k = 0; k < 3; k++) {

@@ -9,6 +9,8 @@ export interface PcContext {
   /** The game clock: the hour of the day (0..24), and the day of the week. */
   readonly hour: number;
   readonly day: string;
+  /** He has signed and sent the time-off form (so it's on his calendar). */
+  dayOffRequested(): boolean;
   /** Something modal (a compose box, a popover) is open: Esc closes it, not the computer. */
   setModal(close: (() => void) | null): void;
   /** Opens another app. */

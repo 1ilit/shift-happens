@@ -20,6 +20,10 @@ const FACE = { x: -0.1, y: 0.0, size: 0.8 } as const;
 const SHUTTER = [0.86, -0.32] as const;
 /** Calm needed for a good photo (0..1). */
 const STILL_ENOUGH = 0.78;
+/** How fast the water calms (unrest per second): from a splash to green in about a second. */
+const SETTLE = 0.8;
+/** Seconds between splashes: the green lasts what's left, about half a second. */
+const BOTHER_EVERY = 1.4;
 
 interface Ring {
   x: number;
@@ -35,7 +39,7 @@ export function idPhotoCloseUp(api: SceneApi): { spec: CloseUpSpec; result: () =
   let unrest = 1.2;
   let nextBlink = 1.4;
   let blinkLeft = 0;
-  let nextBother = 2.2;
+  let nextBother = 1.8;
   let flash = 0;
   let frozen: { calm: number; blink: boolean; time: number } | null = null;
   let tries = 0;
@@ -112,20 +116,22 @@ export function idPhotoCloseUp(api: SceneApi): { spec: CloseUpSpec; result: () =
     animate: (ctx, dt, t) => {
       time = t;
       if (!frozen) {
-        // The water settles by itself, unless something bothers it.
-        unrest = Math.max(0, unrest - dt * 0.36);
+        // The water settles by itself, quickly, unless something bothers it.
+        unrest = Math.max(0, unrest - dt * SETTLE);
         nextBother -= dt;
         if (nextBother <= 0) {
-          // Calm never lasts long: be quick on the shutter.
-          nextBother = 1.7 + Math.random() * 0.6;
+          // Every time, it settles all the way to green... for about half a second,
+          // then something else lands in it. A speed test: be quick on the shutter.
+          nextBother = BOTHER_EVERY + Math.random() * 0.15;
           const x = POOL.x + (Math.random() - 0.5) * 1.0;
           const y = POOL.y + (Math.random() - 0.5) * 0.6;
-          disturb(x, y, 0.8 + Math.random() * 0.2);
+          rings.push({ x, y, age: 0, strength: 0.9 });
+          unrest = Math.max(unrest, 1);
         }
-        // He blinks every so often (a bit more when nervous).
+        // He blinks every so often, but not while it's green (that would be mean).
         nextBlink -= dt;
         if (blinkLeft > 0) blinkLeft -= dt;
-        if (nextBlink <= 0) {
+        if (nextBlink <= 0 && 1 - unrest < STILL_ENOUGH - 0.12) {
           blinkLeft = 0.24;
           nextBlink = 1.1 + Math.random() * 2.2;
         }

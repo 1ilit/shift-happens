@@ -232,6 +232,9 @@ export const RECRUITER_LOOK: CellLook = {
   drawn: DRAWN.recruiter,
 };
 
+/** The Recruiter once it has hiccupped Mito out: the same, minus one hire. */
+export const RECRUITER_EMPTY_LOOK: CellLook = { ...RECRUITER_LOOK, drawn: DRAWN.recruiterEmpty };
+
 /**
  * Mito: a small, grumpy orange bean with wavy folds inside. The powerhouse of the cell,
  * and very much not interested in being anyone's anything.

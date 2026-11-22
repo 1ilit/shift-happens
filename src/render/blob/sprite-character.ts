@@ -41,7 +41,7 @@ function frame(drawn: Drawn, mood: Mood, blink: boolean): CanvasTexture {
  * A character that's a pencil drawing (see drawn-cast) rather than a 3D blob: a flat
  * cut-out standing on its feet. It does what the 3D ones do, in its own way: it shows
  * moods and blinks (by swapping to another drawing of itself), squashes with a boing,
- * waddles when it walks, breathes when it doesn't, and turns to face where it's going.
+ * waddles when it walks, and turns to face where it's going.
  */
 export class SpriteCharacter {
   readonly root = new Group();
@@ -97,7 +97,7 @@ export class SpriteCharacter {
     this.nextBlink = 2 + Math.random() * 3;
   }
 
-  update(dt: number, time: number, state: CellState): void {
+  update(dt: number, _time: number, state: CellState): void {
     if (this.wasMoving && !state.moving) this.boing(0.6);
     this.wasMoving = state.moving;
     this.jiggle = Math.max(0, this.jiggle - dt * 2.2);
@@ -114,11 +114,11 @@ export class SpriteCharacter {
       this.mesh.material.map = frame(this.drawn, this.mood, this.blinkTimer > 0);
     }
 
-    // Squash and stretch from the feet: a boing, a step, or just breathing.
+    // Squash and stretch from the feet: a boing or a step. Standing still it stays still:
+    // breathing by rescaling made the pencil lines shimmer, which read as jitter.
     const boing = Math.sin(this.jigglePhase) * this.jiggle * 0.12;
     const step = Math.abs(Math.sin(this.walkPhase)) * this.crawl;
-    const breathe = Math.sin(time * 1.7 + this.drawn.scale * 9) * 0.012 * (1 - this.crawl);
-    const stretch = 1 + boing + breathe + step * 0.05;
+    const stretch = 1 + boing + step * 0.05;
     const turn = this.drawn.flip === false ? 1 : state.facing < 0 ? -1 : 1;
     this.mesh.scale.set(turn / Math.sqrt(stretch), stretch, 1);
     this.mesh.position.y = step * 0.05 * this.drawn.scale;

@@ -24,6 +24,7 @@ import {
   MITO_LOOK,
   PAM_LOOK,
   PRINTER_LOOK,
+  RECRUITER_EMPTY_LOOK,
   RECRUITER_LOOK,
 } from '../../render/blob/cell-look';
 import type { Actor } from '../actor';
@@ -35,10 +36,11 @@ import type { SceneApi } from '../scene-api';
 import { clampToWalkable, type Px } from '../walk';
 import { deskCloseUp } from './desk';
 import { hop } from './moves';
+import { clockInGate } from './punch';
 import { printerJamCloseUp } from './printer-jam';
 import { contractCloseUp } from './contract';
 import { dayOffCloseUp } from './day-off';
-import { pamDeskCloseUp, receptorClockCloseUp } from '../minigames/office';
+import { pamDeskCloseUp } from '../minigames/office';
 
 /**
  * Scene 3, "First Shift": HR shows the blob his desk and his first target (energy), but
@@ -80,11 +82,13 @@ export async function officeScript(api: SceneApi): Promise<void> {
   hr.hide();
   hr.facing = -1;
   hr.lookAt = () => [player.pos[0], player.pos[1] - 60];
+  // The Recruiter sits at the end of the plaza, well clear of the vents, digesting its
+  // latest hire: Mito, swallowed whole and never digested, still "in onboarding".
+  const recruiter = api.addActor(RECRUITER_LOOK, [MITO_SPOT[0] + 170, MITO_SPOT[1] + 30], 22);
   const mito = api.addActor(MITO_LOOK, MITO_SPOT, 21);
+  mito.hide();
   mito.character.setMood('annoyed');
   mito.lookAt = () => [player.pos[0], player.pos[1] - 60];
-  // Waits just past Mito, well clear of the vents.
-  const recruiter = api.addActor(RECRUITER_LOOK, [MITO_SPOT[0] + 170, MITO_SPOT[1] + 30], 22);
   recruiter.speed = 0.5;
   recruiter.lookAt = () => [player.pos[0], player.pos[1] - 60];
   let mitoFound = false;
@@ -128,6 +132,13 @@ export async function officeScript(api: SceneApi): Promise<void> {
       }
     },
   });
+  // The clock by the door is a turnstile: walking past it punches him in.
+  clockInGate(
+    api,
+    TIME_CLOCK[0],
+    () => phase !== 'arrived',
+    () => clockIn(),
+  );
   const printer = addPrinter(api, () => mitoFound);
   // Motivational posters on the back wall.
   const poster = (id: string, at: Px, lines: string[]): void =>
@@ -197,7 +208,7 @@ export async function officeScript(api: SceneApi): Promise<void> {
     standAt: [DESK[0], DESK[1] + 190],
     use: () => api.closeUp(deskCloseUp(api)),
   });
-  const recruiterVents = addRecruiter(api, recruiter);
+  const recruiterVents = addRecruiter(api, recruiter, mito);
   const mitoInside = addMito(
     api,
     mito,
@@ -229,27 +240,15 @@ export async function officeScript(api: SceneApi): Promise<void> {
     },
   );
 
-  /** 9:00 AM: punching in for the first time. */
+  /** 9:00 AM: punching in for the first time, on the way past the clock. */
   const clockIn = async (): Promise<void> => {
+    audio.play('punch');
     await api.say([
-      {
-        who: 'narrator',
-        text: "The time clock. It says nine o'clock. It always says nine o'clock.",
-      },
-      { who: 'narrator', text: 'You wriggle your brand-new punch card towards the slot.' },
+      { who: 'narrator', text: 'The time clock grabs your brand-new card as you go past.' },
+      { who: 'narrator', text: "*ka-CHUNK* Nine o'clock. It always says nine o'clock." },
     ]);
-    const clock = receptorClockCloseUp(api);
-    await api.closeUp(clock.spec);
-    if (!clock.punched()) {
-      await api.say([
-        { who: 'narrator', text: 'Not clocked in. The clock knows. The clock waits.' },
-      ]);
-      return;
-    }
-    await api.say([{ who: 'narrator', text: '*ka-CHUNK*' }]);
     api.shift.clockIn();
     phase = 'day';
-    api.checklist.tick('clock');
     api.achieve('clockin');
     recruiterVents.nineOClock();
     await api.say([
@@ -330,13 +329,9 @@ export async function officeScript(api: SceneApi): Promise<void> {
 
   await api.arrived;
   if (past('clocked')) {
-    api.checklist.show('Monday', [
-      { id: 'clock', label: 'Clock in' },
-      { id: 'energy', label: 'Find an energy department' },
-    ]);
+    api.checklist.show('Monday', [{ id: 'energy', label: 'Find an energy department' }]);
     api.shift.clockIn();
     phase = 'day';
-    api.checklist.tick('clock');
     if (!past('interns')) {
       player.speed = TIRED_SPEED;
       player.restMood = 'sad';
@@ -380,12 +375,9 @@ export async function officeScript(api: SceneApi): Promise<void> {
           text: "Oh, right. Your energy department is vacant. That's... a you problem.",
         },
         { who: 'hr', text: 'Find one by end of day!' },
-        { who: 'hr', text: "But first: clock in! Time clock's right by the door. Chop chop!" },
+        { who: 'hr', text: "The time clock's right by the door. It'll punch you in. Chop chop!" },
       ]);
-      api.checklist.show('Monday', [
-        { id: 'clock', label: 'Clock in' },
-        { id: 'energy', label: 'Find an energy department' },
-      ]);
+      api.checklist.show('Monday', [{ id: 'energy', label: 'Find an energy department' }]);
       await hr.pop(false);
       // No energy: slow and droopy until he finds some.
       player.speed = TIRED_SPEED;
@@ -787,25 +779,29 @@ function addPrinter(api: SceneApi, energised: () => boolean): { isFixed: () => b
 }
 
 /**
- * The Recruiter: prowls the plaza, slides after the blob when he comes in, and swallows
- * him if it catches him (then spits him back out at the plaza's edge: not a culture fit).
- * The vents erupt in turn (once the blob is on the clock); caught on one, it shrinks
- * back. Three hits and it gives up.
+ * The Recruiter: an amoeba, Talent Acquisition. It acquired Mito, swallowed it whole and
+ * never digested it (which is how mitochondria really began), and Mito has been "in
+ * onboarding" in there ever since. Get too close and it acquires you too (and spits you
+ * back out: not a culture fit). Offer it a tour of the office instead, lead it onto a
+ * vent as it goes off, and the hot desk gives it the hiccups: out comes Mito.
  */
 function addRecruiter(
   api: SceneApi,
   recruiter: Actor,
+  mito: Actor,
 ): { state: { gone: boolean }; nineOClock: () => void } {
   const { player } = api;
-  const state = { gone: false, hits: 0, met: false };
+  const state = { gone: false, met: false, touring: false };
   const home: Px = [...recruiter.pos];
   const glows = VENTS.map((v) => api.addGlow(v, [180, 460], 0xff9a50));
   let clock = 0;
   const burned = new Set<number>();
   let singed = 0;
+  let asks = 0;
   /** Seconds left of nine o'clock: every vent erupting at once, as the day shift starts. */
   let morning = 0;
   const erupting = VENTS.map(() => false);
+  const inPlaza = (): boolean => player.pos[0] > PLAZA.from && player.pos[0] < PLAZA.to + 200;
 
   api.addHotspot({
     id: 'recruiter',
@@ -813,10 +809,47 @@ function addRecruiter(
     label: 'The Recruiter',
     at: () => [recruiter.pos[0], recruiter.pos[1] - 80],
     radius: [130, 110],
-    standAt: () => [recruiter.pos[0] - 260, recruiter.pos[1]],
+    standAt: () => clampToWalkable(OFFICE_LANES, [recruiter.pos[0] - 380, recruiter.pos[1]]),
     active: () => !state.gone,
-    use: () =>
-      api.say([{ who: 'recruiter', text: 'Come a liiittle closer! I only want to TALK.' }]),
+    use: async () => {
+      if (state.touring) {
+        await api.say([
+          { who: 'recruiter', text: 'Lovely tour! Very... warm. Where is the hot desk, again?' },
+        ]);
+        return;
+      }
+      const pick = await api.choose(
+        { who: 'recruiter', text: 'Hiii! Ready for your interview? Step a liiittle closer!' },
+        ['Can I have that bean back?', 'Want a tour of the office first?', 'Never mind'],
+      );
+      if (pick === 0) {
+        asks++;
+        await api.say(
+          asks === 1
+            ? [
+                { who: 'recruiter', text: 'My new hire? Finders keepers! He is in onboarding.' },
+                { who: 'mito', text: '(muffled) Onboarding is a STOMACH.' },
+                { who: 'recruiter', text: 'Onboarding takes as long as it takes, sweetie.' },
+              ]
+            : [
+                { who: 'recruiter', text: 'Nope! I never let a hire go. I just... keep them.' },
+                { who: 'mito', text: '(muffled) Give it a reason to let go. Something HOT.' },
+              ],
+        );
+        return;
+      }
+      if (pick !== 1) return;
+      if (!api.shift.clockedIn) {
+        await api.say([{ who: 'recruiter', text: 'Clock in first, new hire! Then we tour.' }]);
+        return;
+      }
+      await api.say([
+        { who: 'recruiter', text: 'A tour! Of the office! For ME? Nobody ever shows ME around.' },
+        { who: 'recruiter', text: 'Lead the way, new hire. I am right behind you. RIGHT behind.' },
+        { who: 'mito', text: '(muffled) The vents. Show it the vents.' },
+      ]);
+      state.touring = true;
+    },
   });
   VENTS.forEach((v, i) =>
     api.addHotspot({
@@ -827,7 +860,12 @@ function addRecruiter(
       standAt: [v[0] - 160, v[1]],
       use: () =>
         api.say([
-          { who: 'narrator', text: 'It rumbles. Best not to be standing on it when it goes.' },
+          {
+            who: 'narrator',
+            text: state.touring
+              ? 'A hot desk. Get the Recruiter standing on it when it goes off.'
+              : 'It rumbles. Best not to be standing on it when it goes.',
+          },
         ]),
     }),
   );
@@ -864,14 +902,14 @@ function addRecruiter(
         return;
       }
       if (burned.has(i) || api.isBusy()) return;
-      // The Recruiter caught on an erupting vent (only counts once it's after you).
+      // The Recruiter on a vent as it goes off: the hot desk.
       if (
-        state.met &&
+        state.touring &&
         !state.gone &&
         Math.hypot(recruiter.pos[0] - v[0], recruiter.pos[1] - v[1]) < VENT_REACH
       ) {
         burned.add(i);
-        void hitRecruiter(v);
+        void hotDesk(v);
         return;
       }
       // The blob caught on one: a hot little hop aside.
@@ -893,30 +931,45 @@ function addRecruiter(
     });
 
     if (state.gone || api.isBusy()) return;
-    const inPlaza = player.pos[0] > PLAZA.from && player.pos[0] < PLAZA.to + 200;
-    // First sight: the Recruiter introduces itself.
-    if (inPlaza && !state.met) {
+    // First sight (close enough to see it): the Recruiter, and its latest hire.
+    if (player.pos[0] > home[0] - 750 && !state.met) {
       state.met = true;
       void api.cutscene(async () => {
         player.stop();
-        recruiter.stop();
         await api.say([
           { who: 'recruiter', text: 'Ooh! Fresh talent! Hiii! Talent Acquisition!' },
-          { who: 'recruiter', text: 'I just LOVE new hires. I love them so much I could just...' },
-          { who: 'recruiter', text: '...acquire them. Hold still! This is the interview!' },
+          { who: 'recruiter', text: 'I just LOVE new hires. I love them so much I just...' },
+          { who: 'recruiter', text: '...acquire them. Whole. Like my latest one!' },
+          { who: 'narrator', text: 'Inside it, something small and orange is kicking.' },
+          { who: 'mito', text: '(muffled) HEY. You. With the empty spot. I can tell.' },
+          { who: 'mito', text: '(muffled) Get me out of here. It never even DIGESTED me.' },
+          { who: 'recruiter', text: 'He is in onboarding! Onboarding takes forever.' },
           { who: 'you', text: '!!', mood: 'surprised' },
         ]);
       });
       return;
     }
-    // Slide after the blob while he's in the plaza; otherwise drift back home.
-    const target: Px = inPlaza && state.met ? player.pos : home;
-    if (Math.hypot(target[0] - recruiter.pos[0], target[1] - recruiter.pos[1]) > 30) {
-      void recruiter.walkTo(target, false);
+    if (state.touring) {
+      // The tour: it keeps close, on its own side of him. Leave the plaza: tour over.
+      if (!inPlaza()) {
+        state.touring = false;
+        void api.say([
+          { who: 'recruiter', text: 'Tour over? Rude. I will be at my desk. Digesting.' },
+        ]);
+        return;
+      }
+      const behind = clampToWalkable(OFFICE_LANES, [
+        player.pos[0] + (Math.sign(recruiter.pos[0] - player.pos[0]) || 1) * 300,
+        player.pos[1] + 10,
+      ]);
+      if (Math.hypot(behind[0] - recruiter.pos[0], behind[1] - recruiter.pos[1]) > 30)
+        void recruiter.walkTo(behind, false);
+      return;
     }
-    // Caught: swallowed, and spat back out at the plaza's edge.
+    if (Math.hypot(home[0] - recruiter.pos[0], home[1] - recruiter.pos[1]) > 30)
+      void recruiter.walkTo(home, false);
+    // Too close: acquired, and spat back out at the plaza's edge.
     if (
-      inPlaza &&
       Math.hypot(player.pos[0] - recruiter.pos[0], (player.pos[1] - recruiter.pos[1]) * 1.5) < 150
     ) {
       void api.cutscene(async () => {
@@ -929,43 +982,58 @@ function addRecruiter(
         await api.say([
           { who: 'recruiter', text: 'Mmmf! Welcome to the tea... hm.' },
           { who: 'recruiter', text: 'Bleh. Not a culture fit.' },
+          { who: 'mito', text: '(muffled) Lucky.' },
         ]);
         api.achieve('culture');
         recruiter.size = 1;
-        player.pos = clampToWalkable(OFFICE_LANES, [PLAZA.from - 120, 990]);
+        player.pos = clampToWalkable(OFFICE_LANES, [home[0] - 420, 990]);
         await player.pop(true);
-        await recruiter.walkTo(home, false);
       });
     }
   });
 
-  const hitRecruiter = (vent: Px): Promise<void> =>
+  /** The hot desk: it hiccups, and out comes Mito. Then it storms off. */
+  const hotDesk = (vent: Px): Promise<void> =>
     api.cutscene(async () => {
-      state.hits++;
+      state.touring = false;
+      player.stop();
       recruiter.stop();
-      recruiter.character.boing(1.2);
+      recruiter.character.boing(1.3);
       audio.play('bonk', { pitch: 0.7 });
       recruiter.character.setMood('surprised');
-      const away = Math.sign(recruiter.pos[0] - vent[0]) || 1;
-      await hop(api, recruiter, clampToWalkable(OFFICE_LANES, [vent[0] + away * 260, vent[1]]), 0);
-      recruiter.size = 1 - state.hits * 0.15;
-      const lines = [
-        [{ who: 'recruiter' as const, text: 'OW! Hot desk! HOT DESK!' }],
-        [{ who: 'recruiter' as const, text: 'Okay, this is a very hostile work environment.' }],
-        [
-          { who: 'recruiter' as const, text: 'FINE. This interview is OVER.' },
-          { who: 'recruiter' as const, text: "Don't call us. We'll call you. We won't." },
-        ],
-      ][state.hits - 1];
-      if (lines) await api.say(lines);
-      recruiter.character.setMood('annoyed');
-      if (state.hits >= 3) {
-        state.gone = true;
-        api.achieve('hotdesk');
-        recruiter.speed = 0.8;
-        await recruiter.walkTo([PLAZA.to + 900, recruiter.pos[1]], false);
-        await recruiter.pop(false);
-      }
+      await api.say([{ who: 'recruiter', text: 'OW! HOT DESK! HOT DESK! *hic*' }]);
+      // *HIC*: out shoots Mito. (From here on, the Recruiter is drawn without him.)
+      audio.play('slurp', { pitch: 0.6 });
+      const empty = api.addActor(RECRUITER_EMPTY_LOOK, [...recruiter.pos], 23);
+      empty.facing = recruiter.facing;
+      recruiter.hide();
+      empty.character.setMood('surprised');
+      empty.character.boing(1.5);
+      mito.pos = [empty.pos[0], empty.pos[1] + 2];
+      await mito.pop(true);
+      // He lands in front of it, clear of the blob.
+      const side = Math.sign(empty.pos[0] - player.pos[0]) || 1;
+      const landing = clampToWalkable(OFFICE_LANES, [
+        empty.pos[0] + side * 60,
+        Math.max(empty.pos[1], vent[1]) + 110,
+      ]);
+      await hop(api, mito, landing, 24);
+      await api.say([
+        {
+          who: 'recruiter',
+          text: '...My hire! Ugh. FINE. Keep him. He never stopped complaining.',
+        },
+        { who: 'recruiter', text: "This interview is OVER. Don't call us. We'll call you." },
+      ]);
+      api.achieve('hotdesk');
+      state.gone = true;
+      empty.character.setMood('annoyed');
+      empty.speed = 0.8;
+      void empty.walkTo([PLAZA.to + 900, empty.pos[1]], false).then(() => empty.pop(false));
+      await api.say([
+        { who: 'mito', text: 'FREE. Do you know what it is like in there? Swallowed WHOLE.' },
+        { who: 'mito', text: 'Not even digested. Just... kept. Like a stapler.' },
+      ]);
     });
 
   return {
@@ -991,35 +1059,24 @@ function addMito(
   let t = 0;
   api.onStep((dt) => {
     t += dt;
-    if (!swallowed) mito.lift = 24 + Math.sin(t * 2) * 6;
+    if (!swallowed && unguarded()) mito.lift = 24 + Math.sin(t * 2) * 6;
   });
 
   api.addHotspot({
     id: 'mito',
     cursor: 'talk',
     label: 'Small orange bean',
-    at: () => [mito.pos[0], mito.pos[1] - 60],
+    at: () => [mito.pos[0], mito.pos[1] - mito.lift - 40],
     radius: [70, 60],
-    standAt: [MITO_SPOT[0] - 150, MITO_SPOT[1]],
-    active: () => !swallowed,
+    standAt: () => clampToWalkable(OFFICE_LANES, [mito.pos[0] - 150, mito.pos[1]]),
+    // Only once it's been hiccupped out of the Recruiter.
+    active: () => !swallowed && unguarded(),
     use: async () => {
-      if (!api.shift.clockedIn) {
-        await api.say([
-          { who: 'mito', text: "You're not even on the clock. I don't talk to volunteers." },
-        ]);
-        return;
-      }
-      if (!unguarded()) {
-        await api.say([
-          { who: 'mito', text: "Don't even think about it." },
-          { who: 'recruiter', text: 'Hands off my bean, new hire! I saw it first!' },
-        ]);
-        return;
-      }
       await api.say([
-        { who: 'mito', text: "Don't even think about it." },
-        { who: 'you', text: '...', mood: 'determined' },
-        { who: 'mito', text: 'I mean it. I am a very important bean. I have my own DNA.' },
+        { who: 'mito', text: 'You. Small one. You have an empty spot in there. I can tell.' },
+        { who: 'you', text: '...?', mood: 'surprised' },
+        { who: 'mito', text: 'I am a very important bean. I have my own DNA.' },
+        { who: 'mito', text: 'Last time, I got acquired. This time, I am choosing.' },
         { who: 'you', text: '!', mood: 'happy' },
       ]);
       // He swallows it: the bean hops in, there's a muffled thump.

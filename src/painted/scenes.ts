@@ -147,7 +147,6 @@ export const ONBOARDING_SCENE: PaintedSceneSpec = {
     })),
     { at: [SEEP[0] - 8, SEEP[1] + 14] as Px, rx: 124, ry: 30, reflect: false },
   ],
-  drips: [{ from: [SEEP[0] - 4, SEEP[1] - 26], to: [SEEP[0] - 4, SEEP[1] + 40], every: [2.5, 5] }],
   script: onboardingScript,
 };
 
@@ -309,6 +308,8 @@ export const LEAF_SCENE: PaintedSceneSpec = {
     },
   ],
   snow: { count: 90, color: 0xf8ffd8 },
+  // At night the green goes deep blue-green; only Lumi glows.
+  night: { tint: 0x587898, sky: 0x4a6a90, ground: 0x18302a },
   music: 'leaf',
   waters: [{ at: [DEWDROP[0], DEWDROP[1] - 40], rx: 104, ry: 114, kind: 'drop', color: 0xc8f0e8 }],
   script: leafScript,

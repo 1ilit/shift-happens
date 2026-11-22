@@ -86,7 +86,7 @@ async function medical(
     { who: 'hr', text: 'ENERGY DEPARTMENT: VACANT. Position to be filled.' },
     {
       who: 'hr',
-      text: 'Probably by someone small and bossy. Personality: pending. You are all clear!',
+      text: 'Probably by someone small and bossy. You are all clear!',
     },
   ]);
   lens.hide();

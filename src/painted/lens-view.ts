@@ -248,8 +248,7 @@ export class LensView {
       this.sharpAt = null;
       this.canvas.style.filter = '';
       this.glass.style.pointerEvents = '';
-      const knob = this.knob.parentElement;
-      if (knob) knob.hidden = true;
+      // The knob stays where it is (in focus) until the lens is put away.
       done();
     }
   }

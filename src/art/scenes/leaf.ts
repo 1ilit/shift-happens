@@ -106,6 +106,12 @@ export const LEAF_LANES: readonly Lane[] = [
 export const LEAF_ENTRY: { from: Vec; to: Vec } = { from: [-40, 840], to: [220, 830] };
 /** The stoma: the doorway in, where the guard cells stand. */
 export const STOMA: Vec = [IN + 470, 825];
+/** The time clock, just inside the door (base, behind the path). */
+export const LEAF_CLOCK: Vec = [IN + 760, 700];
+/** Where Lumi (night security) stands her rounds, on the main path. */
+export const LEAF_LUMI: Vec = [IN + 1080, 845];
+/** The starch basket in the Green Energy nook: the day's sugar, packed for later. */
+export const STARCH: Vec = [GREEN_ENERGY[0] - 40, GREEN_ENERGY[1] + 5];
 
 const offPath = (x: number, y: number): number => distanceOutsideLanes(LEAF_LANES, x, y);
 
