@@ -13,6 +13,7 @@ import {
   type Art,
   type Layout,
 } from './kit';
+import { COUCH_FACE, COUCH_PORES, couchPaths } from '../couch';
 import { lane, type Lane, type Vec } from './paths';
 
 /**
@@ -46,8 +47,8 @@ export const BREAK = {
   coffee: [1130, 640] as Vec,
   microwave: [1300, 640] as Vec,
   cake: [1450, 640] as Vec,
-  cooler: [1640, 645] as Vec,
-  couch: [1880, 650] as Vec,
+  cooler: [1620, 645] as Vec,
+  couch: [1852, 650] as Vec,
   lamp: [1060, 140] as Vec,
   steve: [1720, 790] as Vec,
 } as const;
@@ -231,18 +232,50 @@ function drawCooler(art: Art): void {
   art.solid(rect(x - 20, y - 70, 16, 14), '#5d8fd0', 1.6);
 }
 
-/** The couch: a big, soft, holey sponge. */
+/** The couch: a big, soft, holey sponge, in the shape of a comfy armchair (with a face). */
 function drawCouch(art: Art): void {
-  const { rand } = art;
   const [x, y] = BREAK.couch;
-  art.solid(ellipsePath(x + 14, y + 12, 170, 26), 'rgba(10, 6, 18, 0.5)', 0);
-  art.solid(lumpyPath(x, y - 60, 170, 64, rand, 16), '#e8c45c', 3);
-  art.solid(lumpyPath(x, y - 130, 150, 44, rand, 14), '#f0d070', 2.6);
-  for (let k = 0; k < 14; k++) {
-    const hx = x - 140 + rand() * 280;
-    const hy = y - 150 + rand() * 120;
-    art.solid(ellipsePath(hx, hy, 7 + rand() * 7, 5 + rand() * 5), '#b08a2c', 1.4);
+  const W = 152;
+  const H = 165;
+  const map = (u: number, v: number): readonly [number, number] => [x + u * W, y - v * H];
+  const c = couchPaths(map);
+  art.solid(ellipsePath(x + 12, y + 12, 165, 24), 'rgba(10, 6, 18, 0.5)', 0);
+  for (const f of c.feet) art.solid(f, '#8a6a3c', 2.2);
+  art.solid(c.back, '#e8c45c', 3);
+  art.solid(c.front, '#dcb44c', 3);
+  art.solid(c.cushion, '#f4d878', 2.6);
+  for (const a of c.arms) art.solid(a, '#f0d070', 3);
+  for (const [u, v, r] of COUCH_PORES) {
+    const [px, py] = map(u, v);
+    art.solid(ellipsePath(px, py, 7 * r, 5 * r), '#b08a2c', 1.2);
   }
+  // Her face: >u<, with blush.
+  const F = COUCH_FACE;
+  const line = art.line;
+  line.save();
+  line.strokeStyle = GRAPHITE;
+  line.lineWidth = 4;
+  line.lineCap = 'round';
+  line.lineJoin = 'round';
+  for (const side of [-1, 1]) {
+    const [bx, by] = map(side * F.blush[0], F.blush[1]);
+    art.solid(ellipsePath(bx, by, 17, 10), 'rgba(240, 120, 140, 0.55)', 0);
+    // > on the left, < on the right.
+    const [ex, ey] = map(side * F.eyeGap * 0.5, F.eyes);
+    line.beginPath();
+    line.moveTo(ex + side * 8, ey - 8);
+    line.lineTo(ex - side * 6, ey);
+    line.lineTo(ex + side * 8, ey + 8);
+    line.stroke();
+  }
+  // A deep little u.
+  const [mx, my] = map(0, F.mouth);
+  line.lineWidth = 3.5;
+  line.beginPath();
+  line.moveTo(mx - 9, my - 5);
+  line.bezierCurveTo(mx - 9, my + 9, mx + 9, my + 9, mx + 9, my - 5);
+  line.stroke();
+  line.restore();
 }
 
 /** The bulletin board: a cork slab on the wall, papered with notices. */

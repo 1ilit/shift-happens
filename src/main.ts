@@ -30,6 +30,7 @@ function element<T extends HTMLElement>(selector: string): T {
  *             office: clocked, interns, five, night, dawn
  *             tidepool: clocked, shuttle
  *             leaf: inside (past the guard cells), five (5 PM, elevator open)
+ *   &game=   with ?scene=breakroom: sponge or brewer opens that minigame (dev only)
  *   ?map      map of all scenes with paths and key spots labelled
  *   ?cast     character design sheet (redesign drafts beside the current looks)
  *   ?paint    background painting preview (&layout for the unpainted shapes, &scene=N)
@@ -76,6 +77,17 @@ function boot(): void {
     else story.start();
     // Dev-only console hook; Vite strips this branch from production builds.
     if (import.meta.env.DEV) Object.assign(window, { __story: story });
+    // Dev shortcut: ?scene=breakroom&game=sponge (or brewer) opens that minigame directly.
+    const game = params.get('game');
+    if (import.meta.env.DEV && game) {
+      void import('./painted/minigames/breakroom').then(async (m) => {
+        const make = { sponge: m.spongeCloseUp, brewer: m.brewerCloseUp }[game];
+        if (!make) return;
+        while (!story.current) await new Promise((r) => setTimeout(r, 100));
+        await new Promise((r) => setTimeout(r, 600));
+        void story.current.openCloseUp(make().spec);
+      });
+    }
     startLoop(input, pointer, scenes);
     return;
   }

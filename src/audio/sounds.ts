@@ -186,6 +186,63 @@ export const SOUNDS = {
       volume: 0.22 * o.volume,
     });
   },
+  /** A soft drum, for the couch's groove. */
+  thump: (ctx, out, t, o) => {
+    tone(ctx, out, t, { freq: 150 * o.pitch, to: 48, duration: 0.22, volume: 0.32 * o.volume });
+    noise(ctx, out, t, {
+      freq: 600,
+      to: 200,
+      type: 'lowpass',
+      duration: 0.05,
+      volume: 0.06 * o.volume,
+    });
+  },
+  /** The couch's band: a hi-hat... */
+  hat: (ctx, out, t, o) => {
+    noise(ctx, out, t, { freq: 7500 * o.pitch, q: 1, duration: 0.035, volume: 0.035 * o.volume });
+  },
+  /** ...a snare... */
+  snare: (ctx, out, t, o) => {
+    noise(ctx, out, t, { freq: 1800 * o.pitch, q: 0.8, duration: 0.13, volume: 0.13 * o.volume });
+    tone(ctx, out, t, { freq: 230 * o.pitch, to: 170, duration: 0.06, volume: 0.06 * o.volume });
+  },
+  /** ...a round little bass (C3, pitched)... */
+  bass: (ctx, out, t, o) => {
+    tone(ctx, out, t, {
+      freq: hz(-21) * o.pitch,
+      type: 'triangle',
+      duration: 0.24,
+      volume: 0.2 * o.volume,
+      cutoff: 900,
+    });
+  },
+  /** ...and one note of a soft electric piano (C4, pitched). */
+  keys: (ctx, out, t, o) => {
+    tone(ctx, out, t, {
+      freq: hz(-9) * o.pitch,
+      type: 'triangle',
+      duration: 0.16,
+      volume: 0.04 * o.volume,
+      cutoff: 2200,
+    });
+  },
+  /** A drop gulped on the beat: a bubbly little note (pitched to the tune). */
+  gulp: (ctx, out, t, o) => {
+    tone(ctx, out, t, {
+      freq: hz(3) * o.pitch,
+      to: hz(7) * o.pitch,
+      type: 'triangle',
+      duration: 0.18,
+      volume: 0.17 * o.volume,
+      cutoff: 3000,
+    });
+    tone(ctx, out, t, {
+      freq: hz(15) * o.pitch,
+      duration: 0.08,
+      volume: 0.05 * o.volume,
+      delay: 0.03,
+    });
+  },
   /** Being swallowed (or swallowing). */
   slurp: (ctx, out, t, o) => {
     noise(ctx, out, t, { freq: 350, to: 1600, q: 3, duration: 0.45, volume: 0.2 * o.volume });

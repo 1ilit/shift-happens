@@ -41,6 +41,10 @@ export interface CloseUpSpec {
    */
   /** Called once it's open, with a handle (to close it from a puzzle, say). */
   onOpen?: (view: CloseUpHandle) => void;
+  /** Called once it's closed (however that happened). */
+  onClose?: () => void;
+  /** Keys pressed while it's open (Escape still closes it). */
+  key?: (e: KeyboardEvent) => void;
   drag?: {
     /** Something grabbable here? (For the hover cursor and label.) */
     canGrab?(x: number, y: number): string | null;
@@ -129,6 +133,7 @@ export class CloseUpView {
 
   private readonly onKey = (e: KeyboardEvent): void => {
     if (e.key === 'Escape' && !this.talk.open() && !this.using) this.close();
+    else this.spec.key?.(e);
   };
 
   private async use(item: CloseUpItem): Promise<void> {
@@ -225,6 +230,7 @@ export class CloseUpView {
     cancelAnimationFrame(this.frame);
     window.removeEventListener('keydown', this.onKey);
     this.element.remove();
+    this.spec.onClose?.();
     this.finish();
   }
 

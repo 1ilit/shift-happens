@@ -3,7 +3,7 @@ import { ellipse, type DecalPen } from '../../render/blob/blob-decals';
 import { GARY_DRY_LOOK, GARY_LOOK } from '../../render/blob/cell-look';
 import { portrait } from '../../render/blob/portrait';
 import type { CloseUpSpec } from '../close-up';
-import { FONT, mossCap, place, rect, ring, wonky, wonkyShape, write } from './draw';
+import { drawMeter, mossCap, place, rect, ring, wonky, wonkyShape, write } from './draw';
 
 /**
  * Reviving Gary, up close: the seep drips from three points on the rock, and Gary (a
@@ -140,7 +140,7 @@ export function dripCatchCloseUp(): { spec: CloseUpSpec; revived: () => boolean 
           0.07,
           '#f6efe2',
         );
-      drawMeter(ctx, caught);
+      drawMeter(ctx, caught, NEEDED);
     },
     drag: {
       canGrab: (_x, y) => (done || y > 0.1 ? null : 'Gary'),
@@ -186,73 +186,6 @@ function drawDrop(
   ctx.beginPath();
   ctx.ellipse(-r * 0.35, r * 0.1, r * 0.2, r * 0.35, 0.3, 0, Math.PI * 2);
   ctx.fill();
-  ctx.restore();
-}
-
-/**
- * How hydrated he is: a small paper plate in the top-left corner, like the rest of the
- * UI (cream, a pencil edge): "Hydration: 2/7" and a drop.
- */
-function drawMeter(ctx: CanvasRenderingContext2D, caught: number): void {
-  const INK = '#241d2c';
-  const text = `Hydration: ${Math.min(caught, NEEDED)}/${NEEDED}`;
-  const [x0, cy, h, pad, size] = [-0.96, 0.6, 0.1, 0.03, 0.048];
-  // The drop sits just after the count, its middle level with the text's.
-  const r = 0.01;
-  ctx.save();
-  ctx.font = `700 ${size}px ${FONT}`;
-  const textW = ctx.measureText(text).width;
-  ctx.restore();
-  const gap = 0.018;
-  const w = pad + textW + gap + r * 2 + pad;
-  ctx.save();
-  ctx.fillStyle = '#f3eee2';
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 0.007;
-  ctx.beginPath();
-  ctx.roundRect(x0, cy - h / 2, w, h, 0.025);
-  ctx.fill();
-  ctx.stroke();
-  ctx.restore();
-  const textY = cy - 0.003;
-  write(ctx, text, x0 + pad, textY, size, INK, 'left');
-  // A teardrop's middle is above its belly (it runs from -r up to 2.3 r): lift it to match.
-  drawTear(ctx, x0 + pad + textW + gap + r, textY - r * 0.65, r, true);
-}
-
-/** A teardrop, point up, `r` model units round at its belly (y up). */
-function drawTear(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  r: number,
-  full: boolean,
-): void {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.beginPath();
-  ctx.moveTo(0, r * 2.3);
-  ctx.bezierCurveTo(r * 0.5, r * 1.2, r, r * 0.6, r, 0);
-  ctx.arc(0, 0, r, 0, Math.PI, true);
-  ctx.bezierCurveTo(-r, r * 0.6, -r * 0.5, r * 1.2, 0, r * 2.3);
-  ctx.closePath();
-  ctx.lineWidth = 0.006;
-  ctx.strokeStyle = '#241d2c';
-  if (full) {
-    ctx.fillStyle = '#7cc8e6';
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.ellipse(-r * 0.35, r * 0.15, r * 0.22, r * 0.38, 0.3, 0, Math.PI * 2);
-    ctx.fill();
-  } else {
-    ctx.fillStyle = 'rgba(36, 29, 44, 0.08)';
-    ctx.fill();
-    ctx.setLineDash([0.012, 0.009]);
-    ctx.globalAlpha = 0.55;
-    ctx.stroke();
-  }
   ctx.restore();
 }
 

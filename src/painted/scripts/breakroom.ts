@@ -2,6 +2,7 @@ import { BREAK } from '../../art/scenes/breakroom';
 import { circle, ellipse, type DecalPen } from '../../render/blob/blob-decals';
 import { STEVE_LOOK } from '../../render/blob/cell-look';
 import type { Line } from '../cast';
+import { brewerCloseUp, spongeCloseUp } from '../minigames/breakroom';
 import type { CloseUpSpec } from '../close-up';
 import type { SceneApi, Spot } from '../scene-api';
 
@@ -49,16 +50,31 @@ export function breakroomScript(api: SceneApi): void {
     api.achieve(achievement);
   };
 
+  let coffeeAsked = false;
   thing('coffee', 'ATP brewer', [BREAK.coffee[0], BREAK.coffee[1] - 160], [70, 90], async () => {
     if (task('coffee')) {
+      await api.say(
+        coffeeAsked
+          ? [{ who: 'mito', text: '(muffled) Again. Up to the line. NOT over.' }]
+          : [
+              { who: 'narrator', text: 'The ATP brewer. EMPTY. The note says "Ask Energy."' },
+              { who: 'you', text: '...?', mood: 'surprised' },
+              { who: 'mito', text: '(muffled, from inside you) Ugh. Fine. FINE.' },
+              {
+                who: 'mito',
+                text: '(muffled) I make it, you pump it. Up to the line. NOT over. I am not making two.',
+              },
+            ],
+      );
+      coffeeAsked = true;
+      const brew = brewerCloseUp();
+      await api.closeUp(brew.spec);
+      if (!brew.filled()) {
+        await api.say([{ who: 'mito', text: '(muffled) Half a pot. Classic intern.' }]);
+        return;
+      }
       await api.say([
-        { who: 'narrator', text: 'The ATP brewer. EMPTY. The note says "Ask Energy."' },
-        { who: 'you', text: '...?', mood: 'surprised' },
-        { who: 'mito', text: '(muffled, from inside you) Ugh. Fine. FINE.' },
-        {
-          who: 'narrator',
-          text: 'Something deep inside you hums. The gauge swings all the way to FULL.',
-        },
+        { who: 'narrator', text: 'The gauge swings all the way to FULL.' },
         { who: 'mito', text: '(muffled) That is ONE pot. I am a powerhouse, not a barista.' },
       ]);
       finish('coffee', 'coffee');
@@ -113,13 +129,17 @@ export function breakroomScript(api: SceneApi): void {
       'You are also in the ocean. Everyone is. Nobody has the heart to say anything.',
     );
   });
-  thing('couch', 'Couch', [BREAK.couch[0], BREAK.couch[1] - 90], [170, 90], async () => {
+  thing('couch', 'Couch', [BREAK.couch[0], BREAK.couch[1] - 85], [160, 90], async () => {
     if (task('sponge') && api.holding.has('water')) {
+      await narrate('The couch drinks to a beat. Sponges are like that.');
+      const water = spongeCloseUp();
+      await api.closeUp(water.spec);
+      if (!water.watered()) {
+        await narrate('She is still a little dry. You still have the cup.');
+        return;
+      }
       api.holding.drop();
-      await narrate(
-        'You pour the cup of ocean onto the couch.',
-        'The sponge drinks it all up and sighs. It is now 2% bigger and 100% happier.',
-      );
+      await narrate('The sponge sighs. It is now 2% bigger and 100% happier.');
       finish('sponge', 'sponge');
       return;
     }

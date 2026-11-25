@@ -49,6 +49,11 @@ class AudioEngine {
     SOUNDS[id](ctx, sfx, ctx.currentTime, { pitch: 1, volume: 1, ...options });
   }
 
+  /** The background music playing now (or waiting to start). */
+  get current(): TrackId | null {
+    return this.track;
+  }
+
   /** Switches the background music (null for silence), fading between tracks. */
   music(id: TrackId | null): void {
     if (id === this.track) return;
