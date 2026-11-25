@@ -750,9 +750,9 @@ function addOffice(api: SceneApi): void {
     [EMPLOYEE_OF_MONTH[0], 800],
     [
       [
-        'EMPLOYEE OF THE MONTH: a barnacle.',
-        'It has been Employee of the Month every month for four hundred million years.',
-        'It has never once left its desk. Barb says it is "inspirational".',
+        'EMPLOYEE OF THE MONTH: Barb.',
+        'She has been Employee of the Month every month for four hundred million years.',
+        'She has never once left her desk. She is glued to it. That is the secret.',
       ],
     ],
   );

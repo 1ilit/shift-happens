@@ -1,3 +1,4 @@
+import { DRAWN, drawnPortrait } from '../../render/blob/drawn-cast';
 import { ellipsePath, GRAPHITE, lumpyPath, type Art } from './kit';
 import { giantAnemone, seaStar } from './tidepool-env';
 import type { Vec } from './paths';
@@ -149,24 +150,45 @@ export function hangInThere(art: Art, at: Vec): void {
   });
 }
 
-/** Employee of the Month: a barnacle, glued to the frame. */
+/**
+ * Employee of the Month: Barb, again. Her portrait (the same drawing as in the game) on
+ * a sunny backdrop, a winner's rosette, and a gold star sticker.
+ */
 export function employeeOfTheMonth(art: Art, at: Vec): void {
   const [x, y] = at;
   poster(art, at, 150, 160, 'EMPLOYEE OF THE MONTH', () => {
     const bg = new Path2D();
-    bg.rect(x - 44, y - 54, 88, 76);
-    art.solid(bg, '#c8e6f0', 0);
-    const cone = new Path2D();
-    cone.moveTo(x - 28, y + 14);
-    cone.lineTo(x - 14, y - 34);
-    cone.lineTo(x + 14, y - 34);
-    cone.lineTo(x + 28, y + 14);
-    cone.closePath();
-    art.solid(cone, '#efe6d6', 2);
-    art.solid(ellipsePath(x - 7, y - 8, 3, 3), GRAPHITE, 0);
-    art.solid(ellipsePath(x + 7, y - 8, 3, 3), GRAPHITE, 0);
-    // A gold star sticker.
-    seaStar(art, x + 34, y - 44, 10, 0, 3, { squash: 1 });
+    bg.rect(x - 50, y - 60, 100, 88);
+    art.solid(bg, '#f6dc9a', 0);
+    // Sunburst rays behind her, very motivational.
+    for (let k = 0; k < 12; k++) {
+      const a = (k / 12) * Math.PI * 2;
+      const ray = new Path2D();
+      ray.moveTo(x, y - 18);
+      ray.lineTo(x + Math.cos(a - 0.12) * 80, y - 18 + Math.sin(a - 0.12) * 80);
+      ray.lineTo(x + Math.cos(a + 0.12) * 80, y - 18 + Math.sin(a + 0.12) * 80);
+      ray.closePath();
+      art.fill.save();
+      art.fill.clip(bg);
+      art.fill.fillStyle = k % 2 ? '#f2cc78' : '#f8e4b0';
+      art.fill.fill(ray);
+      art.fill.restore();
+    }
+    // Her portrait.
+    const face = drawnPortrait(DRAWN.barb, 1.3, 120);
+    art.fill.drawImage(face, x - 44, y - 64, 88, 88);
+    // A winner's rosette in the corner, and a gold star sticker.
+    for (const dx of [-5, 5]) {
+      const tail = new Path2D();
+      tail.moveTo(x + 36 + dx, y + 6);
+      tail.lineTo(x + 36 + dx * 2.2, y + 26);
+      tail.lineTo(x + 36 + dx * 0.6, y + 22);
+      tail.closePath();
+      art.solid(tail, '#3a6ac8', 1.4);
+    }
+    art.solid(ellipsePath(x + 36, y + 2, 13, 13), '#4a7ad8', 1.6);
+    art.solid(ellipsePath(x + 36, y + 2, 7, 7), '#f6dc9a', 1.2);
+    seaStar(art, x - 40, y - 50, 10, 0, 3, { squash: 1 });
   });
 }
 

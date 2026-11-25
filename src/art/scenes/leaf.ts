@@ -14,69 +14,104 @@ import {
 import { distanceOutsideLanes, lane, type Lane, type Vec } from './paths';
 
 /**
- * Scene 5, "Inside the Leaf" (Act 2, Tuesday): Facilities' head office, which is a leaf.
- * Everything is flooded with green-gold light. Along the back wall stand the palisade
- * cells, tall and neat as a row of cubicles (the Green Energy team works in there); the
- * floor is the spongy layer, loose round cells like beanbags with air pockets between.
- * You come in at the left, through a stoma (its two guard cells are security), and at
- * the right, the xylem runs up the wall: the elevator, which only goes up.
+ * Act 2, Tuesday: Facilities' head office, which is a leaf. Two scenes.
+ *
+ * The lobby, out on the leaf's underside in the water: the shuttle drop-off, leaf hairs,
+ * a giant dewdrop, a lookout over the edge, and at the far end the stoma, the way in,
+ * where the two guard cells (security, and also the door) stand across the path.
+ *
+ * Inside the leaf: everything flooded with green-gold light. Along the back wall stand
+ * the palisade cells, tall and neat as a row of cubicles (the Green Energy team works in
+ * there); the floor is the spongy layer, loose round cells like beanbags with air pockets
+ * between. You come in at the left, past the guard cells, and at the right the xylem
+ * runs up the wall: the elevator, which only goes up.
  */
 
-export const LEAF_SIZE = { width: 4800, height: 1080 } as const;
-
-/**
- * Where the inside of the leaf begins: everything left of here is the lobby, out on the
- * leaf's underside (in the water); the stoma is the door between.
- */
-const IN = 1200;
+export const LEAF_SIZE = { width: 3600, height: 1080 } as const;
+export const LOBBY_SIZE = { width: 2600, height: 1080 } as const;
 
 const MAIN_LANE = lane(
   [
-    [0, 840],
-    [450, 815],
-    [900, 850],
-    [IN, 830],
-    [IN + 500, 820],
-    [IN + 1000, 860],
-    [IN + 1600, 820],
-    [IN + 2200, 860],
-    [IN + 2800, 820],
-    [IN + 3400, 840],
+    [0, 830],
+    [500, 820],
+    [1000, 860],
+    [1600, 820],
+    [2200, 860],
+    [2800, 820],
+    [3400, 840],
+    [3600, 840],
   ],
   110,
 );
 
 /** Green Energy: a nook in the palisade wall, up a short branch. */
-export const GREEN_ENERGY: Vec = [IN + 1500, 560];
+export const GREEN_ENERGY: Vec = [1500, 560];
 const GREEN_LANE = lane(
   [
-    [IN + 1520, 820],
-    [IN + 1500, 700],
+    [1520, 820],
+    [1500, 700],
     [GREEN_ENERGY[0], GREEN_ENERGY[1] + 20],
   ],
   80,
 );
 
 /** An air space in the spongy layer, down a branch to the front: where the CO₂ is. */
-export const AIR_POCKET: Vec = [IN + 2160, 1010];
+export const AIR_POCKET: Vec = [2160, 1010];
 const AIR_LANE = lane(
   [
-    [IN + 2140, 850],
-    [IN + 2160, 940],
+    [2140, 850],
+    [2160, 940],
     [AIR_POCKET[0], AIR_POCKET[1] - 10],
   ],
   80,
 );
 
 /** The xylem (the elevator, up only) and the phloem chute beside it, up a branch at the right. */
-export const XYLEM: Vec = [IN + 3000, 560];
+export const XYLEM: Vec = [3000, 560];
 const XYLEM_LANE = lane(
   [
-    [IN + 2960, 825],
-    [IN + 2990, 700],
+    [2960, 825],
+    [2990, 700],
     [XYLEM[0], XYLEM[1] + 30],
   ],
   80,
+);
+
+export const LEAF_LANES: readonly Lane[] = [MAIN_LANE, GREEN_LANE, AIR_LANE, XYLEM_LANE];
+
+/** In through the stoma, at the far left. */
+export const LEAF_ENTRY: { from: Vec; to: Vec } = { from: [-40, 830], to: [330, 830] };
+/** Just inside the stoma: where the guard cells stand, either side of the way in. */
+export const STOMA: Vec = [130, 830];
+/**
+ * The veins under the palisade: where each runs from and to, and its height. They work
+ * like conveyor belts: water in, sugar out (see the leaf script).
+ */
+export const VEINS: readonly (readonly [number, number])[] = [
+  [260, 1270],
+  [1790, 2900],
+];
+export const VEIN_Y = 586;
+/** The time clock, just inside the door (base, behind the path). */
+export const LEAF_CLOCK: Vec = [560, 700];
+/** Where Lumi (night security) stands her rounds, on the main path. */
+export const LEAF_LUMI: Vec = [880, 845];
+/** The starch basket in the Green Energy nook: the day's sugar, packed for later. */
+export const STARCH: Vec = [GREEN_ENERGY[0] - 40, GREEN_ENERGY[1] + 5];
+
+// ---- The lobby ----
+
+const LOBBY_LANE = lane(
+  [
+    [0, 840],
+    [450, 815],
+    [900, 850],
+    [1350, 825],
+    [1800, 850],
+    [2250, 828],
+    [2600, 825],
+  ],
+  110,
 );
 
 /** The lobby's lookout: down a little path to the leaf's edge, with the tide pool far below. */
@@ -90,28 +125,17 @@ const LOOKOUT_LANE = lane(
   80,
 );
 
-/** The lobby: a giant dewdrop, and where Euglena waits for her interview. */
+/** The lobby: a giant dewdrop hanging from the leaf. */
 export const DEWDROP: Vec = [760, 640];
-export const WAITING: Vec = [980, 700];
+/** Where Euglena waits for an interview, out in the lobby. */
+export const WAITING: Vec = [1180, 700];
 
-export const LEAF_LANES: readonly Lane[] = [
-  MAIN_LANE,
-  GREEN_LANE,
-  AIR_LANE,
-  XYLEM_LANE,
-  LOOKOUT_LANE,
-];
+export const LOBBY_LANES: readonly Lane[] = [LOBBY_LANE, LOOKOUT_LANE];
 
 /** Arriving off the shuttle, on the leaf's underside, at the far left of the lobby. */
-export const LEAF_ENTRY: { from: Vec; to: Vec } = { from: [-40, 840], to: [220, 830] };
-/** The stoma: the doorway in, where the guard cells stand. */
-export const STOMA: Vec = [IN + 470, 825];
-/** The time clock, just inside the door (base, behind the path). */
-export const LEAF_CLOCK: Vec = [IN + 760, 700];
-/** Where Lumi (night security) stands her rounds, on the main path. */
-export const LEAF_LUMI: Vec = [IN + 1080, 845];
-/** The starch basket in the Green Energy nook: the day's sugar, packed for later. */
-export const STARCH: Vec = [GREEN_ENERGY[0] - 40, GREEN_ENERGY[1] + 5];
+export const LOBBY_ENTRY: { from: Vec; to: Vec } = { from: [-40, 840], to: [220, 830] };
+/** The stoma, at the far end of the lobby: where the guard cells stand across the path. */
+export const LOBBY_STOMA: Vec = [2380, 828];
 
 const offPath = (x: number, y: number): number => distanceOutsideLanes(LEAF_LANES, x, y);
 
@@ -122,9 +146,7 @@ function isOpen(x: number, y: number, clearance: number): boolean {
     [...GREEN_ENERGY, 200],
     [...AIR_POCKET, 170],
     [...XYLEM, 220],
-    [...DEWDROP, 200],
-    [...WAITING, 150],
-    [...LOOKOUT, 170],
+    [...LEAF_CLOCK, 120],
   ] as const) {
     if (Math.hypot(x - kx, y - ky) < r) return false;
   }
@@ -147,7 +169,8 @@ export function drawLeafLayout(): Layout {
 
   drawPalisade(art);
   drawSpongyFloor(art);
-  drawLobbyBackdrop(art);
+  for (const [x0, x1] of VEINS) drawVein(art, x0, x1);
+  drawLowerEpidermis(art);
   drawLanes(art, LEAF_LANES, {
     bands: ['#cfe0a0', '#dceab0', '#e6f0c0', '#eef6d0'],
     border: '#6f8f4e',
@@ -155,37 +178,25 @@ export function drawLeafLayout(): Layout {
     ripples: 110,
   });
 
+  // The way in: a little sign by the guard cells.
+  drawStomaLip(art);
   const things: { y: number; draw: () => void }[] = [
-    { y: STOMA[1] - 60, draw: () => drawStoma(art) },
-    { y: DEWDROP[1] + 40, draw: () => drawDewdrop(art) },
-    { y: 620, draw: () => drawDropOffSign(art) },
-    { y: LOOKOUT[1] + 40, draw: () => drawLookout(art) },
     { y: XYLEM[1] + 20, draw: () => drawXylem(art) },
     { y: GREEN_ENERGY[1] - 10, draw: () => drawGreenEnergySign(art) },
     { y: AIR_POCKET[1] - 40, draw: () => drawAirPocket(art) },
   ];
-  // Leaf hairs (trichomes) out in the lobby: tall, white and fuzzy.
-  for (const [x, y, hgt] of [
-    [90, 600, 420],
-    [340, 580, 360],
-    [640, 1040, 300],
-    [1080, 590, 400],
-    [880, 1050, 260],
-  ] as const) {
-    things.push({ y, draw: () => drawTrichome(art, x, y, hgt) });
-  }
-  // Spongy cells: big soft round lumps (the lounge's beanbags), with air between.
-  for (let i = 0; i < 26; i++) {
-    const x = IN + 200 + rand() * (w - IN - 200);
-    const y = 560 + rand() * (h - 560);
-    const r = 40 + rand() * 60;
-    if (!isOpen(x, y, 60 + r * 0.5)) continue;
+  // Spongy cells: round green cells, loosely packed with air between, bunched in clumps.
+  for (let i = 0; i < 160; i++) {
+    const x = 120 + rand() * (w - 120);
+    const y = 630 + rand() * (h - 680);
+    const r = 26 + rand() * 30;
+    if (!isOpen(x, y, 30 + r * 0.6)) continue;
     things.push({ y: y + r * 0.3, draw: () => drawSpongyCell(art, x, y, r) });
   }
   things.push(
     ...clutter(art, {
       seed: 505,
-      count: 30,
+      count: 8,
       area: { x0: 0, x1: w, y0: 600, y1: h - 30 },
       avoid: (x, y) => !isOpen(x, y, 25),
       warmth: 0.3,
@@ -198,103 +209,251 @@ export function drawLeafLayout(): Layout {
   drawForeground(
     art,
     [
-      [IN + 120, 1130, 190],
-      [IN + 1250, 1170, 140],
-      [IN + 3480, 1120, 210],
+      [120, 1130, 190],
+      [1250, 1170, 140],
+      [3480, 1120, 210],
     ],
-    '#5d8a46',
+    '#6f9a58',
   );
   drawVignette(art, 0.5, 0.3, 0.18);
   return art.layout;
 }
 
 /**
- * The palisade layer along the back: tall rounded cells packed side by side like a row of
- * cubicles, each lit from above, with little green chloroplasts lined up inside at work.
+ * The top of the leaf, like a textbook cross-section: the waxy cuticle (a thin bright
+ * green skin: the glass ceiling), a row of tan upper-epidermis cells under it, and the
+ * palisade layer, tall capsule cells packed side by side like cubicles, speckled with
+ * chloroplasts, each with its nucleus.
  */
 function drawPalisade(art: Art): void {
   const { fill: ctx, rand } = art;
-  const top = 40;
-  const foot = 540;
-  for (let x = IN + 180; x < art.width + 40; x += 118) {
-    const wd = 104 + rand() * 10;
-    const hgt = foot - top - rand() * 40;
-    const cell = new Path2D();
-    cell.roundRect(x, foot - hgt, wd, hgt, 46);
-    const g = ctx.createLinearGradient(0, foot - hgt, 0, foot);
-    g.addColorStop(0, '#f2f8c8');
-    g.addColorStop(0.5, '#bfe08e');
-    g.addColorStop(1, '#8fbf66');
+  // Behind the cells: a dark green, so the gaps between them read as depth.
+  const back = new Path2D();
+  back.rect(-20, -20, art.width + 40, 560);
+  art.solid(back, '#5f8f50', 0);
+  // The palisade cells: tall capsules, every one a little different (width, height,
+  // a slight lean, a lumpy outline).
+  let px = 4;
+  while (px < art.width + 40) {
+    const x = px;
+    const wd = 80 + rand() * 40;
+    const top = 84 + rand() * 20;
+    // Ending above the floor (which starts at 520), so none get cut off by it.
+    const foot = 508 - rand() * 60;
+    const cell = organicCell(x + wd / 2, top, foot, wd / 2 - 3, (rand() - 0.5) * 14, rand);
+    const g = ctx.createLinearGradient(x, 0, x + wd, 0);
+    g.addColorStop(0, '#c4e6b0');
+    g.addColorStop(0.45, '#a6d698');
+    g.addColorStop(1, '#7fb880');
     art.solid(cell, g, 2.6);
-    // Chloroplasts, working: green lozenges stacked along the walls.
-    for (let k = 0; k < 6; k++) {
-      const cy = foot - hgt + 70 + k * ((hgt - 110) / 5);
-      for (const side of [-1, 1]) {
-        const cx = x + wd / 2 + side * (wd * 0.26);
-        art.solid(ellipsePath(cx, cy, 13, 22, side * 0.2), '#4f9a3e', 1.4);
-      }
+    // Speckles: chloroplasts, everywhere.
+    for (let k = 0; k < 26; k++) {
+      const cx = x + 12 + rand() * (wd - 24);
+      const cy = top + 20 + rand() * (foot - top - 50);
+      ctx.fillStyle = rand() > 0.5 ? 'rgba(70, 130, 70, 0.55)' : 'rgba(210, 240, 190, 0.6)';
+      ctx.fill(ellipsePath(cx, cy, 2.6, 2.6));
     }
+    // The nucleus, low down.
+    art.solid(
+      ellipsePath(x + wd * (0.35 + rand() * 0.3), foot - 70 - rand() * 60, 9, 8),
+      '#3f7a44',
+      0,
+    );
+    px += wd + 2;
   }
-  // The skylight above it all: the waxy cuticle, glowing.
+  // The upper epidermis: a row of flat tan cells, each a little lumpy.
+  for (let ex = -30; ex < art.width + 40;) {
+    const wd = 110 + rand() * 90;
+    const cell = lumpyBox(ex + wd / 2, 54 + (rand() - 0.5) * 6, wd / 2 - 3, 30 + rand() * 4, rand);
+    art.solid(cell, '#cdbf7c', 2.4);
+    for (let k = 0; k < 10; k++) {
+      ctx.fillStyle = 'rgba(140, 120, 60, 0.45)';
+      ctx.fill(ellipsePath(ex + 14 + rand() * (wd - 30), 34 + rand() * 40, 2.2, 2.2));
+    }
+    ex += wd;
+  }
+  // The cuticle: a thin, waxy, bright green skin right along the top.
+  const cuticle = new Path2D();
+  cuticle.rect(-20, -20, art.width + 40, 40);
+  art.solid(cuticle, '#7cbc4a', 2.6);
+  // Light coming in through it.
   ctx.save();
   ctx.globalCompositeOperation = 'screen';
-  const glow = ctx.createLinearGradient(0, 0, 0, 160);
-  glow.addColorStop(0, 'rgba(255, 252, 220, 0.9)');
+  const glow = ctx.createLinearGradient(0, 0, 0, 220);
+  glow.addColorStop(0, 'rgba(255, 252, 220, 0.55)');
   glow.addColorStop(1, 'rgba(255, 252, 220, 0)');
   ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, art.width, 160);
+  ctx.fillRect(0, 0, art.width, 220);
   ctx.restore();
 }
 
-/** The spongy floor: pale, loose, with lighter air gaps showing between (fill only). */
+/**
+ * The spongy layer, which is the floor: the air spaces between its cells, a warm khaki
+ * with darker hollows (fill only; the cells are drawn as things on top).
+ */
 function drawSpongyFloor(art: Art): void {
   const { fill: ctx, rand } = art;
   const floor = new Path2D();
-  floor.rect(-20, 540, art.width + 40, art.height - 520);
-  art.solid(floor, '#c4dc94', 0);
-  for (let i = 0; i < 70; i++) {
+  floor.rect(-20, 520, art.width + 40, art.height - 500);
+  const g = ctx.createLinearGradient(0, 520, 0, art.height);
+  g.addColorStop(0, '#a8a062');
+  g.addColorStop(0.4, '#c9c088');
+  g.addColorStop(1, '#bdb27a');
+  art.solid(floor, g, 0);
+  for (let i = 0; i < 60; i++) {
     const x = rand() * art.width;
-    const y = 580 + rand() * (art.height - 580);
-    ctx.fillStyle = rand() > 0.5 ? 'rgba(240, 250, 210, 0.5)' : 'rgba(150, 190, 110, 0.35)';
-    ctx.fill(lumpyPath(x, y, 30 + rand() * 50, 14 + rand() * 18, rand, 10));
+    const y = 600 + rand() * (art.height - 600);
+    ctx.fillStyle = rand() > 0.5 ? 'rgba(120, 110, 60, 0.3)' : 'rgba(230, 226, 180, 0.35)';
+    ctx.fill(lumpyPath(x, y, 30 + rand() * 50, 12 + rand() * 16, rand, 10));
   }
 }
 
-/** One spongy cell: a soft, round, beanbag-ish lump. */
+/**
+ * A vein (a vascular bundle) running along under the palisade: a lilac sheath round a
+ * bundle of tan tubes, cut open at its ends to show the rings of xylem inside.
+ */
+function drawVein(art: Art, x0: number, x1: number): void {
+  const y = VEIN_Y;
+  const r = 34;
+  const sheath = new Path2D();
+  sheath.roundRect(x0, y - r, x1 - x0, r * 2, r);
+  art.solid(sheath, '#b8aed4', 2.6);
+  const core = new Path2D();
+  core.roundRect(x0 + 14, y - r + 12, x1 - x0 - 28, r * 2 - 24, r - 12);
+  art.solid(core, '#bfa884', 2);
+  // Fibres running along it.
+  const fibres = new Path2D();
+  for (let k = -2; k <= 2; k++) {
+    fibres.moveTo(x0 + 30, y + k * 7);
+    fibres.lineTo(x1 - 30, y + k * 7 + (k % 2) * 2);
+  }
+  art.outline(fibres, 1.2, '#8a7458');
+  // The cut ends: rings of little tubes.
+  for (const ex of [x0 + r, x1 - r]) {
+    art.solid(ellipsePath(ex, y, r - 4, r - 4), '#cfc4e2', 2.2);
+    art.solid(ellipsePath(ex, y, r - 14, r - 14), '#d8c49a', 1.8);
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2;
+      art.solid(ellipsePath(ex + Math.cos(a) * 11, y + Math.sin(a) * 11, 4, 4), '#a88c64', 1);
+    }
+  }
+}
+
+/** The lower epidermis: a row of tan cells along the very bottom. */
+function drawLowerEpidermis(art: Art): void {
+  const { rand } = art;
+  const top = art.height - 36;
+  for (let x = -30; x < art.width + 40;) {
+    const wd = 110 + rand() * 80;
+    art.solid(lumpyBox(x + wd / 2, top + 30, wd / 2 - 3, 30, rand), '#cdbf7c', 2.4);
+    x += wd;
+  }
+}
+
+/**
+ * A palisade cell's outline: a tall capsule with a domed top and a rounder foot, its
+ * sides gently wobbling, leaning `lean` pixels over its height.
+ */
+function organicCell(
+  cx: number,
+  top: number,
+  foot: number,
+  half: number,
+  lean: number,
+  rand: () => number,
+): Path2D {
+  const pts: [number, number][] = [];
+  const steps = 7;
+  const wob = (): number => (rand() - 0.5) * half * 0.12;
+  const sideTop = top + half * 0.5;
+  const sideFoot = foot - half * 0.9;
+  // Down the right side, round the foot, up the left side, over the domed top.
+  for (let k = 0; k <= steps; k++) {
+    const t = k / steps;
+    pts.push([cx + half + wob() + lean * t, sideTop + t * (sideFoot - sideTop)]);
+  }
+  for (let k = 1; k < 6; k++) {
+    const a = (k / 6) * Math.PI;
+    pts.push([cx + lean + Math.cos(a) * half, sideFoot + Math.sin(a) * half * 0.9]);
+  }
+  for (let k = steps; k >= 0; k--) {
+    const t = k / steps;
+    pts.push([cx - half + wob() + lean * t, sideTop + t * (sideFoot - sideTop)]);
+  }
+  for (let k = 1; k < 6; k++) {
+    const a = Math.PI + (k / 6) * Math.PI;
+    pts.push([cx + Math.cos(a) * half * (0.95 + rand() * 0.1), sideTop + Math.sin(a) * half * 0.5]);
+  }
+  return smoothClosed(pts);
+}
+
+/** A flat, softly lumpy cell (the epidermis): a rounded box with uneven edges. */
+function lumpyBox(cx: number, cy: number, hw: number, hh: number, rand: () => number): Path2D {
+  const pts: [number, number][] = [];
+  const n = 16;
+  for (let k = 0; k < n; k++) {
+    const a = (k / n) * Math.PI * 2;
+    const c = Math.cos(a);
+    const sn = Math.sin(a);
+    const r = 1 + (rand() - 0.5) * 0.08;
+    pts.push([
+      cx + Math.sign(c) * Math.abs(c) ** 0.45 * hw * r,
+      cy + Math.sign(sn) * Math.abs(sn) ** 0.45 * hh * r,
+    ]);
+  }
+  return smoothClosed(pts);
+}
+
+/** A smooth closed curve through points (midpoint quadratics). */
+function smoothClosed(pts: readonly [number, number][]): Path2D {
+  const p = new Path2D();
+  const n = pts.length;
+  const mid = (i: number): [number, number] => {
+    const [ax, ay] = pts[i % n] ?? [0, 0];
+    const [bx, by] = pts[(i + 1) % n] ?? [0, 0];
+    return [(ax + bx) / 2, (ay + by) / 2];
+  };
+  const [sx, sy] = mid(0);
+  p.moveTo(sx, sy);
+  for (let i = 1; i <= n; i++) {
+    const [qx, qy] = pts[i % n] ?? [0, 0];
+    const [mx, my] = mid(i);
+    p.quadraticCurveTo(qx, qy, mx, my);
+  }
+  p.closePath();
+  return p;
+}
+
+/** One spongy cell: round and green, speckled with chloroplasts, its nucleus showing. */
 function drawSpongyCell(art: Art, x: number, y: number, r: number): void {
   const { fill: ctx, rand } = art;
+  art.solid(ellipsePath(x + r * 0.15, y + r * 0.5, r, r * 0.3), 'rgba(80, 70, 30, 0.25)', 0);
+  const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, 0, x, y, r * 1.2);
+  g.addColorStop(0, '#cdeab8');
+  g.addColorStop(1, '#86bf80');
+  art.solid(lumpyPath(x, y, r, r * 0.85, rand, 10), g, 2.4);
+  for (let k = 0; k < 8; k++) {
+    ctx.fillStyle = 'rgba(70, 130, 70, 0.55)';
+    ctx.fill(ellipsePath(x + (rand() - 0.5) * r * 1.3, y + (rand() - 0.5) * r, 2.4, 2.4));
+  }
   art.solid(
-    ellipsePath(x + r * 0.2, y + r * 0.35, r * 1.05, r * 0.32),
-    'rgba(60, 90, 40, 0.25)',
+    ellipsePath(x + (rand() - 0.5) * r * 0.6, y + (rand() - 0.5) * r * 0.4, r * 0.16, r * 0.14),
+    '#3f7a44',
     0,
   );
-  const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.4, 0, x, y, r * 1.2);
-  g.addColorStop(0, '#e8f4c0');
-  g.addColorStop(1, '#94c06a');
-  art.solid(lumpyPath(x, y, r, r * 0.7, rand, 12), g, 2.4);
-  // A couple of chloroplasts inside.
-  for (let k = 0; k < 2; k++) {
-    art.solid(
-      ellipsePath(x + (rand() - 0.5) * r, y + (rand() - 0.5) * r * 0.4, 9, 6, rand()),
-      '#5aa346',
-      1.2,
-    );
-  }
 }
 
-/** The stoma: an oval doorway in the leaf's skin, where the guard cells stand. */
-function drawStoma(art: Art): void {
-  const [x, y] = STOMA;
-  const frame = new Path2D();
-  frame.ellipse(x, y - 190, 120, 200, 0, 0, Math.PI * 2);
-  art.solid(frame, '#8fb86a', 3);
-  const inner = new Path2D();
-  inner.ellipse(x, y - 190, 76, 160, 0, 0, Math.PI * 2);
-  const g = art.fill.createLinearGradient(0, y - 350, 0, y - 30);
-  g.addColorStop(0, '#a8dcd8');
-  g.addColorStop(1, '#5fa0a8');
-  art.solid(inner, g, 2.4);
-  sign(art, x, y - 400, 'STOMA · SECURITY', 26);
+/** A sign by the way in (the guard cells stand either side of it): STOMA · SECURITY. */
+function drawStomaLip(art: Art): void {
+  const x = 330;
+  const post = new Path2D();
+  post.rect(x - 6, 470, 12, 170);
+  art.solid(post, '#a77d55', 2.2);
+  const board = new Path2D();
+  board.roundRect(x - 120, 400, 240, 80, 12);
+  art.solid(board, '#f4ead2', 2.6);
+  sign(art, x, 428, 'STOMA · SECURITY', 24);
+  sign(art, x, 458, '(staff entrance)', 18);
 }
 
 /** The xylem (a water-filled tube up the wall: the elevator) and the phloem beside it. */
@@ -362,13 +521,85 @@ function sign(art: Art, x: number, y: number, text: string, size: number): void 
   ctx.restore();
 }
 
+const offLobbyPath = (x: number, y: number): number => distanceOutsideLanes(LOBBY_LANES, x, y);
+
+/** The lobby: the leaf's underside, out in the water, with the stoma at the far end. */
+export function drawLobbyLayout(): Layout {
+  const art = createArt(LOBBY_SIZE, 67);
+  const { fill: ctx } = art;
+  const { width: w, height: h } = LOBBY_SIZE;
+  ctx.fillStyle = '#a6c97c';
+  ctx.fillRect(0, 0, w, h);
+  drawLobbyBackdrop(art);
+  drawLanes(art, LOBBY_LANES, {
+    bands: ['#cfe0a0', '#dceab0', '#e6f0c0', '#eef6d0'],
+    border: '#6f8f4e',
+    ripple: 'rgba(110, 140, 80, 0.3)',
+    ripples: 50,
+  });
+  const things: { y: number; draw: () => void }[] = [
+    { y: DEWDROP[1] + 40, draw: () => drawDewdrop(art) },
+    { y: 620, draw: () => drawDropOffSign(art) },
+    { y: LOOKOUT[1] + 40, draw: () => drawLookout(art) },
+    { y: 640, draw: () => drawStomaSign(art) },
+  ];
+  // Leaf hairs (trichomes): tall, white and fuzzy.
+  for (const [x, y, hgt] of [
+    [90, 600, 420],
+    [340, 580, 360],
+    [640, 1040, 300],
+    [1080, 590, 400],
+    [880, 1050, 260],
+    [1320, 610, 340],
+    [1560, 1050, 300],
+    [1700, 590, 430],
+    [1980, 600, 380],
+    [2150, 1040, 280],
+  ] as const) {
+    things.push({ y, draw: () => drawTrichome(art, x, y, hgt) });
+  }
+  const free = (x: number, y: number): boolean =>
+    offLobbyPath(x, y) > 25 &&
+    Math.hypot(x - DEWDROP[0], y - DEWDROP[1]) > 200 &&
+    Math.hypot(x - LOOKOUT[0], y - LOOKOUT[1]) > 170 &&
+    Math.hypot(x - WAITING[0], y - WAITING[1]) > 150 &&
+    Math.hypot(x - LOBBY_STOMA[0], y - LOBBY_STOMA[1]) > 200;
+  things.push(
+    ...clutter(art, {
+      seed: 507,
+      count: 20,
+      area: { x0: 0, x1: w, y0: 600, y1: h - 30 },
+      avoid: (x, y) => !free(x, y),
+      warmth: 0.3,
+    }),
+  );
+  things.sort((a, b) => a.y - b.y);
+  for (const t of things) art.group(t.y, t.draw);
+  drawLaneEdgeStones(art, LOBBY_LANES, '#86a860');
+  drawVignette(art, 0.5, 0.3, 0.18);
+  return art.layout;
+}
+
+/** A sign by the way in: STOMA · SECURITY, pointing on into the leaf. */
+function drawStomaSign(art: Art): void {
+  const [x] = LOBBY_STOMA;
+  const post = new Path2D();
+  post.rect(x - 6, 470, 12, 170);
+  art.solid(post, '#a77d55', 2.2);
+  const board = new Path2D();
+  board.roundRect(x - 120, 400, 240, 80, 12);
+  art.solid(board, '#f4ead2', 2.6);
+  sign(art, x, 428, 'STOMA · SECURITY', 24);
+  sign(art, x, 458, 'way in →', 20);
+}
+
 /**
  * The lobby, out on the leaf's underside: open water behind (sunlit, rays slanting down),
- * the leaf's pale skin underfoot, and the stoma wall where the inside begins.
+ * and the leaf's pale skin underfoot.
  */
 function drawLobbyBackdrop(art: Art): void {
   const { fill: ctx } = art;
-  const wall = IN + 200;
+  const wall = art.width + 40;
   const water = ctx.createLinearGradient(0, 0, 0, 560);
   water.addColorStop(0, '#e8f8e8');
   water.addColorStop(1, '#8fd0c4');
@@ -377,7 +608,7 @@ function drawLobbyBackdrop(art: Art): void {
   // Sun rays through the water.
   ctx.save();
   ctx.globalCompositeOperation = 'screen';
-  for (let k = 0; k < 6; k++) {
+  for (let k = 0; k < Math.ceil(art.width / 200); k++) {
     const x = 120 + k * 200;
     const ray = new Path2D();
     ray.moveTo(x, 0);
@@ -402,10 +633,6 @@ function drawLobbyBackdrop(art: Art): void {
     veins.quadraticCurveTo(wall * 0.5, 580 + k * 110, wall, 640 + k * 90);
   }
   art.outline(veins, 1.4, '#8aac6a');
-  // The edge of the inside: where the palisade wall starts.
-  const edge = new Path2D();
-  edge.roundRect(wall - 40, 20, 80, 540, 30);
-  art.solid(edge, '#9cc878', 2.6);
 }
 
 /** A leaf hair (trichome): a tall white shaft, fuzzy with little side hairs. */

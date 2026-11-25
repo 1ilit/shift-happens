@@ -38,9 +38,13 @@ import {
   AIR_POCKET,
   DEWDROP,
   drawLeafLayout,
+  drawLobbyLayout,
   GREEN_ENERGY,
   LEAF_ENTRY,
   LEAF_LANES,
+  LOBBY_ENTRY,
+  LOBBY_LANES,
+  LOBBY_STOMA,
   LOOKOUT,
   STOMA,
   WAITING,
@@ -202,19 +206,28 @@ const SCENES: MapScene[] = [
     ],
   },
   {
-    title: 'Scene 5 · The Leaf (Act 2)',
+    title: 'Scene 5 · The Leaf: lobby (Act 2)',
+    draw: drawLobbyLayout,
+    lanes: LOBBY_LANES,
+    markers: [
+      { at: LOBBY_ENTRY.to, label: 'arrives (shuttle)' },
+      { at: LOOKOUT, label: 'lookout' },
+      { at: DEWDROP, label: 'dewdrop (water)' },
+      { at: WAITING, label: 'Euglena (waiting)' },
+      { at: LOBBY_STOMA, label: 'guard cells (stoma) → inside' },
+    ],
+  },
+  {
+    title: 'Scene 6 · The Leaf: inside (Act 2)',
     draw: drawLeafLayout,
     lanes: LEAF_LANES,
     markers: [
       { at: LEAF_ENTRY.to, label: 'arrives' },
-      { at: LOOKOUT, label: 'lookout' },
-      { at: DEWDROP, label: 'dewdrop (water)' },
-      { at: WAITING, label: 'waiting area' },
-      { at: STOMA, label: 'guard cells (stoma)' },
+      { at: STOMA, label: 'guard cells (open)' },
       { at: GREEN_ENERGY, label: 'Green Energy' },
       { at: AIR_POCKET, label: 'air pocket' },
       { at: XYLEM, label: 'xylem tap' },
-      { at: [4140, 680], label: 'elevator → canopy (Act 2 ends up there)' },
+      { at: [2940, 680], label: 'elevator → canopy (Act 2 ends up there)' },
     ],
   },
   {
@@ -227,7 +240,7 @@ const SCENES: MapScene[] = [
     ],
   },
   {
-    title: 'Scene 6 · The Bloodstream (Act 3, Wednesday)',
+    title: 'Scene 7 · The Bloodstream (Act 3, Wednesday)',
     draw: drawBloodLayout,
     lanes: BLOOD_LANES,
     markers: [
@@ -242,7 +255,7 @@ const SCENES: MapScene[] = [
     ],
   },
   {
-    title: 'Scene 7 · The Beach (Act 4, Thursday)',
+    title: 'Scene 8 · The Beach (Act 4, Thursday)',
     draw: drawBeachLayout,
     lanes: BEACH_LANES,
     markers: [

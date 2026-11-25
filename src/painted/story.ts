@@ -19,6 +19,7 @@ const MAIN: readonly SceneId[] = [
   'onboarding',
   'office',
   'tidepool',
+  'leaflobby',
   'leaf',
   'blood',
   'beach',
@@ -35,7 +36,7 @@ const SIDE_AREAS: Partial<Record<SceneId, { parent: SceneId; from: Px; to: Px }>
   ledge: { parent: 'onboarding', from: [2060, 440], to: [2040, 560] },
   breakroom: { parent: 'office', from: [1960, 480], to: [1955, 600] },
   realty: { parent: 'tidepool', from: [700, 500], to: [690, 570] },
-  canopy: { parent: 'leaf', from: [4140, 600], to: [4140, 680] },
+  canopy: { parent: 'leaf', from: [2940, 600], to: [2940, 680] },
 };
 
 /** How long the screen takes to fade to black (matches #fade in style.css). */

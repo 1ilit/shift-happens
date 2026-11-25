@@ -1,35 +1,34 @@
 import { audio } from '../../audio/audio';
 import {
   AIR_POCKET,
-  DEWDROP,
   GREEN_ENERGY,
   LEAF_CLOCK,
   LEAF_LUMI,
-  LOOKOUT,
   STARCH,
   STOMA,
-  WAITING,
+  VEIN_Y,
+  VEINS,
   XYLEM,
 } from '../../art/scenes/leaf';
 import {
   CHLO_LOOK,
   CHLORO_LOOK,
-  EUGLENA_LOOK,
   GUARD_LOOK,
   HR_LOOK,
   LUMI_LOOK,
 } from '../../render/blob/cell-look';
-import { ellipse, type Drawing } from '../../render/blob/blob-decals';
+import { circle, ellipse, type Drawing } from '../../render/blob/blob-decals';
 import type { Actor } from '../actor';
 import { idPhotoKind, setIdPhoto } from '../cast';
 import { TIME_CLOCK_SIZE, timeClock } from '../props';
-import type { SceneApi } from '../scene-api';
+import type { Puppet, SceneApi } from '../scene-api';
 import type { Px } from '../walk';
 import { hop } from './moves';
+import { co2CloseUp, xylemTapCloseUp } from '../minigames/leaf';
 
 /**
- * Scene 5, "Inside the Leaf" (Act 2, Tuesday, from 11:00): Facilities' head office. Get
- * past the guard cells (security, and also the doors), help Chlo's Green Energy team hit
+ * Scene 6, "Inside the Leaf" (Act 2, Tuesday, from 11:00): Facilities' head office. In
+ * past the guard cells (see the lobby, leaf-lobby.ts), help Chlo's Green Energy team hit
  * the quarterly sugar target (photosynthesis: light, water and CO₂; they have all the
  * light they could want), and Chlo moves in with you.
  * Five o'clock: Green Energy goes home (no light, no work), but a leaf never closes.
@@ -63,8 +62,6 @@ const HOURS: Partial<Record<string, number>> = { co2: 2, water: 2, sugar: 2, sta
 type Phase = 'day' | 'five' | 'night' | 'dawn' | 'done';
 
 interface LeafState {
-  /** The guard cells have let him in. */
-  open: boolean;
   /** Chlo has explained the sugar target. */
   briefed: boolean;
   delivered: Set<'co2' | 'water'>;
@@ -73,6 +70,10 @@ interface LeafState {
   /** Sunrise: the elevator's open to him. */
   upstairs: boolean;
   phase: Phase;
+  /** The xylem tap's on: water's coming along the belts. */
+  waterOn: boolean;
+  /** Water and CO₂ both in: sugar's coming off the line. */
+  sugarOn: boolean;
 }
 
 export async function leafScript(api: SceneApi): Promise<void> {
@@ -90,20 +91,21 @@ export async function leafScript(api: SceneApi): Promise<void> {
   hr.lookAt = () => [player.pos[0], player.pos[1] - 60];
 
   const state: LeafState = {
-    open: false,
     briefed: false,
     delivered: new Set(),
     chlo: false,
     upstairs: false,
     phase: 'day',
+    waterOn: false,
+    sugarOn: false,
   };
-  addGuards(api, state);
-  addChlo(api, state);
+  addGuards(api);
+  const green = addChlo(api, state);
   addTeam(api);
-  addSupplies(api, state);
+  addSupplies(api, state, green);
   addXylem(api, state);
-  addLobby(api, state);
   addStarch(api);
+  addVeinFlow(api, state);
   addLumi(api);
 
   // The time clock: in for the night at five, out at five in the morning.
@@ -179,12 +181,14 @@ export async function leafScript(api: SceneApi): Promise<void> {
   // Development: skipping ahead (?at=inside|five|night|dawn).
   const skipTo = ['inside', 'five', 'night', 'dawn'].indexOf(api.checkpoint ?? '');
   await api.arrived;
+  // Back on the list (a new scene clears it): security's done, out in the lobby.
   api.checklist.show('Tuesday · the leaf', TASKS);
-  if (skipTo >= 0) state.open = true;
-  if (skipTo >= 0) api.checklist.tick('in');
+  api.checklist.tick('in');
   if (skipTo >= 1) {
     state.briefed = true;
     state.chlo = true;
+    state.waterOn = true;
+    state.sugarOn = true;
     for (const id of ['co2', 'water', 'sugar']) api.checklist.tick(id);
   }
   if (skipTo >= 2) {
@@ -203,7 +207,7 @@ export async function leafScript(api: SceneApi): Promise<void> {
   }
   if (skipTo < 0) {
     await api.say([
-      { who: 'narrator', text: 'The shuttle drops you at the underside of the leaf.' },
+      { who: 'narrator', text: 'You squeeze in between the guard cells.' },
       {
         who: 'narrator',
         text: 'Inside, everything glows green and gold. The light is everywhere.',
@@ -270,121 +274,48 @@ async function nightfall(api: SceneApi): Promise<void> {
 }
 
 /**
- * The guard cells: the two kidney-shaped cells either side of the stoma, which is the
- * door. They're security, and also the door. They only open when they're swollen with
- * water ("turgid"; please don't say turgid).
+ * The guard cells, just inside the stoma (they let him in out in the lobby): swollen and
+ * standing apart by day, the door open between them. At night they slump together and
+ * shut it (stomata close in the dark, to save water).
  */
-function addGuards(api: SceneApi, state: LeafState): void {
+function addGuards(api: SceneApi): void {
   const { player } = api;
-  const left = api.addActor(GUARD_LOOK, [STOMA[0] + 70, STOMA[1] - 20], 61);
-  const right = api.addActor(GUARD_LOOK, [STOMA[0] + 70, STOMA[1] + 40], 62);
+  const at = (night: boolean): [Px, Px] =>
+    night
+      ? [
+          [STOMA[0], STOMA[1] - 20],
+          [STOMA[0], STOMA[1] + 40],
+        ]
+      : [
+          [STOMA[0] - 10, STOMA[1] - 95],
+          [STOMA[0] - 10, STOMA[1] + 95],
+        ];
+  const night = api.shift.now === 'night';
+  const [l0, r0] = at(night);
+  const left = api.addActor(GUARD_LOOK, l0, 61);
+  const right = api.addActor(GUARD_LOOK, r0, 62);
   for (const g of [left, right]) {
-    g.facing = -1;
+    g.facing = 1;
     g.lookAt = () => [player.pos[0], player.pos[1] - 60];
-    g.character.setMood('determined');
+    g.size = night ? 1 : 1.15;
+    g.character.setMood(night ? 'sleepy' : 'determined');
   }
-  let stopped = false;
-
-  /** They check his badge, then: too dry to open. Bring them water (the dewdrop). */
-  let checked = false;
-  const thirsty = async (): Promise<void> => {
-    if (!checked) {
-      checked = true;
-      await api.say([
-        { who: 'guards', text: 'Halt. Stoma Security. Badge?' },
-        { who: 'narrator', text: 'You show them your FACILITIES badge.' },
-        { who: 'guards', text: '(left) ...It is a Facilities badge.' },
-        { who: 'guards', text: '(right) We are Facilities.' },
-        { who: 'guards', text: '(left) We are also, technically, the door. Budget.' },
-        { who: 'guards', text: '(right) Badge is fine. Problem is us. We are... dry.' },
-        { who: 'guards', text: '(left) Guard cells only open when they are full of water.' },
-        { who: 'guards', text: '(right) Swollen. Turgid.' },
-        { who: 'guards', text: '(left) Do not say turgid.' },
-        {
-          who: 'guards',
-          text: '(right) It is very sunny. We lost a lot of water. We went... limp.',
-        },
-        { who: 'guards', text: '(left) We are simply too flaccid to open. Do not say flaccid.' },
-        {
-          who: 'guards',
-          text: '(both) Bring us a drink. There is a big dewdrop back in the lobby.',
-        },
-      ]);
-      return;
-    }
-    await api.say([
-      {
-        who: 'guards',
-        text: '(right) Still flaccid. The dewdrop, back in the lobby. Please. We are wilting.',
-      },
-    ]);
-  };
-
-  const letIn = async (): Promise<void> => {
-    api.holding.drop();
-    await api.say([{ who: 'narrator', text: 'You offer them the dew. They drink it in. Loudly.' }]);
-    audio.play('slurp');
-    // They swell up and swing apart, like doors.
-    audio.play('boing', { pitch: 0.7 });
-    left.size = 1.15;
-    right.size = 1.15;
-    await Promise.all([
-      hop(api, left, [STOMA[0] + 60, STOMA[1] - 95], 0),
-      hop(api, right, [STOMA[0] + 60, STOMA[1] + 95], 0),
-    ]);
-    state.open = true;
-    api.checklist.tick('in');
-    api.career.helped('guards');
-    await api.say([
-      { who: 'guards', text: '(left) Ohhh. TURGID.' },
-      { who: 'guards', text: '(right) You said it.' },
-      { who: 'guards', text: '(both) Welcome to the leaf. Mind the light.' },
-      { who: 'guards', text: '(right) We shut at night. And when we are stressed.' },
-      { who: 'guards', text: '(left) We are always a little stressed.' },
-    ]);
-  };
-
-  const meet = (): Promise<void> => (api.holding.has('dew') ? letIn() : thirsty());
-
-  // Walking up to the doors before they've let him in: they stop him, once, and check.
-  api.onStep(() => {
-    if (state.open || api.isBusy()) return;
-    if (player.pos[0] < STOMA[0] - 160) stopped = false;
-    if (stopped) return;
-    if (player.pos[0] < STOMA[0] - 60) return;
-    stopped = true;
-    void api.cutscene(async () => {
-      player.stop();
-      player.pos = [STOMA[0] - 70, player.pos[1]];
-      await meet();
-    });
-  });
-  // Until they open, the doors hold him back.
-  api.onStep(() => {
-    if (state.open) return;
-    if (player.pos[0] > STOMA[0] - 60) player.pos = [STOMA[0] - 60, player.pos[1]];
-  });
-  // Stomata shut at night (it saves water), and open again with the light.
   api.shift.onChange((shift) => {
-    if (!state.open) return;
-    const night = shift === 'night';
-    left.size = night ? 1 : 1.15;
-    right.size = night ? 1 : 1.15;
-    for (const g of [left, right]) g.character.setMood(night ? 'sleepy' : 'determined');
-    void hop(api, left, [STOMA[0] + (night ? 70 : 60), STOMA[1] + (night ? -20 : -95)], 0);
-    void hop(api, right, [STOMA[0] + (night ? 70 : 60), STOMA[1] + (night ? 40 : 95)], 0);
-  });
-  // Shut, they keep him in: there's no going back out to the lobby until morning.
-  api.onStep(() => {
-    if (!state.open || api.shift.now !== 'night') return;
-    if (player.pos[0] < STOMA[0] + 160) player.pos = [STOMA[0] + 160, player.pos[1]];
+    const shut = shift === 'night';
+    const [l, r] = at(shut);
+    for (const g of [left, right]) {
+      g.size = shut ? 1 : 1.15;
+      g.character.setMood(shut ? 'sleepy' : 'determined');
+    }
+    void hop(api, left, l, 0);
+    void hop(api, right, r, 0);
   });
   api.addHotspot({
     id: 'guards-night',
     cursor: 'talk',
     label: 'Guard cells (shut)',
     shift: 'night',
-    at: [STOMA[0] + 70, STOMA[1] - 60],
+    at: [STOMA[0], STOMA[1] - 60],
     radius: [90, 130],
     standAt: [STOMA[0] + 180, STOMA[1]],
     use: () =>
@@ -394,31 +325,24 @@ function addGuards(api: SceneApi, state: LeafState): void {
         { who: 'guards', text: '(left) We open at sunrise. Not a minute before. Union rules.' },
       ]),
   });
-
   api.addHotspot({
     id: 'guards',
     cursor: 'talk',
     label: 'Guard cells',
     shift: 'day',
-    at: [STOMA[0] + 70, STOMA[1] - 60],
-    radius: [90, 130],
-    standAt: [STOMA[0] - 80, STOMA[1]],
-    use: async () => {
-      if (!state.open) {
-        stopped = true;
-        await meet();
-        return;
-      }
-      await api.say([
+    at: [STOMA[0], STOMA[1] - 60],
+    radius: [90, 150],
+    standAt: [STOMA[0] + 200, STOMA[1]],
+    use: () =>
+      api.say([
         { who: 'guards', text: '(left) Still open. Still turgid.' },
         { who: 'guards', text: '(right) You said it.' },
-      ]);
-    },
+      ]),
   });
 }
 
 /** Chlo, team lead of Green Energy: a chloroplast, very busy, very sunny. */
-function addChlo(api: SceneApi, state: LeafState): void {
+function addChlo(api: SceneApi, state: LeafState): { waterArrived(): Promise<void> } {
   const { player } = api;
   const spot: Px = [GREEN_ENERGY[0] + 60, GREEN_ENERGY[1] + 30];
   const chlo = api.addActor(CHLO_LOOK, spot, 63);
@@ -432,26 +356,38 @@ function addChlo(api: SceneApi, state: LeafState): void {
   });
 
   const deliver = async (what: 'co2' | 'water'): Promise<void> => {
-    api.holding.drop();
+    if (what === 'co2') api.holding.drop();
     state.delivered.add(what);
     await api.say([
       what === 'co2'
         ? { who: 'chlo', text: 'CO₂! Fresh from the lounge! Beautiful. Into the machine.' }
-        : { who: 'chlo', text: 'Water! Straight up the xylem! Lovely. Into the machine.' },
+        : {
+            who: 'chlo',
+            text: '(from Green Energy) WATER! Coming down the line! Lovely. Into the machine.',
+          },
     ]);
     api.checklist.tick(what);
-    if (state.delivered.size === 2) await makeSugar();
+    if (state.delivered.size === 2) await startSugar();
   };
 
-  const makeSugar = async (): Promise<void> => {
+  /** Light, water, CO₂: the line starts turning out sugar. */
+  const startSugar = async (): Promise<void> => {
     await api.say([{ who: 'chlo', text: 'Light: obviously. Water: check. CO₂: check. Aaaand...' }]);
     audio.play('solve');
+    state.sugarOn = true;
     await api.say([
       {
         who: 'narrator',
-        text: 'The whole cubicle row hums. Something sweet drips down the phloem.',
+        text: 'The whole cubicle row hums. Down on the line, sugar starts rolling out.',
       },
-      { who: 'chlo', text: 'SUGAR! Quarterly target: HIT! You are a natural!' },
+      { who: 'chlo', text: 'SUGAR! Come here, come here! I need to talk to you!' },
+    ]);
+  };
+
+  /** The sugar's flowing: Chlo, delighted, moves in with you. */
+  const makeSugar = async (): Promise<void> => {
+    await api.say([
+      { who: 'chlo', text: 'Look at it go! Quarterly target: HIT! You are a natural!' },
       { who: 'chlo', text: "Honestly? You've got great... internal space. Lots of room in there." },
       { who: 'chlo', text: "I'm transferring. To you. Effective immediately." },
       { who: 'you', text: '?!', mood: 'surprised' },
@@ -481,8 +417,8 @@ function addChlo(api: SceneApi, state: LeafState): void {
     standAt: [GREEN_ENERGY[0], GREEN_ENERGY[1] + 60],
     active: () => !state.chlo,
     use: async () => {
+      if (state.sugarOn) return makeSugar();
       if (api.holding.has('co2')) return deliver('co2');
-      if (api.holding.has('water')) return deliver('water');
       if (!state.briefed) {
         state.briefed = true;
         await api.say([
@@ -496,7 +432,11 @@ function addChlo(api: SceneApi, state: LeafState): void {
           { who: 'chlo', text: 'Light? We are DROWNING in light. Water and CO₂, we need.' },
           {
             who: 'chlo',
-            text: 'CO₂: the air pocket, down in the lounge. Water: the blue tube by the elevator.',
+            text: 'Water comes in on the belts. When someone turns it on. Nobody has.',
+          },
+          {
+            who: 'chlo',
+            text: 'CO₂ is around here somewhere. Floating about. Leaves breathe, you know.',
           },
           { who: 'you', text: '...?', mood: 'surprised' },
           {
@@ -512,14 +452,15 @@ function addChlo(api: SceneApi, state: LeafState): void {
           who: 'chlo',
           text:
             missing.length === 2
-              ? 'CO₂ from the air pocket, water from the blue xylem tube! Light we have. So much.'
+              ? 'Water and CO₂! Light we have. So much light.'
               : missing[0] === 'co2'
-                ? 'Just the CO₂ now! Air pocket, down in the lounge!'
-                : 'Just the water now! The blue xylem tube, way over by the elevator!',
+                ? 'Just the CO₂ now! It floats about somewhere. Find some!'
+                : 'Just the water now! The belts are still empty. Somebody turn it on!',
         },
       ]);
     },
   });
+  return { waterArrived: () => deliver('water') };
 }
 
 /** The rest of Green Energy, at their desks in the palisade: a line or two each. */
@@ -570,7 +511,11 @@ function addTeam(api: SceneApi): void {
 }
 
 /** The two things Green Energy is short of: a bubble of CO₂, and a cup of xylem water. */
-function addSupplies(api: SceneApi, state: LeafState): void {
+function addSupplies(
+  api: SceneApi,
+  state: LeafState,
+  green: { waterArrived(): Promise<void> },
+): void {
   const take = async (id: 'co2' | 'water', label: string, lines: string[]): Promise<void> => {
     if (!state.briefed) {
       await api.say([{ who: 'narrator', text: lines[0] ?? '' }]);
@@ -593,29 +538,69 @@ function addSupplies(api: SceneApi, state: LeafState): void {
     at: [AIR_POCKET[0], AIR_POCKET[1] - 20],
     radius: [130, 60],
     standAt: [AIR_POCKET[0], AIR_POCKET[1] - 40],
-    use: () =>
-      take('co2', 'A bubble of CO₂', [
-        'An air pocket between the spongy cells. It came in through the stoma.',
-        'You scoop up a bubble of CO₂. It is very fizzy.',
-        'Somewhere, a guard cell feels a draught.',
-      ]),
+    use: async () => {
+      if (!state.briefed || state.delivered.has('co2') || api.holding.has('co2')) {
+        await take('co2', 'A jar of CO₂', [
+          'An air pocket between the spongy cells. Gas floats about in it, fizzing.',
+        ]);
+        return;
+      }
+      if (!api.holding.empty) {
+        await api.say([{ who: 'narrator', text: 'Your pseudopods are full.' }]);
+        return;
+      }
+      const catcher = co2CloseUp(api);
+      await api.closeUp(catcher.spec);
+      if (!catcher.caught()) return;
+      await take('co2', 'A jar of CO₂', [
+        '',
+        'A jar of CO₂, fizzing away. Somewhere, a guard cell feels a draught.',
+      ]);
+    },
   });
   api.addHotspot({
     id: 'xylem-tap',
     label: 'Water tap (xylem)',
-    at: [XYLEM[0] - 60, XYLEM[1] - 170],
-    radius: [60, 90],
+    at: [TAP[0] - 10, TAP[1] - 20],
+    radius: [70, 70],
     standAt: [XYLEM[0] - 60, XYLEM[1] + 40],
-    use: () =>
-      take('water', 'A cup of xylem water', [
-        'The xylem: a tube of water running up the wall. It only goes up.',
-        'You fill a little cup from the tap. The water tries to go up. You hold it down.',
-      ]),
+    use: async () => {
+      if (!state.briefed) {
+        await api.say([
+          { who: 'narrator', text: 'A tap on the xylem: a tube of water running up the wall.' },
+          { who: 'narrator', text: 'It is off. A label says: GREEN ENERGY SUPPLY. ASK CHLO.' },
+        ]);
+        return;
+      }
+      if (state.waterOn) {
+        await api.say([
+          { who: 'narrator', text: 'Running. The belts carry the water along to Green Energy.' },
+        ]);
+        return;
+      }
+      const tap = xylemTapCloseUp();
+      await api.closeUp(tap.spec);
+      if (!tap.opened()) {
+        await api.say([{ who: 'narrator', text: 'Still off. The wheel is very stiff.' }]);
+        return;
+      }
+      await api.say([{ who: 'narrator', text: 'Somewhere inside the wall, a pipe goes CLUNK.' }]);
+      state.waterOn = true;
+      audio.play('slurp', { pitch: 0.6 });
+      await api.say([
+        {
+          who: 'narrator',
+          text: 'Water starts dropping onto the belts and riding off along them.',
+        },
+      ]);
+      await green.waterArrived();
+    },
   });
 }
 
 /** The xylem elevator (up only) and the phloem chute beside it (down only, for sugar). */
 function addXylem(api: SceneApi, state: LeafState): void {
+  addTubeFlow(api, state);
   api.addHotspot({
     id: 'elevator',
     cursor: 'go',
@@ -800,163 +785,272 @@ function addLumi(api: SceneApi): void {
 }
 
 /**
- * The lobby, out on the leaf's underside before the stoma: leaf hairs, a giant dewdrop,
- * the shuttle drop-off, a lookout over the edge (the tide pool, far below), and Euglena,
- * waiting for an interview: half plant, half animal, and so in no department at all.
+ * The veins, working like conveyor belts. They're always running (little slats going
+ * by), but empty until there's something to carry: once the xylem tap's on, water
+ * drops ride along the bottom towards Green Energy; once Green Energy has water and
+ * CO₂, sugar cubes ride along the top, away from it, out to the rest of the plant.
  */
-function addLobby(api: SceneApi, state: LeafState): void {
-  const { player } = api;
-  const euglena = api.addActor(EUGLENA_LOOK, WAITING, 66);
-  euglena.facing = -1;
-  euglena.lookAt = () => [player.pos[0], player.pos[1] - 60];
-  euglena.character.setMood('sad');
-  let talks = 0;
-  api.addHotspot({
-    id: 'euglena',
-    cursor: 'talk',
-    label: 'Euglena',
-    at: () => [euglena.pos[0], euglena.pos[1] - 60],
-    radius: [60, 80],
-    standAt: [WAITING[0] - 40, WAITING[1] + 130],
-    use: async () => {
-      talks++;
-      if (state.chlo) {
-        api.career.helped('euglena');
-        euglena.character.setMood('happy');
-        euglena.restMood = 'happy';
-        await api.say([
-          { who: 'euglena', text: 'Wait. You have a mitochondrion AND a chloroplast now?' },
-          {
-            who: 'euglena',
-            text: 'You make your own sugar AND you eat things? So you are both too!',
-          },
-          { who: 'you', text: '!', mood: 'happy' },
-          { who: 'euglena', text: 'And they let you in. ...Maybe there is a department for us.' },
-          {
-            who: 'euglena',
-            text: 'Thank you. I am going to go and swim at something. With purpose.',
-          },
-        ]);
-        return;
-      }
-      await api.say(
-        talks === 1
-          ? [
-              { who: 'euglena', text: 'Oh! Are you here for the interview too?' },
-              {
-                who: 'euglena',
-                text: "I've been waiting since the last ice age. Which one, I forget.",
-              },
-              {
-                who: 'euglena',
-                text: "I'm Euglena. I photosynthesise. But I also swim, and eat things.",
-              },
-              {
-                who: 'euglena',
-                text: 'So: plant, or animal? HR cannot decide which department I am in.',
-              },
-              { who: 'euglena', text: 'They gave me both forms. Both forms say "pick one".' },
-            ]
-          : [
-              {
-                who: 'euglena',
-                text: 'Still waiting. Between departments. It is a very long hallway.',
-              },
-            ],
-      );
-    },
-  });
-  api.addHotspot({
-    id: 'dewdrop',
-    label: 'Dewdrop',
-    at: [DEWDROP[0], DEWDROP[1] - 40],
-    radius: [110, 120],
-    standAt: [DEWDROP[0] + 20, DEWDROP[1] + 180],
-    use: async () => {
-      if (state.open || api.holding.has('dew')) {
-        await api.say([
-          { who: 'narrator', text: 'A giant drop of dew, clinging to the underside of the leaf.' },
-          { who: 'narrator', text: 'You can see yourself in it. Upside down. Still mid-blink.' },
-        ]);
-        return;
-      }
-      if (!api.holding.empty) {
-        await api.say([{ who: 'narrator', text: 'Your pseudopods are full.' }]);
-        return;
-      }
-      api.holding.take('dew', 'A drop of dew');
-      audio.play('drip');
-      await api.say([
-        { who: 'narrator', text: 'A giant drop of dew, clinging to the underside of the leaf.' },
-        { who: 'narrator', text: 'You pinch off a little blob of it. It wobbles. So do you.' },
-      ]);
-    },
-  });
-  api.addHotspot({
-    id: 'trichome',
-    label: 'Leaf hair',
-    at: [340, 400],
-    radius: [50, 180],
-    standAt: [340, 790],
-    use: () =>
-      api.say([
-        {
-          who: 'narrator',
-          text: 'A trichome. A leaf hair. The underside of the leaf is very fuzzy.',
-        },
-        {
-          who: 'narrator',
-          text: 'Nobody talks about it. Facilities would like to keep it that way.',
-        },
-      ]),
-  });
-  api.addHotspot({
-    id: 'drop-off',
-    label: 'Drop-off',
-    at: [260, 440],
-    radius: [100, 50],
-    standAt: [260, 800],
-    use: () =>
-      api.say([
-        { who: 'narrator', text: 'DROP-OFF. Leaf (underside).' },
-        {
-          who: 'narrator',
-          text: 'The shuttle has already drifted off. It goes where the wind goes.',
-        },
-      ]),
-  });
-  let looked = false;
-  api.addHotspot({
-    id: 'lookout',
-    label: 'Edge of the leaf',
-    at: [LOOKOUT[0], LOOKOUT[1] + 50],
-    radius: [180, 70],
-    standAt: [LOOKOUT[0] + 40, LOOKOUT[1] - 30],
-    use: async () => {
-      await api.say([
-        {
-          who: 'narrator',
-          text: 'The edge of the leaf. Way, way down through the water: the tide pool.',
-        },
-        {
-          who: 'narrator',
-          text: "Barb's desk is a pink speck. Gary is a beige speck, still lounging.",
-        },
-        ...(looked
-          ? []
-          : [
-              {
-                who: 'narrator' as const,
-                text: 'Further down, somewhere in the dark, the vent you were born at.',
-              },
-              { who: 'you' as const, text: '...', mood: 'happy' as const },
-              {
-                who: 'narrator' as const,
-                text: 'You have come a long way. About three billion years.',
-              },
-            ]),
-      ]);
-      looked = true;
-    },
+function addVeinFlow(api: SceneApi, state: LeafState): void {
+  const SPEED = 70;
+  const GAP = 150;
+  const MARGIN = 50;
+  const nook = GREEN_ENERGY[0];
+  interface Rider {
+    puppet: Puppet;
+    x: number;
+    dir: 1 | -1;
+    x0: number;
+    x1: number;
+    y: number;
+    /** On yet? (Slats always; water once the tap's on; sugar once it's being made.) */
+    on: () => boolean;
+    /** Seconds it's been on: things come off the source end and fill the belt from there. */
+    since: number;
+  }
+  const items: Rider[] = [];
+  for (const [x0, x1] of VEINS) {
+    // Water heads in, towards Green Energy; sugar heads out, away from it.
+    const toward: 1 | -1 = (x0 + x1) / 2 < nook ? 1 : -1;
+    for (let x = x0 + MARGIN; x < x1 - MARGIN; x += GAP / 2) {
+      items.push({
+        puppet: api.addPuppet([beltSlat()], [x, VEIN_Y + 22], [10, 46], VEIN_Y),
+        x,
+        dir: toward,
+        x0,
+        x1,
+        y: VEIN_Y + 22,
+        on: () => true,
+        since: Infinity,
+      });
+    }
+    let n = 0;
+    for (let x = x0 + MARGIN; x < x1 - MARGIN; x += GAP) {
+      items.push({
+        puppet: api.addPuppet(
+          [CANDIES[n++ % CANDIES.length] ?? sugarCube()],
+          [x, VEIN_Y + 3],
+          [52, 52],
+          VEIN_Y,
+        ),
+        x,
+        dir: toward === 1 ? -1 : 1,
+        x0,
+        x1,
+        // A bigger frame (room for a tilted lollipop), so set a little lower.
+        y: VEIN_Y + 3,
+        on: () => state.sugarOn,
+        since: 0,
+      });
+      items.push({
+        puppet: api.addPuppet([waterDrop()], [x + GAP / 2, VEIN_Y + 22], [22, 26], VEIN_Y),
+        x: x + GAP / 2,
+        dir: toward,
+        x0,
+        x1,
+        y: VEIN_Y + 22,
+        on: () => state.waterOn,
+        since: 0,
+      });
+    }
+  }
+  api.onStep((dt) => {
+    for (const it of items) {
+      it.x += it.dir * SPEED * dt;
+      const lo = it.x0 + MARGIN;
+      const hi = it.x1 - MARGIN;
+      if (it.x > hi) it.x = lo + (it.x - hi);
+      if (it.x < lo) it.x = hi - (lo - it.x);
+      it.puppet.moveTo([it.x, it.y]);
+      if (it.on()) it.since += dt;
+      // Only what's come off the source end since it was turned on (so the belt fills up
+      // from there), and tucked out of sight at the cut ends.
+      const fromSource = it.dir > 0 ? it.x - lo : hi - it.x;
+      it.puppet.visible =
+        it.on() && fromSource <= it.since * SPEED && it.x > lo + 6 && it.x < hi - 6;
+    }
   });
 }
+
+/** A slat of the belt, going by: a faint dark tick, so it looks like it's running. */
+function beltSlat(): Drawing {
+  return (pen) => {
+    const slat = new Path2D();
+    slat.rect(-0.014, -0.22, 0.028, 0.44);
+    pen.solid(slat, 'rgba(96, 74, 56, 0.75)', false);
+  };
+}
+
+/** A little sugar cube, white with a sparkle. */
+function sugarCube(): Drawing {
+  return (pen) => {
+    const cube = new Path2D();
+    cube.roundRect(-0.1, -0.13, 0.2, 0.2, 0.03);
+    pen.solid(cube, '#fbf8ee');
+    pen.solid(ellipse(-0.04, 0.02, 0.025, 0.015), '#ffffff', false);
+  };
+}
+
+/** A little drop of water. */
+function waterDrop(): Drawing {
+  return (pen) => {
+    const drop = new Path2D();
+    drop.moveTo(0, 0.12);
+    drop.bezierCurveTo(0.03, 0.06, 0.08, 0.0, 0.08, -0.05);
+    drop.arc(0, -0.05, 0.08, 0, Math.PI, true);
+    drop.bezierCurveTo(-0.08, 0.0, -0.03, 0.06, 0, 0.12);
+    pen.solid(drop, '#9ed6ee');
+  };
+}
+
+/** The tap on the side of the xylem tube: where the water comes out. */
+const TAP: Px = [XYLEM[0] - 128, 420];
+/** Where the tap's drip lands: on the far end of the belt, where the water sets off. */
+const DRIP_X = (VEINS[VEINS.length - 1]?.[1] ?? XYLEM[0]) - 62;
+
+/**
+ * The xylem and phloem, working: bubbles of water rising up the xylem (it only goes
+ * up), sugar cubes sliding down the phloem, and a brass tap on the xylem's side that
+ * drips, and glows while Green Energy is waiting on water.
+ */
+function addTubeFlow(api: SceneApi, state: LeafState): void {
+  const [tx] = [XYLEM[0] - 60];
+  const px = XYLEM[0] + 70;
+  const sortY = XYLEM[1] + 21;
+  // Bubbles, rising.
+  const bubbles = Array.from({ length: 9 }, (_, i) => ({
+    puppet: api.addPuppet([bubble()], [tx, 0], [18, 18], sortY),
+    x: tx + (((i * 37) % 50) - 25),
+    y: (i / 9) * 520,
+    wobble: i * 1.3,
+  }));
+  // Sugar, sliding down.
+  const sugar = Array.from({ length: 5 }, (_, i) => ({
+    puppet: api.addPuppet([CANDIES[i % CANDIES.length] ?? sugarCube()], [px, 0], [52, 52], sortY),
+    y: (i / 5) * 520,
+  }));
+  // The tap, and a drip falling from it.
+  api.addProp(tapDrawing(), [TAP[0], TAP[1] + 20], [120, 80]);
+  const drip = api.addPuppet([waterDrop()], TAP, [16, 20], sortY);
+  const glow = api.addGlow([TAP[0] - 10, TAP[1] - 10], [140, 140], 0x9ed6ff);
+  let dripY = 0;
+  let t = 0;
+  api.onStep((dt) => {
+    t += dt;
+    for (const b of bubbles) {
+      b.y -= dt * 110;
+      if (b.y < 10) b.y += 520;
+      b.puppet.moveTo([b.x + Math.sin(t * 3 + b.wobble) * 6, b.y]);
+    }
+    for (const c of sugar) {
+      c.y += dt * 60;
+      if (c.y > 530) c.y -= 520;
+      c.puppet.moveTo([px, c.y]);
+      // Sweets only go down it once Green Energy's making them.
+      c.puppet.visible = state.sugarOn;
+    }
+    // Dripping onto the end of the belt, only while the tap's on.
+    const fall = VEIN_Y + 22 - (TAP[1] + 4);
+    dripY += dt * (60 + dripY * 3);
+    if (dripY > fall) dripY = 0;
+    drip.moveTo([DRIP_X, TAP[1] + 4 + dripY]);
+    drip.visible = state.waterOn && dripY > 2;
+    const wanted = state.briefed && !state.waterOn;
+    glow.set(wanted ? 0.55 + Math.sin(t * 4) * 0.35 : 0);
+  });
+}
+
+/** A bubble of water, rising. */
+function bubble(): Drawing {
+  return (pen) => {
+    pen.solid(circle(0, 0, 0.07), '#e4f6fc');
+    pen.solid(circle(-0.025, 0.025, 0.02), '#ffffff', false);
+  };
+}
+
+/** The tap: a brass spout sticking out of the tube, with a little wheel on top. */
+function tapDrawing(): Drawing {
+  return (pen) =>
+    pen.at(
+      0,
+      0,
+      () => {
+        const pipe = new Path2D();
+        pipe.moveTo(0.3, 0.05);
+        pipe.lineTo(-0.1, 0.05);
+        pipe.quadraticCurveTo(-0.3, 0.05, -0.3, -0.12);
+        pipe.lineTo(-0.2, -0.12);
+        pipe.quadraticCurveTo(-0.2, -0.05, -0.1, -0.05);
+        pipe.lineTo(0.3, -0.05);
+        pipe.closePath();
+        pen.solid(pipe, '#d8b060');
+        pen.solid(circle(0.05, 0.12, 0.06), '#c84c5a');
+        pen.solid(circle(0.05, 0.12, 0.02), '#f3eee2', false);
+      },
+      0,
+      1.7,
+    );
+}
+
+/** A wrapped sweet: a round middle with twisted wrapper ends. */
+function wrappedCandy(color: string): Drawing {
+  return (pen) => {
+    for (const side of [-1, 1]) {
+      const end = new Path2D();
+      end.moveTo(side * 0.08, 0);
+      end.lineTo(side * 0.2, 0.08);
+      end.lineTo(side * 0.17, 0);
+      end.lineTo(side * 0.2, -0.08);
+      end.closePath();
+      pen.solid(end, color);
+    }
+    pen.solid(ellipse(0, 0, 0.1, 0.075), color);
+    pen.solid(ellipse(-0.03, 0.025, 0.03, 0.015), '#ffffff', false);
+  };
+}
+
+/** A lollipop: a swirly disc on a stick. */
+function lollipop(color: string): Drawing {
+  // Lying at a jaunty angle, like it's been dropped there.
+  return (pen) => pen.at(0, 0.02, () => lollipopUpright(color)(pen), -0.6);
+}
+
+function lollipopUpright(color: string): Drawing {
+  return (pen) => {
+    const stick = new Path2D();
+    stick.rect(-0.012, -0.22, 0.024, 0.16);
+    pen.solid(stick, '#f6f2ea');
+    pen.solid(circle(0, 0.04, 0.11), color);
+    const swirl = new Path2D();
+    for (let k = 0; k <= 30; k++) {
+      const a = k * 0.5;
+      const r = 0.008 + k * 0.0028;
+      const x = Math.cos(a) * r;
+      const y = 0.04 + Math.sin(a) * r;
+      if (k === 0) swirl.moveTo(x, y);
+      else swirl.lineTo(x, y);
+    }
+    pen.line(swirl, 1.6);
+  };
+}
+
+/** A bonbon: a round chocolate with a drizzle on top. */
+function bonbon(): Drawing {
+  return (pen) => {
+    pen.solid(ellipse(0, -0.02, 0.12, 0.1), '#8a5a3c');
+    const drizzle = new Path2D();
+    drizzle.moveTo(-0.08, 0.02);
+    drizzle.quadraticCurveTo(-0.04, 0.07, 0, 0.02);
+    drizzle.quadraticCurveTo(0.04, 0.07, 0.08, 0.02);
+    pen.line(drizzle, 2);
+    pen.solid(circle(0, 0.08, 0.025), '#e0606c');
+  };
+}
+
+/** The sweets Green Energy turns out: sugar, but make it fun. */
+const CANDIES: readonly Drawing[] = [
+  wrappedCandy('#f28cb0'),
+  lollipop('#f6b04a'),
+  bonbon(),
+  wrappedCandy('#8cc8f0'),
+  lollipop('#b49cf0'),
+];

@@ -194,7 +194,8 @@ export async function tidepoolScript(api: SceneApi): Promise<void> {
   await api.until(() => boarded);
   await api.cutscene(async () => {
     api.checklist.tick('shuttle');
-    await hop(api, player, [SHUTTLE_STOP[0], SHUTTLE_STOP[1] + 2], 70);
+    // Up onto the top of its bell (it hovers, so that's a fair way up).
+    await hop(api, player, [SHUTTLE_STOP[0] + 60, SHUTTLE_STOP[1] + 2], HOVER + RIDE);
     await api.say([
       { who: 'shuttle', text: 'Next stop: the leaf. All the way up. Hold on to something.' },
       { who: 'you', text: '...', mood: 'determined' },
@@ -479,6 +480,11 @@ function addSeaLettuce(api: SceneApi, errand: Errand): void {
  * The leaf shuttle: a by-the-wind sailor. It drifts down to the stop at eleven, and
  * floats back up to the surface with whoever's on board.
  */
+/** How high the shuttle hovers over the floor at the stop. */
+const HOVER = 45;
+/** How far above the shuttle's feet the blob sits when riding on top of its bell. */
+const RIDE = 190;
+
 function addShuttle(
   api: SceneApi,
   here: () => boolean,
@@ -494,15 +500,16 @@ function addShuttle(
   api.onStep((dt) => {
     bob += dt;
     if (floating) return;
-    if (shuttle.visible && shuttle.lift < 1) shuttle.lift = Math.sin(bob * 2) * 4 + 4;
+    // It hovers: a jellyfish doesn't stand on its tentacles.
+    if (shuttle.visible) shuttle.lift = HOVER + Math.sin(bob * 2) * 6;
   });
   api.addHotspot({
     id: 'shuttle',
     cursor: 'go',
     label: 'Leaf shuttle',
-    at: () => [shuttle.pos[0], shuttle.pos[1] - 50],
-    radius: [110, 70],
-    standAt: [SHUTTLE_STOP[0] - 150, SHUTTLE_STOP[1]],
+    at: () => [shuttle.pos[0], shuttle.pos[1] - shuttle.lift - 110],
+    radius: [160, 120],
+    standAt: [SHUTTLE_STOP[0] - 240, SHUTTLE_STOP[1]],
     active: () => here(),
     use: async () => {
       const hop = shuttleHopCloseUp(api);
@@ -531,8 +538,8 @@ function addShuttle(
       // Drifting down from the surface.
       floating = true;
       const stop = api.onStep((dt) => {
-        shuttle.lift = Math.max(0, shuttle.lift - dt * 420);
-        if (shuttle.lift <= 0) {
+        shuttle.lift = Math.max(HOVER, shuttle.lift - dt * 420);
+        if (shuttle.lift <= HOVER) {
           floating = false;
           stop();
         }
@@ -558,7 +565,7 @@ function riseWith(api: SceneApi): Promise<void> {
   return new Promise((resolve) => {
     const stop = api.onStep((dt) => {
       player.lift += dt * 260;
-      if (player.lift > 970) {
+      if (player.lift > 900 + RIDE) {
         stop();
         resolve();
       }

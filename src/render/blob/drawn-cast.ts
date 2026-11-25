@@ -1078,6 +1078,309 @@ const blobLumi: Drawing = (pen) => {
   face(pen, 0, up(-0.16, h), { blush: '#7cc8bc', apart: 0.075 });
 };
 
+/**
+ * Barb, reception: a barnacle. Her whole self is her shell: a soft coral dome of plates
+ * fanning out from the bottom, with her face right on it. Reading glasses, on a chain.
+ */
+const blobBarb: Drawing = (pen) => {
+  shadow(pen, 0.36);
+  const SHELL = '#ee8e72';
+  const DEEP = '#c8614a';
+  const LIT = '#f8b8a0';
+  // Sitting right on the ground (no feet, no legs: just shell).
+  const cy = -0.33;
+  const [rx, ry] = [0.4, 0.28];
+  const LOBES = 5;
+  /** Lobe centres: a fan across the top, from one side round to the other. */
+  const lobeAt = (k: number): number => Math.PI * (0.06 + (0.88 * (k + 0.5)) / LOBES);
+  // The shell: a wide dome, its top edge in soft lobes (one per plate), its bottom
+  // nearly flat.
+  const r = (a: number): number => {
+    const up = Math.sin(a) > 0;
+    let lobes = 0;
+    if (up) for (let k = 0; k < LOBES; k++) lobes += 0.04 * bump(a, lobeAt(k), 0.14);
+    return oval(rx, up ? ry : ry * 0.82)(a) + lobes;
+  };
+  shaded(pen, blob(ring(0, cy, r, 60)), SHELL);
+  // The plates: grooves fanning out from the bottom between the lobes, and a glossy
+  // highlight on each.
+  const hinge: Vec = [0, cy - ry * 0.8];
+  for (let k = 1; k < LOBES; k++) {
+    const a = Math.PI * (0.06 + (0.88 * k) / LOBES);
+    const edge: Vec = [Math.cos(a) * r(a) * 0.93, cy + Math.sin(a) * r(a) * 0.93];
+    const from: Vec = [
+      hinge[0] + (edge[0] - hinge[0]) * 0.55,
+      hinge[1] + (edge[1] - hinge[1]) * 0.55,
+    ];
+    mark(pen, [from, edge], DEEP, 0.012);
+  }
+  for (let k = 0; k < LOBES; k++) {
+    const a = lobeAt(k);
+    const x = Math.cos(a) * r(a) * 0.74;
+    const y = cy + Math.sin(a) * r(a) * 0.74;
+    pen.solid(ellipse(x, y, 0.026, 0.06, a - Math.PI / 2), LIT, false);
+  }
+  // Her face, low on the shell, and her reading glasses on a chain.
+  const fy = cy - 0.08;
+  face(pen, 0, fy, { blush: '#e0604c', apart: 0.08, mouth: 'smile' });
+  for (const side of [-1, 1])
+    pen.line(
+      closed(ring(side * 0.092, fy - 0.004, oval(0.052, 0.04), 18)).reduce(
+        (path, [x, y], k) => (k ? path.lineTo(x, y) : path.moveTo(x, y), path),
+        new Path2D(),
+      ),
+      2,
+    );
+  pen.line(curve([-0.04, fy + 0.004], [0, fy + 0.016], [0.04, fy + 0.004]), 2);
+  mark(
+    pen,
+    arcPoints(0, fy - 0.02, 0.15, 0.09, Math.PI * 1.05, Math.PI * 1.95, 18),
+    '#c8a860',
+    0.006,
+  );
+};
+
+/**
+ * The leaf shuttle: a by-the-wind sailor (Velella). A round blue jelly of a bell with a
+ * wavy, flared rim, freckles, long wavy tentacles hanging underneath, and (being a
+ * sailor) a little white sailor's cap.
+ */
+const blobVelella: Drawing = (pen) => {
+  const BODY = '#7ea8ec';
+  const DEEP = '#4a72c0';
+  const TENTACLE = '#8fa6ea';
+  const cy = -0.02;
+  const [rx, ry] = [0.36, 0.3];
+  const rim = -0.215;
+  // No ground shadow: it floats.
+  // A little smaller than the frame, so the cap fits.
+  pen.at(
+    0,
+    -0.07,
+    () => {
+      // Long wavy tentacles, from under the rim nearly to the ground.
+      const wavy = (x0: number, phase: number, len: number): Path2D => {
+        const left: Vec[] = [];
+        const right: Vec[] = [];
+        const n = 24;
+        for (let k = 0; k <= n; k++) {
+          const t = k / n;
+          const y = rim + 0.02 - t * len;
+          const x = x0 + Math.sin(t * Math.PI * 2.2 + phase) * 0.035 * (0.4 + t);
+          const half = (0.064 - t * 0.026) / 2;
+          left.push([x - half, y]);
+          right.push([x + half, y]);
+        }
+        const path = new Path2D();
+        left.forEach(([x, y], k) => (k ? path.lineTo(x, y) : path.moveTo(x, y)));
+        const [tx, ty] = left[n] ?? [x0, rim];
+        path.arc(tx + 0.015, ty, 0.015, Math.PI, 0, false);
+        for (let k = n; k >= 0; k--) {
+          const [x, y] = right[k] ?? [x0, rim];
+          path.lineTo(x, y);
+        }
+        path.closePath();
+        return path;
+      };
+      for (const [x, phase, len] of [
+        [-0.27, 0.3, 0.24],
+        [-0.16, 2.1, 0.29],
+        [-0.05, 1.0, 0.27],
+        [0.06, 2.8, 0.3],
+        [0.17, 0.6, 0.28],
+        [0.28, 1.8, 0.23],
+      ] as const)
+        pen.solid(wavy(x, phase, len), TENTACLE);
+      // The bell: a round dome, its sides flaring out into a wavy rim.
+      const points: Vec[] = [];
+      for (let k = 0; k <= 8; k++) {
+        const a = Math.PI / 2 + (k / 8) * (Math.PI / 2);
+        points.push([Math.cos(a) * rx, cy + Math.sin(a) * ry]);
+      }
+      points.push([-0.375, -0.13], [-0.43, rim + 0.01], [-0.4, rim - 0.035]);
+      const waves = 5;
+      for (let k = 1; k < waves * 2; k++) {
+        const x = -0.4 + (0.8 * k) / (waves * 2);
+        points.push([x, rim - (k % 2 ? 0.005 : 0.03)]);
+      }
+      points.push([0.4, rim - 0.035], [0.43, rim + 0.01], [0.375, -0.13]);
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * (Math.PI / 2);
+        points.push([Math.cos(a) * rx, cy + Math.sin(a) * ry]);
+      }
+      shaded(pen, blob(points), BODY);
+      // Freckles, here and there.
+      for (const [x, y] of [
+        [-0.2, 0.16],
+        [0.12, 0.22],
+        [0.25, 0.08],
+        [-0.28, -0.02],
+        [0.3, -0.1],
+        [-0.08, 0.25],
+      ] as const)
+        pen.solid(circle(x, y, 0.011), mix(BODY, DEEP, 0.45), false);
+      face(pen, 0, -0.07, { blush: '#c0b0f0', apart: 0.1, mouth: 'smile' });
+      // A little white sailor's cap, perched at an angle: a dome in an upturned brim.
+      pen.at(
+        0.05,
+        cy + ry - 0.02,
+        () => {
+          pen.solid(ellipse(0, 0.05, 0.17, 0.035), '#d8dde4');
+          const dome = new Path2D();
+          dome.ellipse(0, 0.05, 0.1, 0.1, 0, Math.PI, 0, true);
+          dome.closePath();
+          pen.solid(dome, '#fbfbf8');
+          pen.solid(ellipse(0.04, 0.1, 0.025, 0.035, 0.4), '#e6e9ee', false);
+          const band = new Path2D();
+          band.moveTo(-0.17, 0.05);
+          band.ellipse(0, 0.05, 0.17, 0.035, 0, Math.PI, 0, true);
+          band.lineTo(0.135, -0.045);
+          band.quadraticCurveTo(0, -0.075, -0.135, -0.045);
+          band.closePath();
+          pen.solid(band, '#f6f6f2');
+          mark(
+            pen,
+            [
+              [0.1, 0.02],
+              [0.09, -0.04],
+            ],
+            '#dfe3e8',
+            0.02,
+          );
+        },
+        -0.18,
+      );
+    },
+    0,
+    0.9,
+  );
+};
+
+/**
+ * A guard cell (stoma security): tall and leafy green, with the thick inner wall guard
+ * cells really have (the side that faces the pore) as a darker curve, a peaked security
+ * cap and a badge.
+ */
+const blobGuard: Drawing = (pen) => {
+  const [w, h] = [0.86, 1.12];
+  shadow(pen, 0.32);
+  const BODY = '#9fd27a';
+  const DEEP = '#5f9a46';
+  shaded(pen, gumdrop(w, h), BODY);
+  // The thick inner wall, curving down one side like a kidney's dip.
+  mark(
+    pen,
+    arcPoints(0.3, up(-0.3, h), 0.09, 0.2, Math.PI * 0.62, Math.PI * 1.38, 22),
+    DEEP,
+    0.022,
+  );
+  freckles(pen, -0.18, up(-0.42, h), DEEP);
+  face(pen, 0, up(-0.16, h), { blush: '#e8a0a0', apart: 0.07 });
+  // The cap: a navy crown and a peak, with a little gold star.
+  const top = up(0.1, h);
+  pen.solid(
+    blob([
+      [-0.2, top - 0.06],
+      [-0.17, top + 0.04],
+      [0, top + 0.08],
+      [0.17, top + 0.04],
+      [0.2, top - 0.06],
+    ]),
+    '#3c4a78',
+  );
+  pen.solid(ellipse(0.06, top - 0.07, 0.17, 0.035, -0.05), '#2c3658');
+  pen.solid(circle(0, top + 0.01, 0.024), '#f0cf60');
+  // Badge.
+  pen.at(0.16, up(-0.38, h), () => {
+    const badge = new Path2D();
+    badge.roundRect(-0.045, -0.03, 0.09, 0.06, 0.012);
+    pen.solid(badge, '#f3eee2');
+    mark(
+      pen,
+      [
+        [-0.025, 0.005],
+        [0.025, 0.005],
+      ],
+      '#9a8e98',
+      0.008,
+    );
+  });
+};
+
+/** A chloroplast: a deep-green blob with stacks of grana (green coins) showing inside. */
+function chloroplast(lead: boolean): Drawing {
+  return (pen) => {
+    const [w, h] = [1.05, 0.86];
+    shadow(pen, 0.38);
+    const BODY = '#7cc45a';
+    const DEEP = '#3f8a34';
+    shaded(pen, gumdrop(w, h), BODY);
+    // Grana: little stacks of thylakoid discs, three of them.
+    for (const [x, y] of [
+      [-0.2, -0.36],
+      [0.0, -0.44],
+      [0.2, -0.36],
+    ] as const)
+      for (let k = 0; k < 3; k++)
+        pen.solid(ellipse(x, up(y, h) + k * 0.026, 0.045, 0.014), mix(BODY, DEEP, 0.7), false);
+    face(pen, 0, up(-0.15, h), { blush: '#f0b0a0', apart: 0.08, mouth: lead ? 'grin' : 'smile' });
+    if (!lead) return;
+    // Chlo's headset: a band over the top, an earpiece, a mic by her mouth.
+    const top = up(0.1, h);
+    mark(
+      pen,
+      arcPoints(0, top - 0.1, 0.3, 0.12, Math.PI * 0.05, Math.PI * 0.95, 22),
+      '#3e3a4a',
+      0.016,
+    );
+    pen.solid(ellipse(0.31, top - 0.12, 0.035, 0.05), '#3e3a4a');
+    mark(
+      pen,
+      [
+        [0.31, top - 0.16],
+        [0.24, up(-0.22, h)],
+        [0.11, up(-0.22, h)],
+      ],
+      '#3e3a4a',
+      0.01,
+    );
+    pen.solid(circle(0.095, up(-0.22, h), 0.018), '#3e3a4a');
+  };
+}
+const blobChlo = chloroplast(true);
+const blobChloro = chloroplast(false);
+
+/**
+ * Euglena: green like a plant (it photosynthesises) but it swims and eats like an
+ * animal. Slender, bright green, a red eyespot up top, little chloroplast specks, and a
+ * long wavy flagellum.
+ */
+const blobEuglena: Drawing = (pen) => {
+  const [w, h] = [0.78, 1.12];
+  shadow(pen, 0.28);
+  const BODY = '#a6dc7e';
+  const DEEP = '#5f9a4a';
+  const top = up(0.1, h);
+  // The flagellum: a long wave out of the top, behind her.
+  const whip: Vec[] = [];
+  for (let k = 0; k <= 30; k++) {
+    const t = k / 30;
+    whip.push([0.04 + t * 0.32, top - 0.02 + t * 0.1 + Math.sin(t * Math.PI * 3) * 0.04]);
+  }
+  mark(pen, whip, DEEP, 0.016);
+  shaded(pen, gumdrop(w, h), BODY);
+  for (const [x, y] of [
+    [-0.16, -0.36],
+    [0.14, -0.42],
+    [-0.02, -0.48],
+    [0.18, -0.28],
+  ] as const)
+    pen.solid(ellipse(x, up(y, h), 0.03, 0.018, 0.4), mix(BODY, DEEP, 0.55), false);
+  // Her red eyespot, just under the top.
+  pen.solid(circle(0.07, top - 0.09, 0.026), '#e04a3a');
+  face(pen, 0, up(-0.17, h), { blush: '#f0a0a0', apart: 0.068 });
+};
+
 /** The blob cast (everyone but him, Gary and Mito). */
 export const BLOB_DRAWINGS = {
   hr: blobHr,
@@ -1089,6 +1392,12 @@ export const BLOB_DRAWINGS = {
   steve: blobSteve,
   lyso: blobLyso,
   lumi: blobLumi,
+  barb: blobBarb,
+  velella: blobVelella,
+  guard: blobGuard,
+  chlo: blobChlo,
+  chloro: blobChloro,
+  euglena: blobEuglena,
 } as const;
 
 // ---- Into the game ----
@@ -1169,6 +1478,12 @@ export const DRAWN = {
   steve: { draw: blobSteve, scale: 0.87, portrait: [1.2, -0.2] },
   lyso: { draw: blobLyso, scale: 1.16, portrait: [1.26, -0.222] },
   lumi: { draw: blobLumi, scale: 0.96, portrait: [1.15, -0.182] },
+  barb: { draw: blobBarb, scale: 1.15, portrait: [1.3, -0.24] },
+  velella: { draw: blobVelella, scale: 1.9, portrait: [1.15, -0.04] },
+  guard: { draw: blobGuard, scale: 1.05, portrait: [1.15, -0.13] },
+  chlo: { draw: blobChlo, scale: 1.0, portrait: [1.3, -0.2] },
+  chloro: { draw: blobChloro, scale: 0.8, portrait: [1.3, -0.2] },
+  euglena: { draw: blobEuglena, scale: 0.95, portrait: [1.15, -0.13] },
 } as const satisfies Record<string, Drawn>;
 
 /** The drawings by themselves, for the design sheet. */

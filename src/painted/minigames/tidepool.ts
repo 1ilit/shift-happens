@@ -232,23 +232,10 @@ export function shuttleHopCloseUp(api: SceneApi): { spec: CloseUpSpec; aboard: (
     size: SIZE,
     drawing: drawStop,
     onOpen: (view) => (close = () => view.close()),
-    animate: (ctx, dt, t) => {
+    animate: (ctx, dt) => {
       bobT += dt;
       floatY = aboard ? floatY : floatAt(bobT);
-      // Tentacles trailing under the float.
-      ctx.save();
-      ctx.strokeStyle = 'rgba(120, 140, 220, 0.8)';
-      ctx.lineWidth = 0.012;
-      for (let k = 0; k < 6; k++) {
-        const x0 = BOARD_X - 0.18 + k * 0.07;
-        ctx.beginPath();
-        ctx.moveTo(x0, floatY);
-        for (let j = 1; j <= 8; j++) {
-          ctx.lineTo(x0 + Math.sin(t * 3 + j * 0.8 + k) * 0.03, floatY - j * 0.06);
-        }
-        ctx.stroke();
-      }
-      ctx.restore();
+      // (Its own drawing has the tentacles now.)
       place(ctx, shuttle, BOARD_X, floatY + 0.08, 0.5);
       // The level line: when the float's here, hop.
       const level = Math.abs(floatY - DOCK) < 0.07;

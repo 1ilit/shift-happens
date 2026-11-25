@@ -1,5 +1,11 @@
 import { decalCanvas, type Drawing } from '../render/blob/blob-decals';
 import {
+  BARB_LOOK,
+  CHLO_LOOK,
+  CHLORO_LOOK,
+  EUGLENA_LOOK,
+  GUARD_LOOK,
+  VELELLA_LOOK,
   DENNIS_LOOK,
   GARY_LOOK,
   HR_LOOK,
@@ -129,6 +135,60 @@ const OFFICE: readonly CastCard[] = [
   },
 ];
 
+const TIDEPOOL: readonly CastCard[] = [
+  {
+    name: 'Barb',
+    species: 'Barnacle',
+    role: 'Reception',
+    note: 'Her whole self is her shell: a soft coral dome of plates fanning up from the bottom, her face right on it. Reading glasses on a chain.',
+    now: BARB_LOOK,
+    draw: BLOB_DRAWINGS.barb,
+  },
+  {
+    name: 'The leaf shuttle',
+    species: 'By-the-wind sailor (Velella)',
+    role: 'Transport',
+    note: 'A round blue jelly of a bell with a wavy, flared rim and freckles, long wavy tentacles hanging underneath, and (being a sailor) a little white sailor cap, worn at an angle.',
+    now: VELELLA_LOOK,
+    draw: BLOB_DRAWINGS.velella,
+  },
+];
+
+const LEAF: readonly CastCard[] = [
+  {
+    name: 'Euglena',
+    species: 'Euglena',
+    role: 'Waiting for an interview',
+    note: 'Slender and bright green (she photosynthesises) with a long wavy flagellum (she also swims), a red eyespot and chloroplast specks. Plant or animal? Both.',
+    now: EUGLENA_LOOK,
+    draw: BLOB_DRAWINGS.euglena,
+  },
+  {
+    name: 'The guard cells',
+    species: 'Guard cells (stoma)',
+    role: 'Security, and also the door',
+    note: 'Tall and leafy green, with the thick inner wall guard cells really have as a darker curve down one side, a peaked security cap and a badge.',
+    now: GUARD_LOOK,
+    draw: BLOB_DRAWINGS.guard,
+  },
+  {
+    name: 'Chlo',
+    species: 'Chloroplast',
+    role: 'Green Energy, team lead',
+    note: 'A deep-green blob with three stacks of grana (green coins) showing inside, a big grin and her headset.',
+    now: CHLO_LOOK,
+    draw: BLOB_DRAWINGS.chlo,
+  },
+  {
+    name: 'Green Energy',
+    species: 'Chloroplasts',
+    role: 'The team',
+    note: 'Chlo, smaller, without the headset.',
+    now: CHLORO_LOOK,
+    draw: BLOB_DRAWINGS.chloro,
+  },
+];
+
 export function showCastSheet(): void {
   document.body.replaceChildren();
   document.documentElement.style.overflow = 'auto';
@@ -147,7 +207,14 @@ export function showCastSheet(): void {
     sub.textContent =
       'Everyone built like the player (the same gumdrop body and soft, uneven hem), species shown in the details. Gary and Mito stay as they are. Small inset: how they look in the game now.';
     sub.style.cssText = 'margin:-18px 0 0;font-size:22px;opacity:0.75';
-    page.append(title, sub, section('Onboarding', ONBOARDING), section('The Office', OFFICE));
+    page.append(
+      title,
+      sub,
+      section('Onboarding', ONBOARDING),
+      section('The Office', OFFICE),
+      section('Tuesday: the tide pool', TIDEPOOL),
+      section('Tuesday: the leaf', LEAF),
+    );
     document.body.replaceChildren(page);
   };
   void document.fonts.load(`700 42px ${FONT}`).finally(() => window.setTimeout(draw, 30));

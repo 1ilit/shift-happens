@@ -401,6 +401,7 @@ export const BARB_LOOK: CellLook = {
     { drawing: glasses(0.1, 0.055), size: 0.36, at: [0, 0.92] },
     { drawing: folds(0.3, 3, 0.07), size: 0.66, at: [0, 0.45] },
   ],
+  drawn: DRAWN.barb,
 };
 
 /**
@@ -417,6 +418,7 @@ export const VELELLA_LOOK: CellLook = {
   blush: '#b8c8f8',
   antenna: null,
   extras: [{ drawing: sail(), size: 1.5, at: [0.02, 2.9] }],
+  drawn: DRAWN.velella,
 };
 
 /**
@@ -434,6 +436,7 @@ export const GUARD_LOOK: CellLook = {
   blush: '#e8a0a0',
   antenna: null,
   extras: [{ drawing: badge(), size: 0.28, at: [0.14, 0.6] }],
+  drawn: DRAWN.guard,
 };
 
 /**
@@ -454,6 +457,7 @@ export const CHLO_LOOK: CellLook = {
     { drawing: grana(), size: 0.4, at: [0, 0.45] },
     { drawing: headset(), size: 0.5, at: [0, 1.25] },
   ],
+  drawn: DRAWN.chlo,
 };
 
 /** A Green Energy team member: a smaller chloroplast, no headset. */
@@ -462,6 +466,7 @@ export const CHLORO_LOOK: CellLook = {
   width: 0.34,
   height: 0.24,
   extras: [{ drawing: grana(), size: 0.32, at: [0, 0.45] }],
+  drawn: DRAWN.chloro,
 };
 
 /**
@@ -482,6 +487,7 @@ export const EUGLENA_LOOK: CellLook = {
     { drawing: (pen) => pen.solid(circle(0, 0, 0.03), '#e04a3a'), size: 0.1, at: [0.02, 1.32] },
     { drawing: whip('#5f9a4a'), size: 0.7, at: [0.3, 0.3] },
   ],
+  drawn: DRAWN.euglena,
 };
 
 /**

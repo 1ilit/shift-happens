@@ -1221,7 +1221,6 @@ html {
   box-shadow: 2px 3px 0 rgb(36 29 44 / 35%);
   color: var(--graphite);
   font-family: var(--font-hand);
-  rotate: -1.5deg;
   pointer-events: none;
   transition:
     background 0.4s,

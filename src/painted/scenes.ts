@@ -56,10 +56,14 @@ import {
   AIR_POCKET,
   DEWDROP,
   drawLeafLayout,
+  drawLobbyLayout,
   GREEN_ENERGY,
   LEAF_ENTRY,
   LEAF_LANES,
   LEAF_SIZE,
+  LOBBY_ENTRY,
+  LOBBY_LANES,
+  LOBBY_SIZE,
 } from '../art/scenes/leaf';
 import {
   CANOPY_ENTRY,
@@ -88,6 +92,7 @@ import type { PaintedSceneSpec } from './scene-spec';
 import { bloodScript } from './scripts/blood';
 import { beachScript } from './scripts/beach';
 import { leafScript } from './scripts/leaf';
+import { leafLobbyScript } from './scripts/leaf-lobby';
 import { canopyScript } from './scripts/canopy';
 import { tidepoolScript } from './scripts/tidepool';
 import { breakroomScript } from './scripts/breakroom';
@@ -278,7 +283,23 @@ export const TIDEPOOL_SCENE: PaintedSceneSpec = {
   script: tidepoolScript,
 };
 
-/** Scene 5 (Act 2): inside the leaf. Green-gold light everywhere; cubicles of palisade cells. */
+/** Scene 5 (Act 2): the leaf's underside, out in the water; the stoma's the way in. */
+export const LEAF_LOBBY_SCENE: PaintedSceneSpec = {
+  size: LOBBY_SIZE,
+  drawLayout: drawLobbyLayout,
+  lanes: LOBBY_LANES,
+  arrival: LOBBY_ENTRY,
+  exitX: LOBBY_SIZE.width - 60,
+  depth: { backY: 560, frontY: 920 },
+  ambient: { sky: 0xf4ffd8, ground: 0x7a9a58 },
+  glows: [],
+  snow: { count: 60, color: 0xf8ffd8 },
+  music: 'leaf',
+  waters: [{ at: [DEWDROP[0], DEWDROP[1] - 40], rx: 104, ry: 114, kind: 'drop', color: 0xc8f0e8 }],
+  script: leafLobbyScript,
+};
+
+/** Scene 6 (Act 2): inside the leaf. Green-gold light everywhere; cubicles of palisade cells. */
 export const LEAF_SCENE: PaintedSceneSpec = {
   size: LEAF_SIZE,
   drawLayout: drawLeafLayout,
@@ -289,7 +310,7 @@ export const LEAF_SCENE: PaintedSceneSpec = {
   ambient: { sky: 0xf4ffd8, ground: 0x7a9a58 },
   glows: [
     // Light pouring down from the cuticle, between the cubicles (kept above the floor).
-    ...[1500, 2300, 3100, 3800, 4500].map((x) => ({
+    ...[300, 1100, 1900, 2600, 3300].map((x) => ({
       at: [x, 520] as [number, number],
       size: [200, 800] as [number, number],
       color: 0x6a7a30,
@@ -311,7 +332,6 @@ export const LEAF_SCENE: PaintedSceneSpec = {
   // At night the green goes deep blue-green; only Lumi glows.
   night: { tint: 0x587898, sky: 0x4a6a90, ground: 0x18302a },
   music: 'leaf',
-  waters: [{ at: [DEWDROP[0], DEWDROP[1] - 40], rx: 104, ry: 114, kind: 'drop', color: 0xc8f0e8 }],
   script: leafScript,
 };
 
@@ -338,7 +358,7 @@ export const CANOPY_SCENE: PaintedSceneSpec = {
   script: canopyScript,
 };
 
-/** Scene 6 (Act 3): inside the worm's bloodstream. Warm, red, pulsing; Security. */
+/** Scene 7 (Act 3): inside the worm's bloodstream. Warm, red, pulsing; Security. */
 export const BLOOD_SCENE: PaintedSceneSpec = {
   size: BLOOD_SIZE,
   drawLayout: drawBloodLayout,
@@ -373,7 +393,7 @@ export const BLOOD_SCENE: PaintedSceneSpec = {
   script: bloodScript,
 };
 
-/** Scene 7 (Act 4): the beach, the sky, and the corner office. */
+/** Scene 8 (Act 4): the beach, the sky, and the corner office. */
 export const BEACH_SCENE: PaintedSceneSpec = {
   size: BEACH_SIZE,
   drawLayout: drawBeachLayout,
@@ -404,6 +424,7 @@ export const SCENES = {
   breakroom: BREAKROOM_SCENE,
   tidepool: TIDEPOOL_SCENE,
   realty: REALTY_SCENE,
+  leaflobby: LEAF_LOBBY_SCENE,
   leaf: LEAF_SCENE,
   canopy: CANOPY_SCENE,
   blood: BLOOD_SCENE,
