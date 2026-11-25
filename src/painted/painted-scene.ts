@@ -333,8 +333,9 @@ export class PaintedScene implements Scene {
   // ---- Script API ----
 
   /** Opens a close-up over the scene, as a script would (for dev shortcuts). */
-  openCloseUp(spec: Parameters<SceneApi['closeUp']>[0]): Promise<void> {
-    return this.api().closeUp(spec);
+  openCloseUp(make: (api: SceneApi) => Parameters<SceneApi['closeUp']>[0]): Promise<void> {
+    const api = this.api();
+    return api.closeUp(make(api));
   }
 
   private api(): SceneApi {

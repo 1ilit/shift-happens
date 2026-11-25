@@ -8,6 +8,8 @@ import { DEFAULT_BINDINGS } from './data/bindings';
 import { CAMPAIGN } from './data/campaign';
 import { GameFlow } from './game/flow';
 import type { GameContext, GameEvents } from './game-context';
+import type { CloseUpSpec } from './painted/close-up';
+import type { SceneApi } from './painted/scene-api';
 import { Renderer } from './render/renderer';
 import { Input } from './systems/input';
 import { Pointer } from './systems/pointer';
@@ -30,7 +32,7 @@ function element<T extends HTMLElement>(selector: string): T {
  *             office: clocked, interns, five, night, dawn
  *             tidepool: clocked, shuttle
  *             leaf: inside (past the guard cells), five (5 PM, elevator open)
- *   &game=   with ?scene=breakroom: sponge or brewer opens that minigame (dev only)
+ *   &game=   opens a minigame (dev only): sponge, brewer (breakroom); tap, co2 (leaf)
  *   ?map      map of all scenes with paths and key spots labelled
  *   ?cast     character design sheet (redesign drafts beside the current looks)
  *   ?paint    background painting preview (&layout for the unpainted shapes, &scene=N)
@@ -77,15 +79,24 @@ function boot(): void {
     else story.start();
     // Dev-only console hook; Vite strips this branch from production builds.
     if (import.meta.env.DEV) Object.assign(window, { __story: story });
-    // Dev shortcut: ?scene=breakroom&game=sponge (or brewer) opens that minigame directly.
+    // Dev shortcut: &game=sponge|brewer (break room) or tap|co2 (leaf) opens that minigame.
     const game = params.get('game');
     if (import.meta.env.DEV && game) {
-      void import('./painted/minigames/breakroom').then(async (m) => {
-        const make = { sponge: m.spongeCloseUp, brewer: m.brewerCloseUp }[game];
+      void Promise.all([
+        import('./painted/minigames/breakroom'),
+        import('./painted/minigames/leaf'),
+      ]).then(async ([b, l]) => {
+        const games: Record<string, (api: SceneApi) => CloseUpSpec> = {
+          sponge: () => b.spongeCloseUp().spec,
+          brewer: () => b.brewerCloseUp().spec,
+          tap: () => l.xylemTapCloseUp().spec,
+          co2: (api) => l.co2CloseUp(api).spec,
+        };
+        const make = games[game];
         if (!make) return;
         while (!story.current) await new Promise((r) => setTimeout(r, 100));
         await new Promise((r) => setTimeout(r, 600));
-        void story.current.openCloseUp(make().spec);
+        void story.current.openCloseUp(make);
       });
     }
     startLoop(input, pointer, scenes);

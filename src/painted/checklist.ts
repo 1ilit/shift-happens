@@ -46,7 +46,11 @@ export class Checklist {
   }
 
   tick(id: string): void {
-    if (this.done.has(id)) return;
+    // Already done (in an earlier scene, say): still tick it on this list, quietly.
+    if (this.done.has(id)) {
+      this.rows.get(id)?.classList.add('ticked');
+      return;
+    }
     this.done.add(id);
     this.rows.get(id)?.classList.add('ticked');
     audio.play('tick');
