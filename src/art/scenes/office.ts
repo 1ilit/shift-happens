@@ -16,6 +16,8 @@ import {
   type Art,
   type Layout,
   type RockPalette,
+  SIGN_FONT,
+  fitFont,
 } from './kit';
 import { ellipse, type Drawing } from '../../render/blob/blob-decals';
 import { distanceOutsideLanes, lane, type Lane, type Vec } from './paths';
@@ -356,12 +358,13 @@ function drawCubicle(art: Art, x: number, y: number, r: number): void {
 /** A pebble with a hand-written sign on it, in graphite. */
 function drawSign(art: Art, x: number, y: number, text: string): void {
   const { rand } = art;
-  const width = text.length * 13 + 40;
-  art.solid(lumpyPath(x, y, width / 2, 26, rand, 12), '#d9ccb8', 2.6);
   const line = art.line;
   line.save();
+  line.font = `700 24px ${SIGN_FONT}`;
+  // The pebble's as wide as the words on it (measured, in the real font), plus a margin.
+  const width = line.measureText(text).width + 48;
+  art.solid(lumpyPath(x, y, width / 2, 26, rand, 12), '#d9ccb8', 2.6);
   line.fillStyle = GRAPHITE;
-  line.font = "700 24px 'Gaegu', 'Comic Sans MS', cursive";
   line.textAlign = 'center';
   line.textBaseline = 'middle';
   line.fillText(text, x, y + 2);
@@ -414,7 +417,7 @@ function drawPoster(
   const line = art.line;
   line.save();
   line.fillStyle = '#f3eee2';
-  line.font = "700 20px 'Gaegu', 'Comic Sans MS', cursive";
+  fitFont(line, title, 20, 156);
   line.textAlign = 'center';
   line.textBaseline = 'middle';
   line.fillText(title, x, y + 56);

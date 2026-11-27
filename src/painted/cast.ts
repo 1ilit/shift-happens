@@ -14,6 +14,7 @@ import {
   CEO_LOOK,
   CHLO_LOOK,
   GUARD_LOOK,
+  GUARD_NIGHT_LOOK,
   BARB_LOOK,
   VELELLA_LOOK,
   LUMI_LOOK,
@@ -53,6 +54,7 @@ export type SpeakerId =
   | 'euglena'
   | 'chlo'
   | 'guards'
+  | 'nightguards'
   | 'shuttle'
   | 'lumi'
   | 'mac'
@@ -93,6 +95,7 @@ export const SPEAKERS: Record<SpeakerId, Speaker> = {
   steve: { name: 'Steve', look: STEVE_LOOK, color: '#c9d4b6' },
   chlo: { name: 'Chlo (Green Energy)', look: CHLO_LOOK, color: '#9fd27a' },
   guards: { name: 'Guard cells', look: GUARD_LOOK, color: '#b8e09a' },
+  nightguards: { name: 'Guard cells (nights)', look: GUARD_NIGHT_LOOK, color: '#a8ccb4' },
   euglena: { name: 'Euglena', look: EUGLENA_LOOK, color: '#9fdc7a' },
   barb: { name: 'Barb (Reception)', look: BARB_LOOK, color: '#f0e6d4' },
   shuttle: { name: 'The Leaf Shuttle', look: VELELLA_LOOK, color: '#8fbbe3' },

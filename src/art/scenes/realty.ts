@@ -8,6 +8,7 @@ import {
   lumpyPath,
   type Art,
   type Layout,
+  signText,
 } from './kit';
 import { lane, type Lane, type Vec } from './paths';
 import { barnacles, corallineSprig, giantAnemone, mussels } from './tidepool-env';
@@ -53,15 +54,8 @@ export const REALTY_SLOTS: readonly { at: Vec; size: number }[] = [
 ];
 export const SKYLIGHT: Vec = [2010, 160];
 
-function sign(art: Art, x: number, y: number, text: string, size: number): void {
-  const ctx = art.line;
-  ctx.save();
-  ctx.fillStyle = GRAPHITE;
-  ctx.font = `700 ${size}px 'Gaegu', 'Comic Sans MS', cursive`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(text, x, y);
-  ctx.restore();
+function sign(art: Art, x: number, y: number, text: string, size: number, fit?: number): void {
+  signText(art, x, y, text, size, fit);
 }
 
 function seeded(seed: number): () => number {
@@ -224,7 +218,7 @@ function drawListings(art: Art): void {
   const head = new Path2D();
   head.roundRect(x - 190, y - 120, 380, 44, 12);
   art.solid(head, '#e8c860', 3);
-  sign(art, x, y - 98, 'SHELL REALTY · LISTINGS', 22);
+  sign(art, x, y - 98, 'SHELL REALTY · LISTINGS', 22, 356);
   const cards: [number, number, string, string, number][] = [
     [-120, -20, '1 whorl, cosy', 'NEEDS WORK', 0.7],
     [0, -20, '3 whorls, spiral', 'SEA VIEW', 1],
@@ -239,8 +233,8 @@ function drawListings(art: Art): void {
     card.rect(cx - 52, cy - 38, 104, 76);
     art.solid(card, '#f4ead2', 1.8);
     art.solid(ellipsePath(cx, cy - 14, 14 * s, 11 * s), '#e8c49a', 1.4);
-    sign(art, cx, cy + 12, line1, 12);
-    sign(art, cx, cy + 27, line2, 12);
+    sign(art, cx, cy + 12, line1, 12, 94);
+    sign(art, cx, cy + 27, line2, 12, 94);
     if (line2 === 'SOLD') {
       const slash = new Path2D();
       slash.moveTo(cx - 48, cy + 34);
@@ -310,7 +304,7 @@ function drawDesk(art: Art): void {
   const plate = new Path2D();
   plate.rect(x - 60, y - 54, 120, 26);
   art.solid(plate, '#e8c860', 2);
-  sign(art, x, y - 41, 'SHELLY · REALTOR', 13);
+  sign(art, x, y - 41, 'SHELLY · REALTOR', 13, 110);
 }
 
 /** A couple of anemone colonies along the front edge, and dark rocks framing it. */

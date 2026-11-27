@@ -5,6 +5,7 @@ import {
   CHLORO_LOOK,
   EUGLENA_LOOK,
   GUARD_LOOK,
+  GUARD_NIGHT_LOOK,
   VELELLA_LOOK,
   DENNIS_LOOK,
   GARY_LOOK,
@@ -170,6 +171,14 @@ const LEAF: readonly CastCard[] = [
     note: 'Tall and leafy green, with the thick inner wall guard cells really have as a darker curve down one side, a peaked security cap and a badge.',
     now: GUARD_LOOK,
     draw: BLOB_DRAWINGS.guard,
+  },
+  {
+    name: 'The night guards',
+    species: 'Guard cells (stoma, after dark)',
+    role: 'Night security, and also the shut door',
+    note: 'The same job, slumped: guard cells lose water at night and go limp, which is how the stoma shuts. Squat, droopy, dusky green, a moon on the cap, a thermos of coffee.',
+    now: GUARD_NIGHT_LOOK,
+    draw: BLOB_DRAWINGS.guardNight,
   },
   {
     name: 'Chlo',

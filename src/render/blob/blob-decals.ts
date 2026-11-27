@@ -27,7 +27,15 @@ export interface DecalPen {
    * Hand-written graphite text, `size` model units tall, centred on (x, y), or starting
    * at x with `align: 'left'`.
    */
-  text(text: string, x: number, y: number, size: number, align?: 'center' | 'left'): void;
+  /** Hand lettering; `fit` (model units) shrinks it until it's no wider than that. */
+  text(
+    text: string,
+    x: number,
+    y: number,
+    size: number,
+    align?: 'center' | 'left',
+    fit?: number,
+  ): void;
 }
 
 /** Handwriting for text on things (mugs, notes, signs). */
@@ -98,13 +106,15 @@ export function decalCanvas(
       draw();
       for (const ctx of all) ctx.restore();
     },
-    text(text, x, y, size, align = 'center') {
+    text(text, x, y, size, align = 'center', fit = Infinity) {
       lines.save();
+      lines.font = `700 100px ${HAND_FONT}`;
+      const wide = (lines.measureText(text).width * size) / 100;
+      const s = wide > fit ? (size * fit) / wide : size;
       lines.translate(x, y);
       // The canvas is y-up; text is drawn y-down, so flip it back for the letters.
-      lines.scale(size / 100, -size / 100);
+      lines.scale(s / 100, -s / 100);
       lines.fillStyle = GRAPHITE;
-      lines.font = `700 100px ${HAND_FONT}`;
       lines.textAlign = align;
       lines.textBaseline = 'middle';
       lines.fillText(text, 0, 0);

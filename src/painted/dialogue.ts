@@ -21,6 +21,7 @@ const VOICES: Record<SpeakerId, number | null> = {
   euglena: 1.3,
   chlo: 1.5,
   guards: 0.75,
+  nightguards: 0.6,
   shuttle: 0.9,
   mac: 0.5,
   ruby: 1.4,

@@ -32,12 +32,26 @@ function element<T extends HTMLElement>(selector: string): T {
  *             office: clocked, interns, five, night, dawn
  *             tidepool: clocked, shuttle
  *             leaf: inside (past the guard cells), five (5 PM, elevator open)
- *   &game=   opens a minigame (dev only): sponge, brewer (breakroom); tap, co2 (leaf)
+ *   &game=   opens a minigame (dev only): sponge, brewer (breakroom); tap, co2, and at
+ *             night starch, vent, repair (leaf)
  *   ?map      map of all scenes with paths and key spots labelled
  *   ?cast     character design sheet (redesign drafts beside the current looks)
  *   ?paint    background painting preview (&layout for the unpainted shapes, &scene=N)
  *   ?old      the previous version (title, campaign); ?step=N jumps into it
  */
+/**
+ * The scenes paint their signs onto canvases, and a canvas can't wait for a web font: it
+ * just uses the fallback (wider, so the words spill off their boards). So load the
+ * hand-drawn font first, then start.
+ */
+async function loadFonts(): Promise<void> {
+  const font = "'Gaegu'";
+  await Promise.race([
+    Promise.all([document.fonts.load(`400 24px ${font}`), document.fonts.load(`700 24px ${font}`)]),
+    new Promise((resolve) => window.setTimeout(resolve, 3000)),
+  ]).catch(() => undefined);
+}
+
 function boot(): void {
   installCursors();
   const params = new URLSearchParams(window.location.search);
@@ -85,18 +99,36 @@ function boot(): void {
       void Promise.all([
         import('./painted/minigames/breakroom'),
         import('./painted/minigames/leaf'),
-      ]).then(async ([b, l]) => {
-        const games: Record<string, (api: SceneApi) => CloseUpSpec> = {
-          sponge: () => b.spongeCloseUp().spec,
-          brewer: () => b.brewerCloseUp().spec,
-          tap: () => l.xylemTapCloseUp().spec,
-          co2: (api) => l.co2CloseUp(api).spec,
+        import('./painted/minigames/leaf-night'),
+      ]).then(async ([b, l, n]) => {
+        // Each game, and (for the leaf night's) the checklist item a win ticks.
+        interface Made {
+          spec: CloseUpSpec;
+          done?: () => boolean;
+          tick?: string;
+        }
+        const games: Record<string, (api: SceneApi) => Made> = {
+          sponge: () => b.spongeCloseUp(),
+          brewer: () => b.brewerCloseUp(),
+          tap: () => l.xylemTapCloseUp(),
+          co2: (api) => l.co2CloseUp(api),
+          starch: () => ({ ...n.starchCloseUp(), tick: 'starch' }),
+          vent: () => ({ ...n.guttationCloseUp(), tick: 'vent' }),
+          repair: () => ({ ...n.repairCloseUp(), tick: 'repair' }),
         };
         const make = games[game];
         if (!make) return;
         while (!story.current) await new Promise((r) => setTimeout(r, 100));
         await new Promise((r) => setTimeout(r, 600));
-        void story.current.openCloseUp(make);
+        let won: (() => void) | undefined;
+        await story.current.openCloseUp((api) => {
+          const made = make(api);
+          won = () => {
+            if (made.tick && made.done?.()) api.checklist.tick(made.tick);
+          };
+          return made.spec;
+        });
+        won?.();
       });
     }
     startLoop(input, pointer, scenes);
@@ -141,4 +173,4 @@ function startLoop(input: Input, pointer: Pointer, scenes: SceneManager): void {
   }).start();
 }
 
-boot();
+void loadFonts().then(boot);

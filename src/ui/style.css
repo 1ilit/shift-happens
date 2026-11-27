@@ -1389,9 +1389,10 @@ html {
 /* ---- Choices in the dialogue box ---- */
 
 .talk-choices {
-  display: grid;
-  justify-items: start;
-  gap: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 10px;
   margin-top: 12px;
 }
 

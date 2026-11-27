@@ -1259,53 +1259,85 @@ const blobVelella: Drawing = (pen) => {
 /**
  * A guard cell (stoma security): tall and leafy green, with the thick inner wall guard
  * cells really have (the side that faces the pore) as a darker curve, a peaked security
- * cap and a badge.
+ * cap and a badge. The night pair are the same job, slumped: at night guard cells lose
+ * water and go limp (that's how a stoma shuts), so they're squat and droopy, a dusky
+ * green, with a moon on the cap and a thermos of coffee.
  */
-const blobGuard: Drawing = (pen) => {
-  const [w, h] = [0.86, 1.12];
-  shadow(pen, 0.32);
-  const BODY = '#9fd27a';
-  const DEEP = '#5f9a46';
-  shaded(pen, gumdrop(w, h), BODY);
-  // The thick inner wall, curving down one side like a kidney's dip.
-  mark(
-    pen,
-    arcPoints(0.3, up(-0.3, h), 0.09, 0.2, Math.PI * 0.62, Math.PI * 1.38, 22),
-    DEEP,
-    0.022,
-  );
-  freckles(pen, -0.18, up(-0.42, h), DEEP);
-  face(pen, 0, up(-0.16, h), { blush: '#e8a0a0', apart: 0.07 });
-  // The cap: a navy crown and a peak, with a little gold star.
-  const top = up(0.1, h);
-  pen.solid(
-    blob([
-      [-0.2, top - 0.06],
-      [-0.17, top + 0.04],
-      [0, top + 0.08],
-      [0.17, top + 0.04],
-      [0.2, top - 0.06],
-    ]),
-    '#3c4a78',
-  );
-  pen.solid(ellipse(0.06, top - 0.07, 0.17, 0.035, -0.05), '#2c3658');
-  pen.solid(circle(0, top + 0.01, 0.024), '#f0cf60');
-  // Badge.
-  pen.at(0.16, up(-0.38, h), () => {
-    const badge = new Path2D();
-    badge.roundRect(-0.045, -0.03, 0.09, 0.06, 0.012);
-    pen.solid(badge, '#f3eee2');
+function guardCell(night: boolean): Drawing {
+  return (pen) => {
+    const [w, h] = night ? [0.96, 0.9] : [0.86, 1.12];
+    shadow(pen, night ? 0.36 : 0.32);
+    const BODY = night ? '#8fb89a' : '#9fd27a';
+    const DEEP = night ? '#55806a' : '#5f9a46';
+    shaded(pen, gumdrop(w, h), BODY);
+    // The thick inner wall, curving down one side like a kidney's dip.
     mark(
       pen,
-      [
-        [-0.025, 0.005],
-        [0.025, 0.005],
-      ],
-      '#9a8e98',
-      0.008,
+      arcPoints(0.3, up(-0.3, h), 0.09, 0.2, Math.PI * 0.62, Math.PI * 1.38, 22),
+      DEEP,
+      0.022,
     );
-  });
-};
+    freckles(pen, -0.18, up(-0.42, h), DEEP);
+    face(pen, 0, up(-0.16, h), { blush: night ? '#d898a8' : '#e8a0a0', apart: 0.07 });
+    // The cap: a navy crown and a peak, with a gold star (a moon, at night).
+    const top = up(0.1, h);
+    pen.solid(
+      blob([
+        [-0.2, top - 0.06],
+        [-0.17, top + 0.04],
+        [0, top + 0.08],
+        [0.17, top + 0.04],
+        [0.2, top - 0.06],
+      ]),
+      night ? '#2c3460' : '#3c4a78',
+    );
+    pen.solid(ellipse(0.06, top - 0.07, 0.17, 0.035, -0.05), night ? '#1f2546' : '#2c3658');
+    if (night) {
+      pen.solid(circle(0, top + 0.01, 0.028), '#f0cf60', false);
+      pen.solid(circle(0.014, top + 0.018, 0.024), '#2c3460', false);
+    } else {
+      pen.solid(circle(0, top + 0.01, 0.024), '#f0cf60');
+    }
+    // Badge.
+    pen.at(0.16, up(-0.38, h), () => {
+      const badge = new Path2D();
+      badge.roundRect(-0.045, -0.03, 0.09, 0.06, 0.012);
+      pen.solid(badge, '#f3eee2');
+      mark(
+        pen,
+        [
+          [-0.025, 0.005],
+          [0.025, 0.005],
+        ],
+        '#9a8e98',
+        0.008,
+      );
+    });
+    if (night) {
+      // A thermos of coffee at his side, steaming.
+      pen.at(-0.42, up(-0.72, h), () => {
+        const flask = new Path2D();
+        flask.roundRect(-0.045, -0.08, 0.09, 0.16, 0.02);
+        pen.solid(flask, '#c84c5a');
+        const cup = new Path2D();
+        cup.rect(-0.035, 0.075, 0.07, 0.03);
+        pen.solid(cup, '#e8e0d0');
+        mark(
+          pen,
+          [
+            [-0.01, 0.12],
+            [0.01, 0.15],
+            [-0.005, 0.18],
+          ],
+          '#b8b0b8',
+          0.008,
+        );
+      });
+    }
+  };
+}
+const blobGuard = guardCell(false);
+const blobGuardNight = guardCell(true);
 
 /** A chloroplast: a deep-green blob with stacks of grana (green coins) showing inside. */
 function chloroplast(lead: boolean): Drawing {
@@ -1395,6 +1427,7 @@ export const BLOB_DRAWINGS = {
   barb: blobBarb,
   velella: blobVelella,
   guard: blobGuard,
+  guardNight: blobGuardNight,
   chlo: blobChlo,
   chloro: blobChloro,
   euglena: blobEuglena,
@@ -1418,6 +1451,61 @@ export const DRAWN_FRAME: readonly [number, number] = [1.2, 1.06];
 export const DRAWN_LIFT = 0.15;
 /** How far the ground is above the bottom edge of the frame. */
 export const DRAWN_GROUND = GROUND + DRAWN_LIFT + DRAWN_FRAME[1] / 2;
+
+// ---- The D1s (the overnight maintenance whack-a-mole) ----
+
+/** The D1s' drawing units: their body is this wide and tall (see `gumdrop`). */
+const D1_SIZE: Vec = [0.85, 0.95];
+
+/** A D1's body: scorched orange after a day in the sun, mint when it's new. */
+const d1Color = (fresh: boolean): string => (fresh ? '#8fdcc0' : '#eda27e');
+
+/**
+ * A D1 (the protein at the heart of photosystem II), as a coworker in the house style:
+ * one soft gumdrop, standing in its hole (its bottom stays down there). Worn ones have had a day in the
+ * sun: scorched orange, sleepy eyes and grumpy brows. Fresh ones are mint and
+ * grinning. Whacked, either one sees stars (squeezed-shut eyes, an "o").
+ */
+export function d1Drawing(fresh: boolean, whacked: boolean): Drawing {
+  return withFace(
+    (pen) => {
+      const [w, h] = D1_SIZE;
+      const BODY = d1Color(fresh);
+      shaded(pen, gumdrop(w, h), BODY);
+      const blush = fresh ? '#f0a8a0' : '#e07a62';
+      face(
+        pen,
+        0,
+        up(-0.17, h),
+        whacked
+          ? { eyes: 'squeeze', mouth: 'o', blush }
+          : fresh
+            ? { eyes: 'dot', mouth: 'grin', blush }
+            : { eyes: 'sleepy', brows: 'grumpy', mouth: 'wobble', blush },
+      );
+      // A name badge clipped on the front (crooked, on a worn one).
+      pen.at(
+        -0.12,
+        up(-0.36, h),
+        () => {
+          const card = new Path2D();
+          card.roundRect(-0.08, -0.048, 0.16, 0.096, 0.016);
+          pen.solid(card, fresh ? '#f6dc7a' : '#f6f1e6');
+          pen.text(fresh ? 'NEW' : 'D1', 0, -0.002, fresh ? 0.058 : 0.072, 'center', 0.14);
+        },
+        fresh ? 0.05 : -0.22,
+      );
+    },
+    'neutral',
+    false,
+    false,
+  );
+}
+
+/** Where a D1 drawing stands (its ground line), in drawing units. */
+export const D1_GROUND = GROUND;
+/** How wide and tall a D1's body is, in drawing units. */
+export const D1_BODY: Vec = [0.69 * D1_SIZE[0] * WIDE, 0.66 * D1_SIZE[1] * SQUAT];
 
 /** The drawing, with a mood on its face (and its eyes shut, mid-blink). */
 export function withFace(draw: Drawing, mood: Mood, blink = false, withShadow = true): Drawing {
@@ -1481,6 +1569,7 @@ export const DRAWN = {
   barb: { draw: blobBarb, scale: 1.15, portrait: [1.3, -0.24] },
   velella: { draw: blobVelella, scale: 1.9, portrait: [1.15, -0.04] },
   guard: { draw: blobGuard, scale: 1.05, portrait: [1.15, -0.13] },
+  guardNight: { draw: blobGuardNight, scale: 1.05, portrait: [1.2, -0.2] },
   chlo: { draw: blobChlo, scale: 1.0, portrait: [1.3, -0.2] },
   chloro: { draw: blobChloro, scale: 0.8, portrait: [1.3, -0.2] },
   euglena: { draw: blobEuglena, scale: 0.95, portrait: [1.15, -0.13] },

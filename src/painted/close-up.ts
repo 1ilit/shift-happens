@@ -45,6 +45,8 @@ export interface CloseUpSpec {
   onClose?: () => void;
   /** Keys pressed while it's open (Escape still closes it). */
   key?: (e: KeyboardEvent) => void;
+  /** Hide the pointer (the minigame draws its own, like a mallet). */
+  hideCursor?: boolean;
   drag?: {
     /** Something grabbable here? (For the hover cursor and label.) */
     canGrab?(x: number, y: number): string | null;
@@ -240,7 +242,8 @@ export class CloseUpView {
     const grab =
       busy || this.dragging ? null : (this.spec.drag?.canGrab?.(...this.toModel(e)) ?? null);
     const label = item?.label ?? grab;
-    this.stage.style.cursor = cursor(label ? 'use' : 'walk');
+    this.stage.style.cursor =
+      this.spec.hideCursor && !busy ? 'none' : cursor(label ? 'use' : 'walk');
     this.label.hidden = !label;
     if (!label) return;
     this.label.textContent = label;

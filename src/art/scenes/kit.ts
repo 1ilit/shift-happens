@@ -618,3 +618,41 @@ function drawClutterPiece(
     }
   }
 }
+
+export const SIGN_FONT = "'Gaegu', 'Comic Sans MS', cursive";
+
+/** Sets a bold sign font at `size`, shrunk until `text` is at most `fit` wide. */
+export function fitFont(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  size: number,
+  fit = Infinity,
+): number {
+  let s = size;
+  ctx.font = `700 ${s}px ${SIGN_FONT}`;
+  while (s > 8 && ctx.measureText(text).width > fit) {
+    s -= 1;
+    ctx.font = `700 ${s}px ${SIGN_FONT}`;
+  }
+  return s;
+}
+
+/** Hand-lettered sign text, centred on (x, y), shrunk to fit `fit` pixels across. */
+export function signText(
+  art: Art,
+  x: number,
+  y: number,
+  text: string,
+  size: number,
+  fit = Infinity,
+  color = GRAPHITE,
+): void {
+  const ctx = art.line;
+  ctx.save();
+  ctx.fillStyle = color;
+  fitFont(ctx, text, size, fit);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}

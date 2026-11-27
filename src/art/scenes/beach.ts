@@ -7,11 +7,11 @@ import {
   drawRock,
   drawVignette,
   ellipsePath,
-  GRAPHITE,
   lumpyPath,
   type Art,
   type Layout,
   type RockPalette,
+  signText,
 } from './kit';
 import { distanceOutsideLanes, lane, type Lane, type Vec } from './paths';
 
@@ -327,7 +327,7 @@ function drawStromatolite(art: Art): void {
   const plate = new Path2D();
   plate.roundRect(x - 170, y - 150, 180, 50, 8);
   art.solid(plate, '#e6c27e', 2.4);
-  sign(art, x - 80, y - 125, 'CORNER OFFICE', 24);
+  sign(art, x - 80, y - 125, 'CORNER OFFICE', 24, 160);
 }
 
 /** A little sign at the very end of the beach. */
@@ -339,17 +339,10 @@ function drawEndSign(art: Art): void {
   const board = new Path2D();
   board.roundRect(x - 90, y - 200, 180, 70, 12);
   art.solid(board, '#f4ead2', 3);
-  sign(art, x, y - 176, 'EAST', 26);
-  sign(art, x, y - 148, '(sunrise, allegedly)', 18);
+  sign(art, x, y - 176, 'EAST', 26, 160);
+  sign(art, x, y - 148, '(sunrise, allegedly)', 18, 160);
 }
 
-function sign(art: Art, x: number, y: number, text: string, size: number): void {
-  const ctx = art.line;
-  ctx.save();
-  ctx.fillStyle = GRAPHITE;
-  ctx.font = `700 ${size}px 'Gaegu', 'Comic Sans MS', cursive`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(text, x, y);
-  ctx.restore();
+function sign(art: Art, x: number, y: number, text: string, size: number, fit?: number): void {
+  signText(art, x, y, text, size, fit);
 }

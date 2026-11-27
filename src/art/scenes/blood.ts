@@ -6,10 +6,10 @@ import {
   drawLanes,
   drawVignette,
   ellipsePath,
-  GRAPHITE,
   lumpyPath,
   type Art,
   type Layout,
+  signText,
 } from './kit';
 import { distanceOutsideLanes, lane, type Lane, type Vec } from './paths';
 
@@ -282,7 +282,7 @@ function drawCheckpoint(art: Art): void {
   desk.roundRect(x - 150, y - 80, 300, 90, 18);
   art.solid(desk, '#b8a4c8', 3);
   art.solid(lumpyPath(x, y - 84, 146, 14, rand, 10), '#d4c4e0', 2);
-  sign(art, x, y - 40, 'SECURITY', 30);
+  sign(art, x, y - 40, 'SECURITY', 30, 280);
   sign(art, x, y - 140, 'IMMUNE SYSTEM · all visitors must be engulfed', 20);
   // The rope.
   for (const px of [x + 200, x + 360]) {
@@ -325,13 +325,6 @@ function drawBunks(art: Art): void {
   sign(art, x, y - 230, 'PLATELETS (day crew) · do not disturb', 22);
 }
 
-function sign(art: Art, x: number, y: number, text: string, size: number): void {
-  const ctx = art.line;
-  ctx.save();
-  ctx.fillStyle = GRAPHITE;
-  ctx.font = `700 ${size}px 'Gaegu', 'Comic Sans MS', cursive`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(text, x, y);
-  ctx.restore();
+function sign(art: Art, x: number, y: number, text: string, size: number, fit?: number): void {
+  signText(art, x, y, text, size, fit);
 }

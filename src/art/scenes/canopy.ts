@@ -3,9 +3,9 @@ import {
   drawLanes,
   drawVignette,
   ellipsePath,
-  GRAPHITE,
   type Art,
   type Layout,
+  signText,
 } from './kit';
 import { lane, type Lane, type Vec } from './paths';
 
@@ -111,13 +111,6 @@ function drawWaxWall(art: Art): void {
   art.outline(foot, 3);
 }
 
-function sign(art: Art, x: number, y: number, text: string, size: number): void {
-  const ctx = art.line;
-  ctx.save();
-  ctx.fillStyle = GRAPHITE;
-  ctx.font = `700 ${size}px 'Gaegu', 'Comic Sans MS', cursive`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(text, x, y);
-  ctx.restore();
+function sign(art: Art, x: number, y: number, text: string, size: number, fit?: number): void {
+  signText(art, x, y, text, size, fit);
 }

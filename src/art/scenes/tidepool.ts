@@ -8,6 +8,7 @@ import {
   lumpyPath,
   type Art,
   type Layout,
+  signText,
 } from './kit';
 import { distanceOutsideLanes, lane, type Lane, type Vec } from './paths';
 import { circle, ellipse, type Drawing } from '../../render/blob/blob-decals';
@@ -700,8 +701,8 @@ function drawCliffAndDeep(art: Art): void {
   const board = new Path2D();
   board.roundRect(sx + 30, sy - 150, 122, 56, 10);
   art.solid(board, '#f4ead2', 3);
-  sign(art, sx + 91, sy - 130, 'ARCHIVES', 18);
-  sign(art, sx + 91, sy - 108, 'records', 15);
+  sign(art, sx + 91, sy - 130, 'ARCHIVES', 18, 104);
+  sign(art, sx + 91, sy - 108, 'records', 15, 104);
   // Stepping stones down the crevice.
   for (let k = 0; k < 8; k++) {
     const t = k / 7;
@@ -861,8 +862,8 @@ function drawShuttleSign(art: Art): void {
   const board = new Path2D();
   board.roundRect(x - 110, y - 250, 220, 96, 14);
   art.solid(board, '#f4ead2', 3);
-  sign(art, x, y - 220, 'LEAF SHUTTLE', 30);
-  sign(art, x, y - 182, 'every 2 hrs (ish)', 20);
+  sign(art, x, y - 220, 'LEAF SHUTTLE', 30, 196);
+  sign(art, x, y - 182, 'every 2 hrs (ish)', 20, 196);
 }
 
 /** Big wavy sheets of sea lettuce in the shallows: bright green, very parasol-shaped. */
@@ -972,7 +973,7 @@ function drawKelp(art: Art): void {
   const badge = new Path2D();
   badge.roundRect(kx - 22, ky - 64, 44, 32, 5);
   art.solid(badge, '#f6efe2', 2);
-  sign(art, kx, ky - 48, 'KELP', 13);
+  sign(art, kx, ky - 48, 'KELP', 13, 38);
 }
 
 /** The notice board: a cork board on a post, flyers pinned all over it. */
@@ -1013,7 +1014,7 @@ function drawNoticeBoard(art: Art): void {
     art.solid(f, color, 1.6);
     art.solid(ellipsePath(cx, cy - 15, 3, 3), '#d0505a', 1);
   }
-  sign(art, x, y - 244, 'NOTICES', 18);
+  sign(art, x, y - 244, 'NOTICES', 18, 160);
 }
 
 /** The limpet's rock, with its reserved spot painted on. */
@@ -1037,9 +1038,9 @@ function drawWetFloor(art: Art): void {
   a.lineTo(x + 34, y);
   a.closePath();
   art.solid(a, '#f4d24a', 3);
-  sign(art, x, y - 84, 'CAUTION', 13);
-  sign(art, x, y - 62, 'WET', 15);
-  sign(art, x, y - 44, 'FLOOR', 15);
+  sign(art, x, y - 84, 'CAUTION', 13, 38);
+  sign(art, x, y - 62, 'WET', 15, 44);
+  sign(art, x, y - 44, 'FLOOR', 15, 48);
   art.solid(ellipsePath(x, y - 18, 8, 10), '#4a8ad8', 1.6);
 }
 
@@ -1053,8 +1054,8 @@ function drawMusselRock(art: Art): void {
   const board = new Path2D();
   board.roundRect(x - 100, y - 210, 200, 56, 10);
   art.solid(board, '#f4ead2', 3);
-  sign(art, x, y - 190, 'OPEN PLAN', 20);
-  sign(art, x, y - 168, 'please filter quietly', 13);
+  sign(art, x, y - 190, 'OPEN PLAN', 20, 180);
+  sign(art, x, y - 168, 'please filter quietly', 13, 180);
 }
 
 /** A huddle of purple sea urchins: the reef's stress balls. */
@@ -1128,13 +1129,6 @@ function drawNudibranch(art: Art): void {
 }
 
 /** Hand-lettered words on a sign, in graphite. */
-function sign(art: Art, x: number, y: number, text: string, size: number): void {
-  const ctx = art.line;
-  ctx.save();
-  ctx.fillStyle = GRAPHITE;
-  ctx.font = `700 ${size}px 'Gaegu', 'Comic Sans MS', cursive`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(text, x, y);
-  ctx.restore();
+function sign(art: Art, x: number, y: number, text: string, size: number, fit?: number): void {
+  signText(art, x, y, text, size, fit);
 }

@@ -12,6 +12,7 @@ import {
   lumpyPath,
   type Art,
   type Layout,
+  SIGN_FONT,
 } from './kit';
 import { COUCH_FACE, COUCH_PORES, couchPaths } from '../couch';
 import { lane, type Lane, type Vec } from './paths';
@@ -294,12 +295,13 @@ function drawBoard(art: Art): void {
 
 function sign(art: Art, x: number, y: number, text: string): void {
   const { rand } = art;
-  const width = text.length * 13 + 40;
-  art.solid(lumpyPath(x, y, width / 2, 24, rand, 12), '#d9ccb8', 2.6);
   const line = art.line;
   line.save();
+  line.font = `700 24px ${SIGN_FONT}`;
+  // The pebble's as wide as the words on it (measured, in the real font), plus a margin.
+  const width = line.measureText(text).width + 48;
+  art.solid(lumpyPath(x, y, width / 2, 24, rand, 12), '#d9ccb8', 2.6);
   line.fillStyle = GRAPHITE;
-  line.font = "700 24px 'Gaegu', 'Comic Sans MS', cursive";
   line.textAlign = 'center';
   line.textBaseline = 'middle';
   line.fillText(text, x, y + 2);

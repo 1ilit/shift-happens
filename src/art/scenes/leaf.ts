@@ -6,10 +6,10 @@ import {
   drawLanes,
   drawVignette,
   ellipsePath,
-  GRAPHITE,
   lumpyPath,
   type Art,
   type Layout,
+  signText,
 } from './kit';
 import { distanceOutsideLanes, lane, type Lane, type Vec } from './paths';
 
@@ -94,8 +94,6 @@ export const VEINS: readonly (readonly [number, number])[] = [
 export const VEIN_Y = 586;
 /** The time clock, just inside the door (base, behind the path). */
 export const LEAF_CLOCK: Vec = [560, 700];
-/** Where Lumi (night security) stands her rounds, on the main path. */
-export const LEAF_LUMI: Vec = [880, 845];
 /** The starch basket in the Green Energy nook: the day's sugar, packed for later. */
 export const STARCH: Vec = [GREEN_ENERGY[0] - 40, GREEN_ENERGY[1] + 5];
 
@@ -452,8 +450,8 @@ function drawStomaLip(art: Art): void {
   const board = new Path2D();
   board.roundRect(x - 120, 400, 240, 80, 12);
   art.solid(board, '#f4ead2', 2.6);
-  sign(art, x, 428, 'STOMA · SECURITY', 24);
-  sign(art, x, 458, '(staff entrance)', 18);
+  sign(art, x, 428, 'STOMA · SECURITY', 24, 212);
+  sign(art, x, 458, '(staff entrance)', 18, 212);
 }
 
 /** The xylem (a water-filled tube up the wall: the elevator) and the phloem beside it. */
@@ -478,7 +476,7 @@ function drawXylem(art: Art): void {
       rings.quadraticCurveTo(x + dx, ry + 10, x + dx + wd / 2 - 6, ry);
     }
     art.outline(rings, 1.6, '#4a6a70');
-    sign(art, x + dx, y - 30, label, 22);
+    sign(art, x + dx, y - 30, label, 22, wd - 12);
   }
   // The elevator doors at the foot of the xylem.
   const door = new Path2D();
@@ -492,7 +490,7 @@ function drawGreenEnergySign(art: Art): void {
   const board = new Path2D();
   board.roundRect(x - 120, y - 250, 240, 60, 12);
   art.solid(board, '#f4f8dc', 2.6);
-  sign(art, x, y - 220, 'GREEN ENERGY', 28);
+  sign(art, x, y - 220, 'GREEN ENERGY', 28, 212);
 }
 
 /** An air space: a pale bubble-filled gap between spongy cells. */
@@ -510,15 +508,8 @@ function drawAirPocket(art: Art): void {
   }
 }
 
-function sign(art: Art, x: number, y: number, text: string, size: number): void {
-  const ctx = art.line;
-  ctx.save();
-  ctx.fillStyle = GRAPHITE;
-  ctx.font = `700 ${size}px 'Gaegu', 'Comic Sans MS', cursive`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(text, x, y);
-  ctx.restore();
+function sign(art: Art, x: number, y: number, text: string, size: number, fit?: number): void {
+  signText(art, x, y, text, size, fit);
 }
 
 const offLobbyPath = (x: number, y: number): number => distanceOutsideLanes(LOBBY_LANES, x, y);
@@ -589,8 +580,8 @@ function drawStomaSign(art: Art): void {
   const board = new Path2D();
   board.roundRect(x - 120, 400, 240, 80, 12);
   art.solid(board, '#f4ead2', 2.6);
-  sign(art, x, 428, 'STOMA · SECURITY', 24);
-  sign(art, x, 458, 'way in →', 20);
+  sign(art, x, 428, 'STOMA · SECURITY', 24, 212);
+  sign(art, x, 458, 'way in →', 20, 212);
 }
 
 /**
@@ -681,8 +672,8 @@ function drawDropOffSign(art: Art): void {
   const board = new Path2D();
   board.roundRect(x - 90, y - 200, 180, 70, 12);
   art.solid(board, '#f4ead2', 2.6);
-  sign(art, x, y - 178, 'DROP-OFF', 26);
-  sign(art, x, y - 150, 'leaf (underside)', 18);
+  sign(art, x, y - 178, 'DROP-OFF', 26, 156);
+  sign(art, x, y - 150, 'leaf (underside)', 18, 156);
 }
 
 /** The leaf's edge: a frayed drop, and far below through the water, the tide pool. */

@@ -439,6 +439,15 @@ export const GUARD_LOOK: CellLook = {
   drawn: DRAWN.guard,
 };
 
+/** The night pair at the stoma: the same job, slumped (limp guard cells shut the door). */
+export const GUARD_NIGHT_LOOK: CellLook = {
+  ...GUARD_LOOK,
+  light: 0x8fb89a,
+  shade: 0x55806a,
+  height: 0.5,
+  drawn: DRAWN.guardNight,
+};
+
 /**
  * Chlo, team lead of Green Energy: a chloroplast. In a cell, chloroplasts turn sunlight
  * into sugar; one was once swallowed whole and stayed (like Mito). Lens-shaped, deep
