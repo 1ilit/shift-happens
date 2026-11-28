@@ -55,7 +55,7 @@ export const ACHIEVEMENTS = {
   hotdesk: { title: 'Perfect Pitch', description: 'Win Mito over without a single red flag.' },
   notes: {
     title: 'Ships in the Night',
-    description: 'Get a note from Pam (days) to Dennis (nights) and back.',
+    description: 'Work your first night shift: clean up with Lyso, and get Dennis his printout.',
   },
   chlo: { title: 'Going Green', description: 'Take on a chloroplast. Mito is thrilled.' },
   bouncer: { title: 'Not On The List', description: 'Spot the intruder in the line-up.' },

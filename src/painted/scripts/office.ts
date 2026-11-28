@@ -24,6 +24,7 @@ import {
   PAM_LOOK,
   PRINTER_LOOK,
 } from '../../render/blob/cell-look';
+import { circle, ellipse, type DecalPen, type Drawing } from '../../render/blob/blob-decals';
 import type { Actor } from '../actor';
 import { LensView } from '../lens-view';
 import { idPhotoKind, setIdPhoto } from '../cast';
@@ -38,6 +39,7 @@ import { printerJamCloseUp } from './printer-jam';
 import { contractCloseUp } from './contract';
 import { dayOffCloseUp } from './day-off';
 import { pamDeskCloseUp } from '../minigames/office';
+import { rect } from '../minigames/draw';
 
 /**
  * Scene 3, "First Shift": HR shows the blob his desk and his first target (energy), but
@@ -82,9 +84,11 @@ export async function officeScript(api: SceneApi): Promise<void> {
   mito.lookAt = () => [player.pos[0], player.pos[1] - 60];
   let mitoFound = false;
 
-  const notes: { stage: NoteStage } = { stage: 'none' };
-  addCoworkers(api, notes);
-  addLyso(api);
+  /** The night shift's jobs: junk gathered up for Lyso. */
+  const night = { junk: 0 };
+  addCoworkers(api);
+  addLyso(api, night);
+  addJunk(api, night);
   addLumi(api);
   api.addProp(timeClock(), TIME_CLOCK, TIME_CLOCK_SIZE);
   // Where the day is up to: not clocked in yet, the day, the night, done.
@@ -259,8 +263,8 @@ export async function officeScript(api: SceneApi): Promise<void> {
     await api.say([
       { who: 'hr', text: 'Good morning! You worked a whole day AND a whole night!' },
       { who: 'hr', text: 'Printer, coffee, Steve, couch, AND the night shift. On Day 1.' },
-      { who: 'pam', text: '(from her desk) A NOTE! From the night person!' },
-      { who: 'pam', text: '"Wasn\'t me. It was the janitor." ...THE JANITOR?' },
+      { who: 'pam', text: '(from her desk) Who cleaned up? The whole office is SPOTLESS.' },
+      { who: 'pam', text: 'And Dennis has a picture of the sun on his side. He looks so happy.' },
       { who: 'hr', text: 'Which means... a promotion!' },
       ...(suggested ? hrReadsSuggestion(suggested) : []),
     ]);
@@ -319,16 +323,13 @@ export async function officeScript(api: SceneApi): Promise<void> {
   }
   if (past('night')) {
     phase = 'night';
-    notes.stage = 'to-dennis';
-    api.holding.take('note-pam', "Pam's sticky note");
     await api.shift.change('night', 21);
     api.checklist.show('Night shift', NIGHT_TASKS);
   }
   if (past('dawn')) {
-    api.holding.drop();
-    notes.stage = 'done';
-    api.checklist.tick('note');
-    api.checklist.tick('desk');
+    night.junk = JUNK.length;
+    api.checklist.tick('lyso');
+    api.checklist.tick('print');
   }
 
   if (!past('clocked'))
@@ -406,12 +407,9 @@ export async function officeScript(api: SceneApi): Promise<void> {
         { who: 'hr', text: 'Intern of the month. Which means... the night shift!' },
         { who: 'you', text: '...?!', mood: 'surprised' },
         { who: 'hr', text: 'Interns cover both. Clause 2. "Hours: now until extinction."' },
-        { who: 'pam', text: '(from her desk) Ooh, wait! Before I go home!' },
-        { who: 'pam', text: 'Give this to the night guy? Dennis? We share a desk. Never met.' },
-        { who: 'pam', text: "It's about my yogurt. He knows what he did." },
+        { who: 'pam', text: '(from her desk) Night shift? Ooh. Say hi to Dennis. We share a desk.' },
+        { who: 'pam', text: 'Never met him. He is very tidy. Suspiciously tidy.' },
       ]);
-      api.holding.take('note-pam', "Pam's sticky note");
-      notes.stage = 'to-dennis';
       await hr.pop(false);
       await nightShift();
     });
@@ -420,8 +418,8 @@ export async function officeScript(api: SceneApi): Promise<void> {
   await api.until(
     () =>
       phase === 'night' &&
-      api.checklist.isDone('note') &&
-      api.checklist.isDone('desk') &&
+      api.checklist.isDone('lyso') &&
+      api.checklist.isDone('print') &&
       !api.isBusy(),
   );
   await api.cutscene(async () => {
@@ -435,8 +433,6 @@ export async function officeScript(api: SceneApi): Promise<void> {
   });
 }
 
-/** Where the yogurt note is: with Pam, going to Dennis, his reply going back, delivered. */
-type NoteStage = 'none' | 'to-dennis' | 'to-desk' | 'done';
 
 /** How many hours each finished task takes off the clock. */
 const TASK_HOURS: Partial<Record<string, number>> = {
@@ -445,14 +441,14 @@ const TASK_HOURS: Partial<Record<string, number>> = {
   coffee: 1.5,
   flagellum: 1.5,
   sponge: 1.5,
-  note: 4,
-  desk: 4,
+  lyso: 4,
+  print: 4,
 };
 
-/** The night shift's list: Pam's note to Dennis, and his reply back. */
+/** The night shift's list: help the janitor clean up, and get Dennis his print job. */
 const NIGHT_TASKS = [
-  { id: 'note', label: "Give Pam's note to Dennis" },
-  { id: 'desk', label: "Leave his reply on Pam's desk" },
+  { id: 'lyso', label: 'Help Lyso clean up' },
+  { id: 'print', label: 'Get Dennis his print job' },
 ] as const;
 
 /** The intern's task list, handed over with the contract. */
@@ -518,7 +514,7 @@ function addFlagellum(api: SceneApi): void {
 }
 
 /** Coworkers standing around the floor, each good for a line or two. */
-function addCoworkers(api: SceneApi, notes: { stage: NoteStage }): void {
+function addCoworkers(api: SceneApi): void {
   const { player } = api;
   const look = (a: Actor): void => {
     a.lookAt = () => [player.pos[0], player.pos[1] - 60];
@@ -565,34 +561,14 @@ function addCoworkers(api: SceneApi, notes: { stage: NoteStage }): void {
       );
     },
   });
-  // Pam's desk, shared with Dennis: a look by day; where the reply goes at night.
+  // Pam's desk, shared with Dennis.
   api.addHotspot({
     id: 'pam-desk',
     label: "Pam's desk",
     at: [PAM_DESK[0], PAM_DESK[1] - 50],
     radius: [120, 40],
     standAt: [PAM_DESK[0] + 60, PAM_DESK[1] + 110],
-    use: async () => {
-      const withReply = notes.stage === 'to-desk' && api.holding.has('note-dennis');
-      const desk = pamDeskCloseUp(api, withReply);
-      await api.closeUp(desk.spec);
-      if (withReply && desk.delivered()) {
-        notes.stage = 'done';
-        api.holding.drop();
-        api.career.helped('pam-dennis');
-        await api.say([
-          { who: 'narrator', text: "You stick Dennis's reply on Pam's side of the desk." },
-          { who: 'narrator', text: "Right on her mug. WORLD'S OKAYEST CELL." },
-        ]);
-        api.checklist.tick('desk');
-        return;
-      }
-      if (withReply) {
-        await api.say([
-          { who: 'narrator', text: 'Still holding the reply. Her mug is right there.' },
-        ]);
-      }
-    },
+    use: () => api.closeUp(pamDeskCloseUp(api, false).spec),
   });
   api.addHotspot({
     id: 'dennis',
@@ -603,17 +579,25 @@ function addCoworkers(api: SceneApi, notes: { stage: NoteStage }): void {
     radius: [70, 70],
     standAt: [COWORKERS.dennis[0] - 30, COWORKERS.dennis[1] - 120],
     use: async () => {
-      if (notes.stage === 'to-dennis' && api.holding.has('note-pam')) {
-        notes.stage = 'to-desk';
-        api.holding.take('note-dennis', "Dennis's reply");
+      if (api.holding.has('printout')) {
+        api.holding.drop();
+        dennis.character.setMood('happy');
+        dennis.character.boing(1);
         await api.say([
-          { who: 'narrator', text: 'You hand Dennis the sticky note.' },
-          { who: 'dennis', text: '"Dear night person. Stop eating my yogurt." Huh.' },
-          { who: 'dennis', text: "I don't eat yogurt. I'm a cell. I engulf yogurt. Different." },
-          { who: 'dennis', text: 'And I never have. Here. Stick this on her side of the desk.' },
-          { who: 'narrator', text: 'He scribbles a reply. You are now holding a different note.' },
+          { who: 'narrator', text: 'You hand Dennis the printout. Job #4,000,001.' },
+          { who: 'dennis', text: '...' },
+          { who: 'dennis', text: 'The sun. THAT is what I wanted to print. I remember now.' },
+          { who: 'dennis', text: 'Night shift. I have never seen it. Not once. Not ever.' },
+          { who: 'dennis', text: 'Thank you. It is going right here. On my side of the tape.' },
         ]);
-        api.checklist.tick('note');
+        api.career.helped('dennis');
+        api.checklist.tick('print');
+        return;
+      }
+      if (api.shift.now === 'night' && !api.checklist.isDone('print') && dennisTalks > 0) {
+        await api.say([
+          { who: 'dennis', text: 'If the printer ever coughs up job #4,000,001... that is mine.' },
+        ]);
         return;
       }
       dennisTalks++;
@@ -686,6 +670,21 @@ function addPrinter(api: SceneApi, energised: () => boolean): { isFixed: () => b
     radius: [110, 70],
     standAt: [PRINTER[0] + 140, PRINTER[1] - 20],
     use: async () => {
+      if (api.shift.now === 'night') {
+        if (api.checklist.isDone('print') || api.holding.has('printout')) {
+          await api.say([{ who: 'narrator', text: 'The printer is asleep. Standing up.' }]);
+          return;
+        }
+        audio.play('squelch', { pitch: 0.8 });
+        for (const half of halves) half.character.boing(0.8);
+        await api.say([
+          { who: 'narrator', text: 'In the quiet, with nobody watching, the printer... prints.' },
+          { who: 'printer', text: 'Job #4,000,001. Nnnngh... PING.' },
+          { who: 'narrator', text: 'Out slides a picture. A big yellow circle, with lines coming off it.' },
+        ]);
+        api.holding.take('printout', "Dennis's printout");
+        return;
+      }
       if (divided) {
         await api.say([
           { who: 'narrator', text: 'Two printers. Twice the paper jams.' },
@@ -930,10 +929,11 @@ function addMito(api: SceneApi, mito: Actor, onFound: () => void): { swallowed()
 }
 
 /**
- * Lyso, the night janitor: a lysosome, which in a cell is the waste-disposal crew. Mops
- * the plaza on the night shift, and knows when the vents come back on.
+ * Lyso, the night janitor: a lysosome, which in a cell is the waste-disposal crew. Bring
+ * him the junk the day crew left lying about and he breaks it all down for parts:
+ * autophagy, which cells really do most while they rest.
  */
-function addLyso(api: SceneApi): void {
+function addLyso(api: SceneApi, night: { junk: number }): void {
   const lyso = api.addActor(LYSO_LOOK, LYSO_SPOT, 34);
   lyso.shift = 'night';
   lyso.facing = -1;
@@ -956,36 +956,167 @@ function addLyso(api: SceneApi): void {
     at: () => [lyso.pos[0], lyso.pos[1] - 50],
     radius: [70, 70],
     standAt: [LYSO_SPOT[0] - 150, LYSO_SPOT[1] - 40],
-    use: () => {
+    use: async () => {
       talks++;
-      if (talks > 1 && (api.holding.has('note-dennis') || api.checklist.isDone('desk'))) {
-        return api.say([
-          { who: 'lyso', text: 'The yogurt? ...Look. I am a lysosome.' },
-          { who: 'lyso', text: 'I break things down. It is literally in my job description.' },
-          { who: 'lyso', text: 'Page one. "Digests stuff." Tell Pam I said sorry. And yum.' },
+      if (api.checklist.isDone('lyso')) {
+        await api.say([
+          { who: 'lyso', text: 'Night shift is the best shift. Nobody watches you.' },
+          { who: 'lyso', text: 'Except Lumi. Lumi is always watching. She glows about it.' },
         ]);
+        return;
       }
-      return api.say(
-        talks === 1
-          ? [
-              { who: 'lyso', text: 'Night janitor. Lysosome. I break down waste.' },
-              {
-                who: 'lyso',
-                text: 'Paperwork. Old organelles. The occasional intern. Kidding. Mostly.',
-              },
-              {
-                who: 'lyso',
-                text: 'Vents are off at night. I mop them. Facilities turns them back on at nine.',
-              },
-              { who: 'lyso', text: 'All at once. Very loud. Do not stand on one.' },
-            ]
-          : [
-              { who: 'lyso', text: 'Night shift is the best shift. Nobody watches you.' },
-              { who: 'lyso', text: 'Except Lumi. Lumi is always watching. She glows about it.' },
-            ],
-      );
+      if (night.junk >= JUNK.length) {
+        await api.say([{ who: 'narrator', text: 'You hand over the junk. All of it.' }]);
+        audio.play('slurp', { pitch: 0.7 });
+        lyso.character.boing(1.4);
+        await api.say([
+          { who: 'narrator', text: '*CHOMP* *crunch* *gulp*' },
+          { who: 'lyso', text: 'Ahh. Autophagy. Fancy word for: I eat the old stuff.' },
+          { who: 'lyso', text: 'Broken down to parts. Back on the shelf by morning.' },
+          { who: 'lyso', text: 'Nothing is wasted. Except the yogurt. That was just lunch.' },
+        ]);
+        api.career.helped('lyso');
+        api.checklist.tick('lyso');
+        return;
+      }
+      if (talks > 1) {
+        await api.say([
+          {
+            who: 'lyso',
+            text: night.junk
+              ? `${night.junk} down. There is more out there. I can smell it.`
+              : 'Junk. Three bits. The day crew leaves it everywhere.',
+          },
+        ]);
+        return;
+      }
+      await api.say([
+        { who: 'lyso', text: 'Night janitor. Lysosome. I break down waste.' },
+        { who: 'lyso', text: 'Paperwork. Old organelles. The occasional intern. Kidding. Mostly.' },
+        { who: 'lyso', text: 'The day crew left junk everywhere again. Three bits. Fetch?' },
+        { who: 'lyso', text: 'Bring it here and I will digest it. It is literally my job.' },
+      ]);
     },
   });
+}
+
+/** The junk the day crew left lying about: what Lyso wants brought to him. */
+const JUNK: readonly { id: string; label: string; at: Px; lines: Line[] }[] = [
+  {
+    id: 'husk',
+    label: 'Worn-out mitochondrion',
+    at: [3180, 1070],
+    lines: [
+      { who: 'narrator', text: 'An old mitochondrion. Worn out. Retired, very permanently.' },
+      { who: 'mito', text: '(muffled) ...That is my cousin.' },
+      { who: 'mito', text: '(muffled) Was. Was my cousin. Take him to Lyso. He would want that.' },
+    ],
+  },
+  {
+    id: 'protein',
+    label: 'Misfolded protein',
+    at: [1320, 1420],
+    lines: [
+      { who: 'narrator', text: 'A protein, folded all wrong. Like a fitted sheet.' },
+      { who: 'narrator', text: 'Nobody can fold those. You take it for Lyso.' },
+    ],
+  },
+  {
+    id: 'yogurt',
+    label: 'Yogurt cup',
+    at: [860, 1015],
+    lines: [
+      { who: 'narrator', text: "Pam's yogurt cup. Empty. Licked clean. Engulfed, even." },
+      { who: 'narrator', text: 'LABEL YOUR FOOD, it says on the lid. In Pam handwriting.' },
+    ],
+  },
+];
+
+/** The junk, out on the floor at night until it's picked up. */
+function addJunk(api: SceneApi, night: { junk: number }): void {
+  const drawings: Record<string, Drawing> = { husk, protein: misfolded, yogurt };
+  for (const j of JUNK) {
+    let taken = false;
+    const draw = drawings[j.id];
+    if (!draw) continue;
+    // Drawn at double size, so it can be spotted in the dark; with a soft glow.
+    const prop = api.addPuppet([(pen) => pen.at(0, 0, () => draw(pen), 0, 2)], j.at, [140, 112]);
+    const glow = api.addGlow([j.at[0], j.at[1] - 30], [150, 120], 0xfff0b0);
+    let t = Math.random() * 6;
+    api.onStep((dt) => {
+      t += dt;
+      const out = api.shift.now === 'night' && !taken && !api.checklist.isDone('lyso');
+      prop.visible = out;
+      glow.set(out ? 0.35 + Math.sin(t * 3) * 0.2 : 0);
+    });
+    api.addHotspot({
+      id: `junk-${j.id}`,
+      label: j.label,
+      at: [j.at[0], j.at[1] - 35],
+      radius: [80, 55],
+      standAt: clampToWalkable(OFFICE_LANES, [j.at[0] - 110, j.at[1]]),
+      shift: 'night',
+      active: () => !taken && !api.checklist.isDone('lyso'),
+      use: async () => {
+        taken = true;
+        night.junk++;
+        audio.play('pickup');
+        await api.say([
+          ...j.lines,
+          {
+            who: 'narrator',
+            text:
+              night.junk >= JUNK.length
+                ? 'That is all of it. Off to Lyso, in the plaza.'
+                : `Junk for Lyso: ${night.junk} of ${JUNK.length}.`,
+          },
+        ]);
+      },
+    });
+  }
+}
+
+/** A worn-out mitochondrion: a grey, deflated bean, eyes crossed out. */
+function husk(pen: DecalPen): void {
+  pen.solid(ellipse(0, -0.08, 0.24, 0.12, 0.1), '#b8aaa0');
+  const fold = new Path2D();
+  fold.moveTo(-0.15, -0.08);
+  fold.quadraticCurveTo(-0.05, -0.02, 0.02, -0.1);
+  fold.quadraticCurveTo(0.08, -0.03, 0.16, -0.08);
+  pen.line(fold, 2);
+  for (const ex of [-0.06, 0.06]) {
+    const x = new Path2D();
+    x.moveTo(ex - 0.02, -0.06);
+    x.lineTo(ex + 0.02, -0.02);
+    x.moveTo(ex + 0.02, -0.06);
+    x.lineTo(ex - 0.02, -0.02);
+    pen.line(x, 2);
+  }
+}
+
+/** A misfolded protein: a tangled scribble of a ribbon. */
+function misfolded(pen: DecalPen): void {
+  const knot = new Path2D();
+  knot.moveTo(-0.2, -0.16);
+  knot.bezierCurveTo(-0.1, 0.1, 0.05, -0.2, 0.1, 0.0);
+  knot.bezierCurveTo(0.15, 0.15, -0.15, 0.1, -0.05, -0.12);
+  knot.bezierCurveTo(0.05, -0.25, 0.22, -0.05, 0.18, -0.18);
+  pen.line(knot, 7);
+  pen.solid(circle(-0.2, -0.16, 0.025), '#e88ab0');
+  pen.solid(circle(0.18, -0.18, 0.025), '#e88ab0');
+}
+
+/** Pam's yogurt cup, empty, on its side. */
+function yogurt(pen: DecalPen): void {
+  const cup = new Path2D();
+  cup.moveTo(-0.16, -0.06);
+  cup.lineTo(0.12, -0.02);
+  cup.lineTo(0.14, -0.2);
+  cup.lineTo(-0.12, -0.22);
+  cup.closePath();
+  pen.solid(cup, '#f6f1e6');
+  pen.solid(rect(-0.01, -0.12, 0.2, 0.04), '#f0a8c0', false);
+  pen.solid(ellipse(0.13, -0.11, 0.03, 0.09), '#e8e0d0');
 }
 
 /** Lumi, night security: a dinoflagellate, so she glows. Hints, and a little attitude. */
@@ -1024,8 +1155,8 @@ function addLumi(api: SceneApi): void {
       }
       if (talks === 2) {
         return api.say([
-          { who: 'lumi', text: 'Pam and Dennis share a desk. Never met. Day crew, night crew.' },
-          { who: 'lumi', text: 'Somebody should pass them a note. Not me. I am security.' },
+          { who: 'lumi', text: 'Lyso wants a hand with the junk. Dennis wants his printout.' },
+          { who: 'lumi', text: 'Somebody should help them. Not me. I am security.' },
         ]);
       }
       return api.say([
