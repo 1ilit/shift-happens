@@ -1,4 +1,5 @@
 import { circle, ellipse, type DecalPen } from '../../render/blob/blob-decals';
+import { idPhotoKind } from '../cast';
 import type { CloseUpSpec } from '../close-up';
 import type { SceneApi } from '../scene-api';
 
@@ -76,7 +77,8 @@ function drawForm(pen: DecalPen, reason: boolean, signed: boolean): void {
   pen.solid(rect(0, 0, 1.9, 1.4), '#f3eee2');
   pen.text('TIME-OFF REQUEST', 0, 0.58, 0.1);
   pen.text('Form 1 of 1 (it says 1 of 47 on the back)', 0, 0.48, 0.04);
-  pen.text('NAME: the new one (mid-blink)', -0.2, 0.32, 0.055);
+  const known = { good: 'the new one', blink: 'the new one (mid-blink)', soup: 'the new one (soup)' };
+  pen.text(`NAME: ${known[idPhotoKind() ?? 'blink']}`, -0.2, 0.32, 0.055);
   pen.text('DATES: Friday', -0.2, 0.16, 0.055);
   pen.text('REASON:', -0.62, -0.06, 0.055);
   if (reason) pen.text('TO SEE THE SUN', 0.05, -0.06, 0.065);

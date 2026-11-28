@@ -32,12 +32,12 @@ import { guttationCloseUp, repairCloseUp, starchCloseUp } from '../minigames/lea
  * the quarterly sugar target (photosynthesis: light, water and CO₂; they have all the
  * light they could want), and Chlo moves in with you.
  * Five o'clock: Green Energy goes home (no light, no work), but a leaf never closes.
- * Punch in for the night shift. Security changes shift too: the day guards go home and
+ * HR punches him in for the night shift. Security changes shift too: the day guards go home and
  * the night pair (limp, which is how a stoma shuts) take the door. The night crew's jobs
  * are the ones plants really do in the dark: ration the day's starch down the phloem so
  * it lasts till dawn, let off the water pressure the roots keep pumping up (guttation),
  * and repair the parts the sun wore out in the sleeping chloroplasts (D1).
- * Five AM: punch out. At sunrise, someone upstairs wants a word: up the xylem to the
+ * Five AM: punched out. At sunrise, someone upstairs wants a word: up the xylem to the
  * glass ceiling (the canopy side area).
  */
 
@@ -68,8 +68,8 @@ const HOURS: Partial<Record<string, number>> = {
   repair: 2,
 };
 
-/** Where the day is up to: the day shift, five o'clock, the night shift, five AM, morning. */
-type Phase = 'day' | 'five' | 'night' | 'dawn' | 'done';
+/** Where the day is up to: the day shift, the night shift, morning. */
+type Phase = 'day' | 'night' | 'done';
 
 interface LeafState {
   /** Chlo has explained the sugar target. */
@@ -117,7 +117,7 @@ export async function leafScript(api: SceneApi): Promise<void> {
   addStarch(api);
   addVeinFlow(api, state);
 
-  // The time clock: in for the night at five, out at five in the morning.
+  // The time clock. HR punches it for him at five and at five in the morning.
   api.addProp(timeClock(), LEAF_CLOCK, TIME_CLOCK_SIZE);
   api.addHotspot({
     id: 'time-clock',
@@ -126,27 +126,13 @@ export async function leafScript(api: SceneApi): Promise<void> {
     radius: [70, 110],
     standAt: [LEAF_CLOCK[0] + 20, LEAF_CLOCK[1] + 140],
     use: async () => {
-      if (state.phase === 'five') {
-        audio.play('punch');
-        await api.say([{ who: 'narrator', text: '*ka-CHUNK* Out. *ka-CHUNK* Back in.' }]);
-        api.checklist.tick('punch');
-        state.phase = 'night';
-        await api.shift.change('night', 21);
-        api.checklist.show('Night shift', NIGHT_TASKS);
-        await nightfall(api);
-        return;
-      }
-      if (state.phase === 'dawn') {
-        await morning();
-        return;
-      }
       await api.say([
         {
           who: 'narrator',
           text:
             state.phase === 'night'
               ? 'Night shift. The clock ticks very quietly, so as not to wake Green Energy.'
-              : 'The leaf has a time clock too. Of course it does. You are on the clock.',
+              : 'The leaf has a time clock too. Of course it does. HR punches it for you.',
         },
       ]);
     },
@@ -155,8 +141,7 @@ export async function leafScript(api: SceneApi): Promise<void> {
   /** Five AM, punched out: sunrise, and someone upstairs would like a word. */
   const morning = async (): Promise<void> => {
     audio.play('punch');
-    await api.say([{ who: 'narrator', text: '*ka-CHUNK* Clocked out.' }]);
-    api.checklist.tick('out');
+    await api.say([{ who: 'narrator', text: '*ka-CHUNK* The clock by the door punches you out.' }]);
     state.phase = 'done';
     await api.shift.change('day', 6);
     hr.pos = [player.pos[0] + 220, player.pos[1]];
@@ -203,15 +188,11 @@ export async function leafScript(api: SceneApi): Promise<void> {
   if (skipTo >= 2) {
     state.phase = 'night';
     player.pos = [LEAF_CLOCK[0] + 20, LEAF_CLOCK[1] + 140];
-    api.checklist.show("Five o'clock", [{ id: 'punch', label: 'Punch in for the night shift' }]);
-    api.checklist.tick('punch');
     await api.shift.change('night', 21);
     api.checklist.show('Night shift', NIGHT_TASKS);
   }
   if (skipTo >= 3) {
-    state.phase = 'dawn';
     for (const id of ['starch', 'vent', 'repair']) api.checklist.tick(id);
-    api.checklist.show('Five AM', [{ id: 'out', label: 'Punch out' }]);
   }
   if (skipTo < 0) {
     await api.say([
@@ -237,13 +218,19 @@ export async function leafScript(api: SceneApi): Promise<void> {
         { who: 'hr', text: 'What a Tuesday! Two departments in one Associate!' },
         { who: 'hr', text: 'Green Energy clocks off at sunset. No light, no work. Lucky them.' },
         { who: 'hr', text: 'But a leaf never really closes. Facilities runs nights!' },
-        { who: 'hr', text: 'Punch in at the clock by the door, sweetie. Night shift!' },
+        { who: 'hr', text: "I've punched you in already, sweetie. Night shift!" },
+      ]);
+      audio.play('punch');
+      await api.say([
+        { who: 'narrator', text: '*ka-CHUNK* Out. *ka-CHUNK* Back in.' },
         { who: 'you', text: '...', mood: 'sad' },
       ]);
-      state.phase = 'five';
-      api.checklist.show("Five o'clock", [{ id: 'punch', label: 'Punch in for the night shift' }]);
+      state.phase = 'night';
       await hr.pop(false);
+      await api.shift.change('night', 21);
+      api.checklist.show('Night shift', NIGHT_TASKS);
     });
+  if (state.phase === 'night' && skipTo < 2) await nightfall(api);
 
   // Five in the morning: the night's work done.
   await api.until(
@@ -257,8 +244,7 @@ export async function leafScript(api: SceneApi): Promise<void> {
         { who: 'narrator', text: '*DING DING* Five AM. The night shift is over.' },
         { who: 'mito', text: '(muffled) Already? I was just getting going.' },
       ]);
-      state.phase = 'dawn';
-      api.checklist.show('Five AM', [{ id: 'out', label: 'Punch out' }]);
+      await morning();
     });
 }
 

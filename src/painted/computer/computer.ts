@@ -1,6 +1,6 @@
 import { audio } from '../../audio/audio';
 import type { AchievementId } from '../achievements';
-import { portraitFor } from '../cast';
+import { idPhotoKind, portraitFor } from '../cast';
 import { cellendarApp } from './cellendar';
 import { cladeApp } from './clade';
 import { cmailApp } from './cmail';
@@ -49,7 +49,16 @@ function picturesApp(): PcApp {
         img.alt = '';
         photo.append(img);
       }
-      add('ID_photo_FINAL_final2.png', photo, 'Your ID photo. HR says it’s “very employable”.');
+      const kind = idPhotoKind();
+      add(
+        kind === 'soup' ? 'ID_photo_blurry_FINAL.png' : 'ID_photo_FINAL_final2.png',
+        photo,
+        kind === 'good'
+          ? 'Your ID photo. HR says it’s “very employable”.'
+          : kind === 'soup'
+            ? 'Your ID photo. Barb filed it under “you”. Probably.'
+            : 'Your ID photo. Mid-blink. HR says it’s “very restful”.',
+      );
       add(
         'the_sun.jpg',
         h('span', 'pc-pic-art pc-sun'),

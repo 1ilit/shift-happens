@@ -183,7 +183,15 @@ function addLobby(api: SceneApi, open: () => boolean): void {
       if (open() || api.holding.has('dew')) {
         await api.say([
           { who: 'narrator', text: 'A giant drop of dew, clinging to the underside of the leaf.' },
-          { who: 'narrator', text: 'You can see yourself in it. Upside down. Still mid-blink.' },
+          {
+            who: 'narrator',
+            text:
+              idPhotoKind() === 'good'
+                ? 'You can see yourself in it. Upside down. Still looking employable.'
+                : idPhotoKind() === 'soup'
+                  ? 'You can see yourself in it. Upside down. Rippling. Like your ID photo.'
+                  : 'You can see yourself in it. Upside down. Still mid-blink.',
+          },
         ]);
         return;
       }
