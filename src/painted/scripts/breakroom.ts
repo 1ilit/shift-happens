@@ -184,9 +184,9 @@ export function breakroomScript(api: SceneApi): void {
     [
       {
         who: 'steve',
-        text: 'If you go out there, stay off the vents. Unless the Recruiter is on them.',
+        text: 'If you go out there, stay off the vents. They go whoosh.',
       },
-      { who: 'steve', text: "Then definitely stand next to the vents. That's a tip. From Steve." },
+      { who: 'steve', text: "Whoosh is bad. That's a tip. From Steve." },
     ],
     [{ who: 'steve', text: "Still on break. Don't tell HR. Or do. They won't notice." }],
     [

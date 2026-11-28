@@ -1,5 +1,5 @@
 import { audio } from '../../audio/audio';
-import type { DecalPen } from '../../render/blob/blob-decals';
+import { circle, type DecalPen } from '../../render/blob/blob-decals';
 import { COUCH_FACE, COUCH_PORES, couchPaths } from '../../art/couch';
 import type { CloseUpSpec } from '../close-up';
 import { drawMeter, plate, rect, write } from './draw';
@@ -89,23 +89,26 @@ export function brewerCloseUp(): { spec: CloseUpSpec; filled: () => boolean } {
       still = inBand && squirts.length === 0 && spill <= 0 ? still + dt : 0;
       if (!filled && still > 0.7) finish();
 
+      drawFeedPipe(ctx);
       drawPipe(ctx, squirts, t);
+      drawGauge(ctx, spill > 0 ? 1.1 : level);
       drawPot(ctx, spill > 0 ? 1.06 : level, t, spill);
       drawPump(ctx, grip);
+      plate(ctx, 0, -0.6, 1.5, 0.1);
       write(
         ctx,
         filled
-          ? 'FULL. ⚡'
+          ? 'FULL. Mito is very smug about it.'
           : spill > 0
             ? spills > 1
               ? '(muffled) AGAIN?! fresh pot...'
               : '(muffled) OVER THE LINE. fresh pot...'
             : level > 0 || squirts.length > 0
               ? 'stop at the line: it takes a moment to come down'
-              : 'pump the handle ↕ to the line',
-        -0.05,
-        -0.6,
-        0.058,
+              : 'pump the handle up and down, to the line',
+        0,
+        -0.603,
+        0.05,
         spill > 0 ? '#c84c5a' : INK,
       );
     },
@@ -145,42 +148,155 @@ export function brewerCloseUp(): { spec: CloseUpSpec; filled: () => boolean } {
   return { spec, filled: () => filled };
 }
 
-/** The brewer: a stone box with a tank of Mito's ATP, a pipe to the spout, and a pump. */
+/** Brass, copper and glass: the brewer's palette (matching the leaf's plumbing). */
+const BRASS = '#d9b25e';
+const BRASS_LIGHT = '#ecd08a';
+const COPPER = '#c98a5a';
+const COPPER_DARK = '#a86c44';
+/** Where the pipe from the pump runs into the machine, and the gauge on its front. */
+const FEED_Y = 0.26;
+const GAUGE = { x: -0.5, y: 0.5, r: 0.07 } as const;
+
+/**
+ * The brewer, pencilled: a copper espresso-ish machine with brass trim and rivets, a
+ * glass window onto its pipe, a spout over the pot, and the pump's brass post.
+ */
 function drawBrewer(pen: DecalPen): void {
-  pen.solid(rect(0, 0, SIZE[0], SIZE[1]), '#d9c8b4', false);
-  // The counter.
-  pen.solid(rect(0, -0.6, SIZE[0], 0.16), '#a88a70');
-  // The machine.
+  pen.solid(rect(0, 0, SIZE[0], SIZE[1]), '#eadcc4', false);
+  // Tiles along the wall behind the counter.
+  for (let k = 0; k < 9; k++) pen.solid(rect(-0.88 + k * 0.22, -0.4, 0.2, 0.14), '#e2d2b6', false);
+  // The counter: wood, with a lighter top edge.
+  pen.solid(rect(0, -0.62, SIZE[0], 0.16), '#b88a62');
+  pen.solid(rect(0, -0.545, SIZE[0], 0.025), '#cfa47a', false);
+  // The machine: copper, on little brass feet.
+  for (const fx of [-0.54, -0.02]) pen.solid(rect(fx, -0.07, 0.07, 0.05), BRASS);
   const body = new Path2D();
-  body.roundRect(-0.62, -0.04, 0.68, 0.66, 0.08);
-  pen.solid(body, '#8f7a8c');
-  pen.solid(rect(-0.28, 0.52, 0.5, 0.1), '#7a6678');
-  pen.text('ATP BREWER', -0.28, 0.52, 0.06);
-  // The spout over the pot.
-  pen.solid(rect(-0.28, -0.04, 0.12, 0.1), '#7a6678');
-  // The window onto the pipe, where the squirts come along.
+  body.roundRect(-0.62, -0.05, 0.68, 0.67, 0.09);
+  pen.solid(body, COPPER);
+  // A darker band round its middle, and rivets.
+  pen.solid(rect(-0.28, 0.06, 0.68, 0.04), COPPER_DARK, false);
+  for (const [rx, ry] of [
+    [-0.57, 0.57],
+    [0.01, 0.57],
+    [-0.57, 0.0],
+    [0.01, 0.0],
+  ] as const)
+    pen.solid(circle(rx, ry, 0.012), BRASS_LIGHT);
+  // The name plate.
+  const plaque = new Path2D();
+  plaque.roundRect(-0.38, 0.46, 0.38, 0.09, 0.03);
+  pen.solid(plaque, BRASS_LIGHT);
+  pen.text('ATP BREWER', -0.19, 0.505, 0.05);
+  // The pressure gauge's face (its needle moves).
+  pen.solid(circle(GAUGE.x, GAUGE.y, GAUGE.r + 0.015), BRASS);
+  pen.solid(circle(GAUGE.x, GAUGE.y, GAUGE.r), '#fbf7ec');
+  // The window onto the pipe, rimmed in brass.
+  const rim = new Path2D();
+  rim.roundRect(-0.54, 0.13, 0.52, 0.26, 0.07);
+  pen.solid(rim, BRASS);
   const window_ = new Path2D();
-  window_.roundRect(-0.52, 0.14, 0.48, 0.24, 0.05);
-  pen.solid(window_, '#efe6d6');
+  window_.roundRect(-0.52, 0.15, 0.48, 0.22, 0.06);
+  pen.solid(window_, '#f0f6f4');
+  // The spout over the pot: a brass nozzle.
+  const spout = new Path2D();
+  spout.moveTo(-0.34, -0.05);
+  spout.lineTo(-0.22, -0.05);
+  spout.lineTo(-0.25, -0.12);
+  spout.lineTo(-0.31, -0.12);
+  spout.closePath();
+  pen.solid(spout, BRASS);
   // The note.
   pen.at(
-    -0.78,
-    0.22,
+    -0.82,
+    0.24,
     () => {
-      pen.solid(rect(0, 0, 0.3, 0.24), '#f5e27a');
+      pen.solid(rect(0, 0, 0.28, 0.24), '#f5e27a');
       pen.text('OUT AGAIN.', 0, 0.05, 0.04);
       pen.text('ask Energy', 0, -0.04, 0.04);
     },
     0.08,
   );
-  // The pump's post, and its label.
-  pen.solid(rect(PUMP.x, (PUMP.top + PUMP.bottom) / 2 - 0.12, 0.06, 0.74), '#7a6678');
-  pen.solid(rect(0.25, 0.26, 0.6, 0.08), '#7a6678');
+  // The pump's post: brass, on a round copper base.
+  pen.solid(ellipseOf(PUMP.x, PUMP.bottom - 0.2, 0.12, 0.035), COPPER_DARK);
+  pen.solid(rect(PUMP.x, (PUMP.top + PUMP.bottom) / 2 - 0.1, 0.05, PUMP.top - PUMP.bottom + 0.2), BRASS);
+  // The brass plaque.
   const tag = new Path2D();
-  tag.roundRect(0.68, -0.46, 0.28, 0.2, 0.03);
-  pen.solid(tag, '#f4ead2');
-  pen.text('ENERGY', 0.82, -0.32, 0.04);
-  pen.text('DEPT.', 0.82, -0.4, 0.04);
+  tag.roundRect(0.7, -0.46, 0.26, 0.18, 0.03);
+  pen.solid(tag, BRASS_LIGHT);
+  pen.text('ENERGY', 0.83, -0.335, 0.04);
+  pen.text('DEPT.', 0.83, -0.41, 0.04);
+}
+
+function ellipseOf(x: number, y: number, rx: number, ry: number): Path2D {
+  const p = new Path2D();
+  p.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+  return p;
+}
+
+/** The brass pipe from the pump into the machine, like the leaf's plumbing. */
+function drawFeedPipe(ctx: CanvasRenderingContext2D): void {
+  ctx.save();
+  ctx.lineCap = 'butt';
+  for (const [width, color] of [
+    [0.062, INK],
+    [0.048, BRASS],
+    [0.026, '#9c7838'],
+  ] as const) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(PUMP.x, FEED_Y);
+    ctx.lineTo(0.06, FEED_Y);
+    ctx.stroke();
+  }
+  // Couplings at each end, and one in the middle.
+  for (const cx of [0.08, 0.3, PUMP.x - 0.04]) {
+    ctx.fillStyle = BRASS_LIGHT;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 0.005;
+    ctx.beginPath();
+    ctx.roundRect(cx - 0.011, FEED_Y - 0.04, 0.022, 0.08, 0.006);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** The pressure gauge: its needle swings up as the pot fills. */
+function drawGauge(ctx: CanvasRenderingContext2D, level: number): void {
+  const { x, y, r } = GAUGE;
+  ctx.save();
+  // Ticks, and a green band where the fill line is.
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 0.004;
+  const at = (k: number): number => Math.PI * (1.2 - k * 1.4);
+  ctx.strokeStyle = 'rgba(90, 163, 70, 0.8)';
+  ctx.lineWidth = 0.012;
+  ctx.beginPath();
+  ctx.arc(x, y, r * 0.72, at(FILL[1]), at(FILL[0]));
+  ctx.stroke();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 0.004;
+  for (let k = 0; k <= 4; k++) {
+    const a = at(k / 4);
+    ctx.beginPath();
+    ctx.moveTo(x + Math.cos(a) * r * 0.82, y + Math.sin(a) * r * 0.82);
+    ctx.lineTo(x + Math.cos(a) * r * 0.95, y + Math.sin(a) * r * 0.95);
+    ctx.stroke();
+  }
+  const a = at(Math.min(1.1, level));
+  ctx.strokeStyle = '#c84c5a';
+  ctx.lineWidth = 0.007;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x + Math.cos(a) * r * 0.78, y + Math.sin(a) * r * 0.78);
+  ctx.stroke();
+  ctx.fillStyle = INK;
+  ctx.beginPath();
+  ctx.arc(x, y, 0.01, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
 }
 
 /** Squirts of ATP sliding along the pipe window, then dropping from the spout. */
@@ -207,6 +323,10 @@ function drawPipe(ctx: CanvasRenderingContext2D, squirts: readonly Squirt[], t: 
     ctx.ellipse(x, y, r, r * 0.85, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+    ctx.fillStyle = 'rgba(255, 250, 220, 0.9)';
+    ctx.beginPath();
+    ctx.ellipse(x - r * 0.35, y + r * 0.3, r * 0.3, r * 0.2, 0.4, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
   }
 }
@@ -257,14 +377,47 @@ function drawPot(ctx: CanvasRenderingContext2D, level: number, t: number, spill:
     ctx.stroke();
   }
   ctx.setLineDash([]);
+  // A shine down the glass.
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+  ctx.lineWidth = 0.012;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(left + 0.035, bottom + h - 0.06);
+  ctx.lineTo(left + 0.035, bottom + 0.08);
+  ctx.stroke();
   ctx.strokeStyle = INK;
+  ctx.lineWidth = LINE;
   ctx.beginPath();
   ctx.roundRect(left, bottom, w, h, [0.02, 0.02, 0.08, 0.08]);
   ctx.stroke();
-  // The handle.
+  // Level marks up the right side.
+  ctx.lineWidth = 0.004;
+  for (let k = 1; k < 5; k++) {
+    const my = bottom + (h * k) / 5;
+    ctx.beginPath();
+    ctx.moveTo(left + w - 0.04, my);
+    ctx.lineTo(left + w - 0.014, my);
+    ctx.stroke();
+  }
+  // The handle: a brass loop.
+  ctx.lineWidth = 0.03;
+  ctx.strokeStyle = INK;
   ctx.beginPath();
   ctx.ellipse(left - 0.02, y, 0.07, 0.12, 0, Math.PI * 0.5, Math.PI * 1.5);
   ctx.stroke();
+  ctx.lineWidth = 0.018;
+  ctx.strokeStyle = BRASS;
+  ctx.stroke();
+  // Brass bands, top and bottom.
+  ctx.fillStyle = BRASS;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 0.006;
+  for (const by of [bottom + h, bottom + 0.012]) {
+    ctx.beginPath();
+    ctx.roundRect(left - 0.012, by - 0.016, w + 0.024, 0.032, 0.01);
+    ctx.fill();
+    ctx.stroke();
+  }
   // Overflow: gold slopping down the sides and puddling on the counter.
   if (spill > 0) {
     ctx.fillStyle = '#f2c84a';
@@ -290,27 +443,45 @@ function drawPot(ctx: CanvasRenderingContext2D, level: number, t: number, spill:
   }
   ctx.restore();
   write(ctx, 'FILL', left + w + 0.07, (b0 + b1) / 2, 0.045, '#3f7a32');
-  write(ctx, 'ATP', x, bottom + 0.08, 0.06);
+  write(ctx, 'ATP', x, bottom + 0.09, 0.06, level > 0.3 ? '#8a5a10' : '#b0a070');
 }
 
-/** The pump handle, on its rod, wherever it's been pushed to. */
+/** The pump handle: a wooden T-bar on a brass collar, wherever it's been pushed to. */
 function drawPump(ctx: CanvasRenderingContext2D, grip: number): void {
   ctx.save();
   ctx.lineWidth = LINE;
   ctx.strokeStyle = INK;
-  ctx.fillStyle = '#c84c5a';
+  // The collar round the post.
+  ctx.fillStyle = BRASS_LIGHT;
   ctx.beginPath();
-  ctx.roundRect(PUMP.x - 0.15, grip - 0.05, 0.3, 0.1, 0.05);
+  ctx.roundRect(PUMP.x - 0.045, grip - 0.09, 0.09, 0.07, 0.015);
   ctx.fill();
   ctx.stroke();
-  ctx.fillStyle = '#f3eee2';
+  // The bar.
+  const wood = ctx.createLinearGradient(0, grip + 0.05, 0, grip - 0.05);
+  wood.addColorStop(0, '#c08a5c');
+  wood.addColorStop(1, '#8e5e3a');
+  ctx.fillStyle = wood;
   ctx.beginPath();
-  ctx.arc(PUMP.x, grip, 0.025, 0, Math.PI * 2);
+  ctx.roundRect(PUMP.x - 0.17, grip - 0.045, 0.34, 0.09, 0.045);
   ctx.fill();
+  ctx.stroke();
+  // Brass caps on its ends, and a glint.
+  ctx.fillStyle = BRASS;
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.arc(PUMP.x + side * 0.15, grip, 0.03, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)';
+  ctx.lineWidth = 0.008;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(PUMP.x - 0.1, grip + 0.022);
+  ctx.lineTo(PUMP.x + 0.1, grip + 0.022);
   ctx.stroke();
   ctx.restore();
-  // Little arrows, so it's clear it goes up and down.
-  write(ctx, '↕', PUMP.x + 0.24, (PUMP.top + PUMP.bottom) / 2, 0.08, '#6a5a68');
 }
 
 // ---- Watering the sponge couch: a rhythm game ----

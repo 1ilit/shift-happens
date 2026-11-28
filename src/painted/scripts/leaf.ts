@@ -32,12 +32,12 @@ import { guttationCloseUp, repairCloseUp, starchCloseUp } from '../minigames/lea
  * the quarterly sugar target (photosynthesis: light, water and CO₂; they have all the
  * light they could want), and Chlo moves in with you.
  * Five o'clock: Green Energy goes home (no light, no work), but a leaf never closes.
- * HR punches him in for the night shift. Security changes shift too: the day guards go home and
+ * He's on the night shift. Security changes shift too: the day guards go home and
  * the night pair (limp, which is how a stoma shuts) take the door. The night crew's jobs
  * are the ones plants really do in the dark: ration the day's starch down the phloem so
  * it lasts till dawn, let off the water pressure the roots keep pumping up (guttation),
  * and repair the parts the sun wore out in the sleeping chloroplasts (D1).
- * Five AM: punched out. At sunrise, someone upstairs wants a word: up the xylem to the
+ * Five AM. At sunrise, someone upstairs wants a word: up the xylem to the
  * glass ceiling (the canopy side area).
  */
 
@@ -117,7 +117,7 @@ export async function leafScript(api: SceneApi): Promise<void> {
   addStarch(api);
   addVeinFlow(api, state);
 
-  // The time clock. HR punches it for him at five and at five in the morning.
+  // The time clock (just to look at: shifts change by themselves).
   api.addProp(timeClock(), LEAF_CLOCK, TIME_CLOCK_SIZE);
   api.addHotspot({
     id: 'time-clock',
@@ -132,16 +132,14 @@ export async function leafScript(api: SceneApi): Promise<void> {
           text:
             state.phase === 'night'
               ? 'Night shift. The clock ticks very quietly, so as not to wake Green Energy.'
-              : 'The leaf has a time clock too. Of course it does. HR punches it for you.',
+              : 'The leaf has a time clock too. Of course it does. You are on the clock.',
         },
       ]);
     },
   });
 
-  /** Five AM, punched out: sunrise, and someone upstairs would like a word. */
+  /** Five AM: sunrise, and someone upstairs would like a word. */
   const morning = async (): Promise<void> => {
-    audio.play('punch');
-    await api.say([{ who: 'narrator', text: '*ka-CHUNK* The clock by the door punches you out.' }]);
     state.phase = 'done';
     await api.shift.change('day', 6);
     hr.pos = [player.pos[0] + 220, player.pos[1]];
@@ -218,11 +216,7 @@ export async function leafScript(api: SceneApi): Promise<void> {
         { who: 'hr', text: 'What a Tuesday! Two departments in one Associate!' },
         { who: 'hr', text: 'Green Energy clocks off at sunset. No light, no work. Lucky them.' },
         { who: 'hr', text: 'But a leaf never really closes. Facilities runs nights!' },
-        { who: 'hr', text: "I've punched you in already, sweetie. Night shift!" },
-      ]);
-      audio.play('punch');
-      await api.say([
-        { who: 'narrator', text: '*ka-CHUNK* Out. *ka-CHUNK* Back in.' },
+        { who: 'hr', text: 'Night shift, sweetie!' },
         { who: 'you', text: '...', mood: 'sad' },
       ]);
       state.phase = 'night';

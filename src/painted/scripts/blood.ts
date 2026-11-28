@@ -27,13 +27,13 @@ import { hop } from './moves';
  *   isn't "self" (a bacterium with a hand-written SELF badge). Mac engulfs it.
  * - Ruby the courier (a red blood cell) is wiped out: carry oxygen from the gills to
  *   Sales (a muscle). Round the whole worm: the commute takes five hours.
- * Five o'clock: Security does overtime. HR punches him back in for the night.
+ * Five o'clock: Security does overtime.
  * Night:
  * - The thin bit of wall tears. Platelets are day crew, fast asleep in their bunks; Mito
  *   zaps them awake with a jolt of ATP and they stick together over the hole.
  * - Something got in before it closed: a virus, a "consultant", working remote from
  *   inside Sales and copying itself ("scaling"). Call Security. Mac engulfs the lot.
- * 5 AM: punched out. The request comes back ESCALATED: the Founder wants to see him.
+ * 5 AM. The request comes back ESCALATED: the Founder wants to see him.
  */
 
 const ENERGISED_SPEED = 1.15;
@@ -94,7 +94,7 @@ export async function bloodScript(api: SceneApi): Promise<void> {
   addGills(api);
   addScenery(api);
 
-  // The time clock. HR punches it for him: in, overtime, out.
+  // The time clock (just to look at: shifts change by themselves).
   api.addProp(timeClock(), BLOOD_CLOCK, TIME_CLOCK_SIZE);
   api.addHotspot({
     id: 'time-clock',
@@ -129,10 +129,8 @@ export async function bloodScript(api: SceneApi): Promise<void> {
       ]),
   );
 
-  /** 5 AM, punched out: Thursday. The request comes back. */
+  /** 5 AM: Thursday. The request comes back. */
   const morning = async (): Promise<void> => {
-    audio.play('punch');
-    await api.say([{ who: 'narrator', text: '*ka-CHUNK* The clock punches you out.' }]);
     phase = 'done';
     await api.shift.change('day', 9);
     hr.pos = [player.pos[0] + 220, player.pos[1]];
@@ -208,12 +206,9 @@ export async function bloodScript(api: SceneApi): Promise<void> {
         { who: 'hr', text: "You're in Security. The immune system! Report to Mac." },
         { who: 'chlo', text: '(muffled) It is DARK in here. No light! None! I am going to sleep.' },
         { who: 'mito', text: '(muffled) Finally, some peace. Goodnight, Chlo.' },
-        { who: 'hr', text: 'I punched you in already, sweetie. On the clock! Ba-dum!' },
       ]);
-      audio.play('punch');
       api.shift.clockIn();
       phase = 'day';
-      await api.say([{ who: 'narrator', text: '*ka-CHUNK* Wednesday, 9:00 AM.' }]);
       api.checklist.show('Wednesday', DAY_TASKS);
       await hr.pop(false);
     });
@@ -232,10 +227,8 @@ export async function bloodScript(api: SceneApi): Promise<void> {
         { who: 'hr', text: 'Clocking off? Oh, sweetie. Security does overtime!' },
         { who: 'hr', text: 'Contract, clause seven: the immune system never sleeps.' },
         { who: 'mac', text: '(on the radio) Night is when the trouble gets in.' },
-        { who: 'hr', text: 'I punched you back in already. Overtime! Ba-dum!' },
+        { who: 'hr', text: 'Overtime! Ba-dum!' },
       ]);
-      audio.play('punch');
-      await api.say([{ who: 'narrator', text: '*ka-CHUNK* Out. *ka-CHUNK* Back in. Overtime.' }]);
       phase = 'night';
       await hr.pop(false);
       await api.shift.change('night', 18);

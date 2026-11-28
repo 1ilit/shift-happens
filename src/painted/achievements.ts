@@ -49,10 +49,10 @@ export const ACHIEVEMENTS = {
   },
   culture: {
     title: 'Not a Culture Fit',
-    description: 'Get acquired by the Recruiter.',
+    description: 'Pitch Mito a red flag.',
     hidden: true,
   },
-  hotdesk: { title: 'Hot Desk', description: 'Send the Recruiter packing.' },
+  hotdesk: { title: 'Perfect Pitch', description: 'Win Mito over without a single red flag.' },
   notes: {
     title: 'Ships in the Night',
     description: 'Get a note from Pam (days) to Dennis (nights) and back.',
