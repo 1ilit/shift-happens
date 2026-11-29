@@ -14,8 +14,8 @@ import {
 import { distanceOutsideLanes, lane, type Lane, type Vec } from './paths';
 
 /**
- * Scene 6, "The Bloodstream" (Act 3, Wednesday, Security): the leaf fell, a worm ate it,
- * and now he works inside the worm. A warm pink tunnel: the vessel wall is the back wall,
+ * Scene 6, "The Bloodstream" (Act 3, Wednesday, Security): the leaf fell into the sea, a
+ * fish ate it, and now he works inside the fish. A warm pink tunnel: the vessel wall is the back wall,
  * tiled like office partitions, and red couriers stream past behind it. Left: the heart's
  * big valve doors and a branch up to the gills (oxygen pickup). Middle: the time clock and
  * Security's checkpoint. Right: a branch down to Sales (a muscle), the weak bit of wall

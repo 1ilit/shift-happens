@@ -175,6 +175,7 @@ export async function beachScript(api: SceneApi): Promise<void> {
     await api.card(...dayCard(3, 'Act 4 · The Corner Office'));
     await api.cutscene(async () => {
       await api.say([
+        { who: 'narrator', text: 'Out of the gills, you drift. Up through the open sea.' },
         { who: 'narrator', text: 'Up. And up. And then... your head pops out of the water.' },
         { who: 'narrator', text: 'Air. Wind. And above it all, no water at all: SKY.' },
         { who: 'you', text: '!!!', mood: 'surprised' },
@@ -187,7 +188,7 @@ export async function beachScript(api: SceneApi): Promise<void> {
       await api.say([
         {
           who: 'hr',
-          text: 'Good morning! You punched out and a hundred and sixty-five million years went by!',
+          text: 'Good morning! You drifted off and a hundred and sixty-five million years went by!',
         },
         { who: 'hr', text: 'Still Day 1, though. Big day! Final review!' },
         {

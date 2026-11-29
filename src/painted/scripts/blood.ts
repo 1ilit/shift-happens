@@ -18,15 +18,15 @@ import type { Px } from '../walk';
 import { hop } from './moves';
 
 /**
- * Scene 6, "The Bloodstream" (Act 3, Wednesday, Security): the leaf fell, a worm ate it,
- * and he's been "acquired" along with it. It's the Cambrian Explosion: everyone's hiring,
+ * Scene 6, "The Bloodstream" (Act 3, Wednesday, Security): the leaf fell into the sea, a
+ * fish ate it, and he's been "acquired" along with it. It's the Cambrian Explosion: everyone's hiring,
  * and animals have blood now. He's in Security: the immune system.
  *
  * Day:
  * - Clock in. Mac the macrophage (Head of Security) runs a line-up: spot the one who
  *   isn't "self" (a bacterium with a hand-written SELF badge). Mac engulfs it.
  * - Ruby the courier (a red blood cell) is wiped out: carry oxygen from the gills to
- *   Sales (a muscle). Round the whole worm: the commute takes five hours.
+ *   Sales (a muscle). Round the whole fish: the commute takes five hours.
  * Five o'clock: Security does overtime.
  * Night:
  * - The thin bit of wall tears. Platelets are day crew, fast asleep in their bunks; Mito
@@ -125,7 +125,7 @@ export async function bloodScript(api: SceneApi): Promise<void> {
     () => false,
     () =>
       api.say([
-        { who: 'narrator', text: 'The tunnel goes round and round. The whole worm is a loop.' },
+        { who: 'narrator', text: 'The tunnel goes round and round. The whole fish is one big loop.' },
       ]),
   );
 
@@ -148,18 +148,21 @@ export async function bloodScript(api: SceneApi): Promise<void> {
       { who: 'hr', text: 'The Founder wants to see you. In person. Final review!' },
       { who: 'you', text: '!!', mood: 'surprised' },
       { who: 'hr', text: 'The Founder works at the surface. Which is handy, because...' },
+      { who: 'hr', text: 'you are being let out. Through the gills. Hold your breath!' },
+      { who: 'you', text: '?!', mood: 'surprised' },
     ]);
-    // The worm is someone's breakfast.
+    // Out through the gills: the fish breathes, and the current takes him with it.
     audio.play('erupt', { pitch: 0.5 });
     api.flash();
     player.character.boing(1.4);
     await api.say([
-      { who: 'narrator', text: 'Everything lurches.' },
-      { who: 'hr', text: '...the worm just got acquired. By a fish. Hold on to something!' },
-      { who: 'mito', text: '(muffled) AGAIN?!' },
+      { who: 'narrator', text: 'The fish takes a big gulp. Everything rushes towards the gills.' },
+      { who: 'narrator', text: 'Through the fronds. Out into the open sea. Whoosh.' },
+      { who: 'hr', text: "(from somewhere behind you) You've been offboarded, sweetie!" },
+      { who: 'mito', text: '(muffled) Finally. A company that lets you LEAVE.' },
     ]);
     await hr.pop(false);
-    await api.card('The worm gets acquired', 'Wednesday is over');
+    await api.card('Offboarded through the gills', 'Wednesday is over');
     api.finishAct();
   };
 
@@ -200,8 +203,8 @@ export async function bloodScript(api: SceneApi): Promise<void> {
       await api.say([
         { who: 'hr', text: 'Good morning! Big news! The Cambrian Explosion!' },
         { who: 'hr', text: 'Everyone is hiring! Animals! Eyes! Legs! Blood!' },
-        { who: 'hr', text: 'So: the leaf fell. A worm ate it. And you, with it.' },
-        { who: 'hr', text: 'We call that an acquisition. You work for the worm now!' },
+        { who: 'hr', text: 'So: the leaf fell. Into the sea. A fish ate it. And you, with it.' },
+        { who: 'hr', text: 'We call that an acquisition. You work for the fish now!' },
         { who: 'hr', text: 'This is its bloodstream. Very new. Very this-era.' },
         { who: 'hr', text: "You're in Security. The immune system! Report to Mac." },
         { who: 'chlo', text: '(muffled) It is DARK in here. No light! None! I am going to sleep.' },
@@ -294,7 +297,7 @@ function addLineup(api: SceneApi, mac: Actor, open: () => boolean): { finish(): 
       { who: 'mac', text: 'You the new hire? Mac. Head of Security. Macrophage.' },
       { who: 'mac', text: "I don't fire people. I engulf them." },
       { who: 'mac', text: 'Training. Line-up, by the rope. One of them is not one of us.' },
-      { who: 'mac', text: 'Everyone in this worm wears a little badge. MHC. Says "self".' },
+      { who: 'mac', text: 'Everyone in this fish wears a little badge. MHC. Says "self".' },
       { who: 'mac', text: 'Check the badges. Tell me who goes.' },
     ]);
     for (;;) {
@@ -461,7 +464,7 @@ function addGills(api: SceneApi): void {
     standAt: [GILLS[0] + 20, GILLS[1] + 30],
     use: async () => {
       const lines = [
-        'The gills: feathery red fronds, waving in the water outside the worm.',
+        'The gills: feathery red fronds, waving in the sea outside the fish.',
         'Oxygen soaks in through them. Fresh, fizzy, ready for pickup.',
       ];
       if (
@@ -614,7 +617,7 @@ function addSales(api: SceneApi, mac: Actor, phase: () => Phase): { done(): void
           { who: 'narrator', text: 'You hand over the oxygen. Sales inhales it. All of it.' },
           { who: 'sales', text: 'OHHH. Oxygen. I can feel my quarter turning around.' },
           { who: 'sales', text: 'Where is Ruby? Usually Ruby. Never mind. Thank you!' },
-          { who: 'narrator', text: 'The way back is the long way. All the way round the worm.' },
+          { who: 'narrator', text: 'The way back is the long way. All the way round the fish.' },
           {
             who: 'narrator',
             text: 'The heart. The gills. The heart again. The commute takes all day.',
@@ -760,7 +763,7 @@ function addPlatelets(api: SceneApi, phase: () => Phase): { sleep(): void; patch
           who: 'narrator',
           text:
             phase() === 'night' && !patched
-              ? 'A tear in the wall! The worm is leaking. Someone needs to patch this. Platelets?'
+              ? 'A tear in the wall! The fish is leaking. Someone needs to patch this. Platelets?'
               : patched
                 ? 'Three platelets, stuck over the tear, holding hands. Very proud.'
                 : 'A thin, worn bit of wall. Someone has put up a sign: WET PAINT. It is not paint.',

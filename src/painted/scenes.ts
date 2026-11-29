@@ -358,7 +358,7 @@ export const CANOPY_SCENE: PaintedSceneSpec = {
   script: canopyScript,
 };
 
-/** Scene 7 (Act 3): inside the worm's bloodstream. Warm, red, pulsing; Security. */
+/** Scene 7 (Act 3): inside the fish's bloodstream. Warm, red, pulsing; Security. */
 export const BLOOD_SCENE: PaintedSceneSpec = {
   size: BLOOD_SIZE,
   drawLayout: drawBloodLayout,
