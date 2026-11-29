@@ -24,18 +24,46 @@ import { distanceOutsideLanes, lane, type Lane, type Vec } from './paths';
 
 export const BLOOD_SIZE = { width: 4400, height: 1080 } as const;
 
+/** The vein itself: the main way along, winding a little. */
 const MAIN_LANE = lane(
   [
-    [0, 840],
-    [600, 820],
-    [1200, 850],
-    [1800, 815],
-    [2400, 845],
-    [3000, 820],
-    [3600, 845],
-    [4400, 825],
+    [0, 855],
+    [600, 805],
+    [1200, 865],
+    [1800, 805],
+    [2400, 870],
+    [3000, 810],
+    [3600, 870],
+    [4400, 820],
   ],
   110,
+);
+
+/**
+ * The heart's way in: veins drain down into a heart, so it's down a branch at the front
+ * left, a round valved opening in the floor (the gills are up the other way).
+ */
+export const HEART: Vec = [440, 975];
+const HEART_LANE = lane(
+  [
+    [600, 850],
+    [550, 905],
+    [HEART[0] + 30, HEART[1] - 55],
+  ],
+  72,
+);
+
+/** A side vein: a loop off the main way, dipping down to the front and back up. */
+const LOOP_LANE = lane(
+  [
+    [1480, 855],
+    [1680, 950],
+    [1950, 1000],
+    [2220, 985],
+    [2460, 925],
+    [2620, 860],
+  ],
+  78,
 );
 
 /** The gills, up a branch at the back left: where the couriers pick up oxygen. */
@@ -74,14 +102,19 @@ const BUNKS_LANE = lane(
   72,
 );
 
-export const BLOOD_LANES: readonly Lane[] = [MAIN_LANE, GILLS_LANE, SALES_LANE, BUNKS_LANE];
+export const BLOOD_LANES: readonly Lane[] = [
+  MAIN_LANE,
+  HEART_LANE,
+  LOOP_LANE,
+  GILLS_LANE,
+  SALES_LANE,
+  BUNKS_LANE,
+];
 
 /** He squeezes in through a capillary in the wall, and drops to the floor. */
 export const CAPILLARY: Vec = [1300, 330];
 export const BLOOD_ENTRY: { from: Vec; to: Vec } = { from: CAPILLARY, to: [1300, 840] };
 
-/** The heart's valve doors, at the back far left. */
-export const HEART: Vec = [260, 640];
 export const BLOOD_CLOCK: Vec = [1640, 690];
 /** Security's checkpoint desk. */
 export const CHECKPOINT: Vec = [2200, 690];
@@ -111,21 +144,22 @@ export function drawBloodLayout(): Layout {
   const { fill: ctx } = art;
   const { width: w, height: h } = BLOOD_SIZE;
 
-  // Warm plasma: deep rose up top, peachy gold on the floor.
+  // Behind everything: the wall's outer layers up top, warm peach plasma on the floor.
   const plasma = ctx.createLinearGradient(0, 0, 0, h);
-  plasma.addColorStop(0, '#b84a5e');
-  plasma.addColorStop(0.3, '#e88a8a');
-  plasma.addColorStop(0.5, '#f0b49a');
-  plasma.addColorStop(1, '#f4c8a4');
+  plasma.addColorStop(0, '#5e1428');
+  plasma.addColorStop(0.18, '#8e2438');
+  plasma.addColorStop(0.34, '#c8485a');
+  plasma.addColorStop(0.55, '#f0a88a');
+  plasma.addColorStop(1, '#f6c49c');
   ctx.fillStyle = plasma;
   ctx.fillRect(0, 0, w, h);
 
-  drawStream(art);
+  drawWallLayers(art);
   drawVesselWall(art);
   drawLanes(art, BLOOD_LANES, {
-    bands: ['#e8a890', '#f0b8a0', '#f6c8b0', '#fad8c4'],
-    border: '#a85a5a',
-    ripple: 'rgba(170, 80, 80, 0.3)',
+    bands: ['#eea488', '#f4b896', '#f8c8a4', '#fcd8b8'],
+    border: '#9a3e48',
+    ripple: 'rgba(160, 60, 70, 0.3)',
     ripples: 120,
   });
 
@@ -148,42 +182,157 @@ export function drawBloodLayout(): Layout {
   things.sort((a, b) => a.y - b.y);
   for (const t of things) art.group(t.y, t.draw);
 
-  drawLaneEdgeStones(art, BLOOD_LANES, '#b87a74');
+  drawLaneEdgeStones(art, BLOOD_LANES, '#b0606a');
   drawForeground(
     art,
     [
-      [80, 1130, 200],
+      [-60, 1160, 170],
       [2000, 1170, 140],
       [4300, 1120, 220],
     ],
-    '#8a3a4a',
+    '#6a2236',
   );
-  drawVignette(art, 0.5, 0.4, 0.28);
+  drawVignette(art, 0.62, 0.42, 0.34);
   return art.layout;
 }
 
-/** Red couriers streaming past in the channel behind the wall: soft discs, all one way. */
-function drawStream(art: Art): void {
-  const { fill: ctx, rand } = art;
+/** A wavy line across the whole width (a layer's edge), as points. */
+function waveLine(art: Art, y: number, amp: number, period: number, phase = 0): [number, number][] {
+  const pts: [number, number][] = [];
+  for (let x = -40; x <= art.width + 40; x += 24) {
+    pts.push([x, y + Math.sin(x / period + phase) * amp + Math.sin(x / (period * 0.37) + phase * 2) * amp * 0.3]);
+  }
+  return pts;
+}
+
+/** The band between two wavy edges, as a closed path. */
+function band(top: [number, number][], bottom: [number, number][]): Path2D {
+  const p = new Path2D();
+  top.forEach(([x, y], k) => (k === 0 ? p.moveTo(x, y) : p.lineTo(x, y)));
+  for (let k = bottom.length - 1; k >= 0; k--) {
+    const [x, y] = bottom[k] ?? [0, 0];
+    p.lineTo(x, y);
+  }
+  p.closePath();
+  return p;
+}
+
+/** A spindle (a long cell tapered at both ends), centred on (x, y). */
+function spindle(x: number, y: number, len: number, thick: number, tilt: number): Path2D {
+  const p = new Path2D();
+  const c = Math.cos(tilt);
+  const s = Math.sin(tilt);
+  const pt = (u: number, v: number): [number, number] => [x + u * c - v * s, y + u * s + v * c];
+  const [ax, ay] = pt(-len / 2, 0);
+  const [bx, by] = pt(len / 2, 0);
+  const [t1x, t1y] = pt(0, -thick);
+  const [t2x, t2y] = pt(0, thick);
+  p.moveTo(ax, ay);
+  p.quadraticCurveTo(t1x, t1y, bx, by);
+  p.quadraticCurveTo(t2x, t2y, ax, ay);
+  p.closePath();
+  return p;
+}
+
+/**
+ * The vessel wall's own layers, cut away above the lining, the way a vein really is,
+ * outside in: the tunica externa (loose wavy collagen, the odd fibroblast, a tiny vessel
+ * of its own feeding the wall and a nerve bundle running along it); the tunica media
+ * (smooth muscle, spindle cells in staggered rows with long nuclei, fine elastic fibres
+ * between); and the internal elastic lamina, a bright wavy band, just above the lining.
+ */
+function drawWallLayers(art: Art): void {
+  const { rand, fill: ctx } = art;
+  const w = art.width;
+  const externaFoot = waveLine(art, 222, 6, 260);
+  const mediaFoot = waveLine(art, 328, 4, 200, 1.3);
+  const laminaFoot = waveLine(art, 352, 5, 60, 0.4);
+  const top: [number, number][] = [
+    [-40, -40],
+    [w + 40, -40],
+  ];
+
+  // Tunica externa: loose connective tissue, warm and pale.
+  art.solid(band(top, externaFoot), '#d9a48c', 0);
   ctx.save();
-  for (let i = 0; i < 90; i++) {
-    const x = rand() * art.width;
-    const y = 40 + rand() * 300;
-    const r = 26 + rand() * 18;
-    ctx.globalAlpha = 0.35 + rand() * 0.3;
-    ctx.fillStyle = '#d0404e';
-    ctx.fill(ellipsePath(x, y, r, r * 0.55, -0.1));
-    ctx.fillStyle = '#e8707a';
-    ctx.fill(ellipsePath(x, y, r * 0.45, r * 0.22, -0.1));
-    // A little speed streak behind each.
-    ctx.strokeStyle = 'rgba(255, 220, 220, 0.4)';
-    ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 80; i++) {
+    const x = rand() * w;
+    const y = 12 + rand() * 190;
+    const len = 80 + rand() * 120;
+    ctx.strokeStyle = rand() < 0.7 ? 'rgba(250, 224, 204, 0.45)' : 'rgba(140, 70, 66, 0.18)';
+    ctx.lineWidth = 2 + rand() * 2;
     ctx.beginPath();
-    ctx.moveTo(x - r - 10, y);
-    ctx.lineTo(x - r - 60 - rand() * 60, y);
+    ctx.moveTo(x, y);
+    ctx.bezierCurveTo(x + len * 0.33, y - 12, x + len * 0.66, y + 12, x + len, y + (rand() - 0.5) * 10);
     ctx.stroke();
   }
   ctx.restore();
+  // Fibroblasts: small dark elongated nuclei, scattered.
+  for (let i = 0; i < 22; i++) {
+    const x = rand() * w;
+    const y = 20 + rand() * 180;
+    art.solid(spindle(x, y, 26 + rand() * 12, 5, (rand() - 0.5) * 0.4), '#8a3a46', 1);
+  }
+  // A tiny vessel feeding the wall itself, winding along, with a branch.
+  const vasa = new Path2D();
+  vasa.moveTo(-20, 80);
+  for (let x = 0; x <= w + 20; x += 140) vasa.lineTo(x, 78 + Math.sin(x / 380) * 26);
+  art.outline(vasa, 20, '#6a1e2e');
+  art.outline(vasa, 13, '#c8404e');
+  art.outline(vasa, 3, 'rgba(250, 180, 180, 0.6)');
+  for (const bx of [900, 2300, 3600]) {
+    const by = 78 + Math.sin(bx / 380) * 26;
+    const branch = new Path2D();
+    branch.moveTo(bx, by);
+    branch.quadraticCurveTo(bx + 60, by + 30, bx + 110, by + 48);
+    art.outline(branch, 12, '#6a1e2e');
+    art.outline(branch, 7, '#c8404e');
+  }
+  // A nerve bundle running along the outside: a cream cable, its fascicles inside.
+  const nerve = new Path2D();
+  nerve.moveTo(-20, 168);
+  for (let x = 0; x <= w + 20; x += 160) nerve.lineTo(x, 168 + Math.sin(x / 520 + 1) * 10);
+  art.outline(nerve, 26, '#7a5a3a');
+  art.outline(nerve, 20, '#f0dca8');
+  for (const dy of [-5, 0, 5]) {
+    const strand = new Path2D();
+    strand.moveTo(-20, 168 + dy);
+    for (let x = 0; x <= w + 20; x += 160) strand.lineTo(x, 168 + dy + Math.sin(x / 520 + 1) * 10);
+    art.outline(strand, 1.4, 'rgba(160, 120, 70, 0.6)');
+  }
+  // The external elastic lamina: a thin pale wavy line at its foot.
+  art.outline(polyline(externaFoot), 4, '#f4d8cc');
+
+  // Tunica media: smooth muscle, spindle cells in staggered rows.
+  art.solid(band(externaFoot, mediaFoot), '#b8485a', 0);
+  for (let row = 0; row < 4; row++) {
+    const y = 240 + row * 22;
+    let x = -60 + (row % 2) * 55 + rand() * 30;
+    while (x < w + 60) {
+      const len = 90 + rand() * 50;
+      const cx = x + len / 2;
+      const cy = y + (rand() - 0.5) * 4;
+      const tilt = (rand() - 0.5) * 0.04;
+      art.solid(spindle(cx, cy, len, 10, tilt), row % 2 ? '#cc5a68' : '#c45262', 1.2);
+      art.solid(spindle(cx + (rand() - 0.5) * 10, cy, len * 0.32, 3.2, tilt), '#7e2238', 0);
+      x += len - 14;
+    }
+  }
+
+  // The internal elastic lamina: a bright wavy band, with little gaps in it.
+  art.solid(band(mediaFoot, laminaFoot), '#f6d2cc', 2);
+  for (let i = 0; i < 30; i++) {
+    const x = rand() * w;
+    art.solid(ellipsePath(x, 340 + Math.sin(x / 60 + 0.4) * 4, 5, 3), '#d88a8e', 0);
+  }
+}
+
+/** A path through points. */
+function polyline(points: readonly [number, number][]): Path2D {
+  const p = new Path2D();
+  points.forEach(([x, y], k) => (k === 0 ? p.moveTo(x, y) : p.lineTo(x, y)));
+  return p;
 }
 
 /**
@@ -195,85 +344,154 @@ function drawVesselWall(art: Art): void {
   const { rand } = art;
   const w = art.width;
   const wall = new Path2D();
-  wall.moveTo(-20, 360);
-  for (let x = -20; x <= w + 20; x += 100) wall.lineTo(x, 370 + Math.sin(x / 300) * 14);
+  // Its top tucks right under the elastic lamina (the same wave), so there's no seam.
+  wall.moveTo(-40, 350);
+  for (let x = -40; x <= w + 40; x += 24) {
+    wall.lineTo(x, 349 + Math.sin(x / 60 + 0.4) * 5 + Math.sin(x / (60 * 0.37) + 0.8) * 1.5);
+  }
   wall.lineTo(w + 20, 640);
   wall.lineTo(-20, 640);
   wall.closePath();
-  art.solid(wall, '#f2a6a2', 3);
-  // The tiles: long flat cells, each with its nucleus bump.
-  for (let row = 0; row < 3; row++) {
-    const y = 410 + row * 76;
-    let x = -40 + (row % 2) * 90;
-    while (x < w) {
-      const len = 150 + rand() * 80;
-      const [cx, cy] = [x + len / 2, y + 30];
+  art.solid(wall, '#e88684', 3);
+  // The lining (endothelium): flat cells laid like cobbles, stretched along the flow,
+  // each with its nucleus bulging in the middle (lit on top, a shadow under).
+  for (let row = 0; row < 4; row++) {
+    const y = 402 + row * 62;
+    let x = -60 + (row % 2) * 70 + rand() * 40;
+    while (x < w + 60) {
+      const len = 120 + rand() * 90;
+      const [cx, cy] = [x + len / 2, y + 26 + (rand() - 0.5) * 8];
       if (
         Math.hypot(cx - CAPILLARY[0], cy - CAPILLARY[1] - 80) > 150 &&
         Math.hypot(cx - WOUND[0], cy - WOUND[1]) > 110
       ) {
-        art.solid(
-          lumpyPath(cx, cy, len / 2 - 8, 28, rand, 10),
-          row % 2 ? '#f8bcb6' : '#f4b0ac',
-          1.6,
-        );
-        art.solid(ellipsePath(cx + (rand() - 0.5) * 40, cy, 18, 10), '#d88a96', 1.2);
+        const tone = ['#f2a29c', '#ee9a94', '#f4aaa2', '#ec948e'][Math.floor(rand() * 4)] ?? '#f2a29c';
+        art.solid(lumpyPath(cx, cy, len / 2 - 6, 24 + rand() * 6, rand, 9), tone, 1.4);
+        const nx = cx + (rand() - 0.5) * len * 0.3;
+        art.solid(ellipsePath(nx + 2, cy + 6, 22, 9), 'rgba(120, 30, 50, 0.25)', 0);
+        art.solid(ellipsePath(nx, cy, 21, 11), '#b4506a', 1.2);
+        art.solid(ellipsePath(nx - 6, cy - 4, 8, 3.5), 'rgba(255, 220, 225, 0.55)', 0);
       }
-      x += len;
+      x += len - 4;
     }
   }
   // The capillary he squeezes in through.
-  art.solid(ellipsePath(CAPILLARY[0], CAPILLARY[1] + 90, 70, 50), '#7a2a3a', 3);
-  // The worn patch: thin, pale, with a pencilled sign.
-  art.solid(lumpyPath(WOUND[0], WOUND[1], 90, 60, rand, 12), '#fbe0d8', 2);
+  art.solid(ellipsePath(CAPILLARY[0], CAPILLARY[1] + 90, 70, 50), '#5a1a2c', 3);
+  // The worn patch: thin and pale, already cracking.
+  art.solid(lumpyPath(WOUND[0], WOUND[1], 90, 60, rand, 12), '#fad0c4', 2);
   const cracks = new Path2D();
   cracks.moveTo(WOUND[0] - 40, WOUND[1] - 20);
   cracks.lineTo(WOUND[0] - 5, WOUND[1] + 6);
   cracks.lineTo(WOUND[0] + 30, WOUND[1] - 12);
   art.outline(cracks, 1.6);
-  sign(art, WOUND[0], WOUND[1] - 90, 'WET PAINT (thin wall)', 22);
 }
 
-/** The heart: two great valve doors at the back, with a stern sign. */
+/**
+ * The way into the heart: a round opening in the floor at the front left, rimmed in
+ * thick muscle, its two valve flaps hanging open down into the dark (the heartbeat comes
+ * up out of it).
+ */
 function drawHeart(art: Art): void {
-  const [x, y] = HEART;
-  art.solid(ellipsePath(x, y + 10, 220, 40), 'rgba(90, 30, 40, 0.3)', 0);
-  for (const side of [-1, 1]) {
-    const door = new Path2D();
-    door.moveTo(x, y);
-    door.quadraticCurveTo(x + side * 190, y - 40, x + side * 170, y - 290);
-    door.quadraticCurveTo(x + side * 60, y - 320, x, y - 260);
-    door.closePath();
-    art.solid(door, side < 0 ? '#c8505e' : '#b84452', 3);
-  }
-  sign(art, x, y - 350, 'THE HEART', 34);
-  sign(art, x, y - 318, 'authorized pumping only', 20);
-}
-
-/** The gills: feathery red fronds at the back, with a pickup sign. */
-function drawGills(art: Art): void {
   const { rand } = art;
-  const [x, y] = GILLS;
-  for (let k = 0; k < 6; k++) {
-    const bx = x - 140 + k * 56;
-    const frond = new Path2D();
-    frond.moveTo(bx, y);
-    frond.quadraticCurveTo(bx - 30 + rand() * 20, y - 120, bx + 10, y - 200 - rand() * 40);
-    art.outline(frond, 10, '#d0505e');
-    for (let j = 1; j < 6; j++) {
-      const fy = y - j * 34;
-      const twig = new Path2D();
-      twig.moveTo(bx + 2, fy);
-      twig.lineTo(bx + 28, fy - 14);
-      twig.moveTo(bx + 2, fy);
-      twig.lineTo(bx - 24, fy - 14);
-      art.outline(twig, 3, '#e07a84');
-    }
+  const [x, y] = HEART;
+  // The muscle round it, fibres following the rim.
+  art.solid(lumpyPath(x, y, 160, 64, rand, 14), '#b8344a', 3);
+  for (let k = 0; k < 10; k++) {
+    const a = (k / 10) * Math.PI * 2;
+    const fibre = new Path2D();
+    fibre.ellipse(x, y, 132 + (k % 3) * 8, 52 + (k % 3) * 3, 0, a, a + 0.7);
+    art.outline(fibre, 2.4, 'rgba(70, 10, 24, 0.4)');
   }
-  sign(art, x, y - 290, 'GILLS · O₂ pickup', 28);
+  // The opening: dark, deep.
+  art.solid(ellipsePath(x, y + 4, 116, 42), '#3a0814', 3);
+  art.solid(ellipsePath(x + 8, y + 14, 74, 24), '#24040c', 0);
+  // The valve flaps, hinged at the back of the rim, hanging open into it.
+  for (const side of [-1, 1]) {
+    const flap = new Path2D();
+    flap.moveTo(x + side * 90, y - 22);
+    flap.quadraticCurveTo(x + side * 50, y - 10, x + side * 22, y + 26);
+    flap.quadraticCurveTo(x + side * 70, y + 16, x + side * 104, y - 6);
+    flap.closePath();
+    art.solid(flap, '#f2bcb4', 2.4);
+  }
 }
 
-/** Security's checkpoint: a desk with a velvet rope, and a sign. */
+/**
+ * The way into the gills: a doorway at the top of its path, about the path's width,
+ * rimmed in muscle like the heart's, with the sea showing through it (cool green-blue,
+ * light coming down) and a few gill filaments standing in it.
+ */
+function drawGills(art: Art): void {
+  const { rand, fill: ctx } = art;
+  const [x, y] = GILLS;
+  const foot = y + 18;
+  const half = 96;
+  const top = foot - 250;
+  const arch = (inset: number): Path2D => {
+    const p = new Path2D();
+    p.moveTo(x - half + inset, foot);
+    p.lineTo(x - half + inset, top + 90);
+    p.quadraticCurveTo(x - half + inset, top + inset, x, top + inset);
+    p.quadraticCurveTo(x + half - inset, top + inset, x + half - inset, top + 90);
+    p.lineTo(x + half - inset, foot);
+    p.closePath();
+    return p;
+  };
+  // The rim: muscle round the doorway, its fibres following the arch.
+  art.solid(arch(-26), '#b8344a', 3);
+  for (let k = 0; k < 7; k++) {
+    const fibre = new Path2D();
+    fibre.moveTo(x - half - 14, foot - 20 - k * 30);
+    fibre.quadraticCurveTo(x - half - 22, top - 8, x - 20 + k * 6, top - 16);
+    art.outline(fibre, 2.4, 'rgba(70, 10, 24, 0.35)');
+  }
+  // The sea, through it.
+  const sea = ctx.createLinearGradient(0, top, 0, foot);
+  sea.addColorStop(0, '#a8e0da');
+  sea.addColorStop(1, '#3e8a96');
+  art.solid(arch(0), sea, 3);
+  ctx.save();
+  ctx.clip(arch(0));
+  ctx.fillStyle = 'rgba(255, 255, 240, 0.18)';
+  for (const [rx, rw] of [
+    [-70, 26],
+    [10, 36],
+  ] as const) {
+    const ray = new Path2D();
+    ray.moveTo(x + rx, top);
+    ray.lineTo(x + rx + rw, top);
+    ray.lineTo(x + rx + rw - 40, foot);
+    ray.lineTo(x + rx - 40, foot);
+    ray.closePath();
+    ctx.fill(ray);
+  }
+  ctx.restore();
+  // A few filaments standing in the doorway, fringed with plates.
+  for (let k = 0; k < 3; k++) {
+    const bx = x - 50 + k * 50;
+    const fTop = top + 50 + rand() * 30;
+    const lean = -10 + rand() * 20;
+    for (let j = 1; j < 9; j++) {
+      const f = j / 9;
+      const sx = bx + lean * f;
+      const sy = foot + (fTop - foot) * f;
+      const reach = 20 * (1 - f * 0.5);
+      const plates = new Path2D();
+      plates.moveTo(sx, sy);
+      plates.lineTo(sx + reach, sy - 9);
+      plates.moveTo(sx, sy);
+      plates.lineTo(sx - reach, sy - 9);
+      art.outline(plates, 4, '#ec8a92');
+    }
+    const stalk = new Path2D();
+    stalk.moveTo(bx, foot);
+    stalk.lineTo(bx + lean, fTop);
+    art.outline(stalk, 12, '#6a1a2c');
+    art.outline(stalk, 8, '#d0485a');
+  }
+}
+
+/** Security's checkpoint: a desk (SECURITY lettered on its front) with a velvet rope. */
 function drawCheckpoint(art: Art): void {
   const { rand } = art;
   const [x, y] = CHECKPOINT;
@@ -283,7 +501,6 @@ function drawCheckpoint(art: Art): void {
   art.solid(desk, '#b8a4c8', 3);
   art.solid(lumpyPath(x, y - 84, 146, 14, rand, 10), '#d4c4e0', 2);
   sign(art, x, y - 40, 'SECURITY', 30, 280);
-  sign(art, x, y - 140, 'IMMUNE SYSTEM · all visitors must be engulfed', 20);
   // The rope.
   for (const px of [x + 200, x + 360]) {
     const post = new Path2D();
@@ -297,7 +514,7 @@ function drawCheckpoint(art: Art): void {
   art.outline(rope, 6, '#a03040');
 }
 
-/** Sales: a long striped muscle fibre in the foreground, with a little sign. */
+/** Sales: a long striped muscle fibre in the foreground. */
 function drawSales(art: Art): void {
   const [x, y] = SALES;
   const fibre = new Path2D();
@@ -309,7 +526,6 @@ function drawSales(art: Art): void {
     stripes.lineTo(x - 10 + k * 24, y + 26);
   }
   art.outline(stripes, 2, '#a84a54');
-  sign(art, x + 140, y - 60, 'SALES (muscle)', 24);
 }
 
 /** The platelets' bunks: little stacked shelves in the wall, like a capsule hotel. */
@@ -322,7 +538,6 @@ function drawBunks(art: Art): void {
       art.solid(bunk, '#f6d8c4', 2.4);
     }
   }
-  sign(art, x, y - 230, 'PLATELETS (day crew) · do not disturb', 22);
 }
 
 function sign(art: Art, x: number, y: number, text: string, size: number, fit?: number): void {

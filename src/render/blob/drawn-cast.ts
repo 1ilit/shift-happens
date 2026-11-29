@@ -1413,6 +1413,267 @@ const blobEuglena: Drawing = (pen) => {
   face(pen, 0, up(-0.17, h), { blush: '#f0a0a0', apart: 0.068 });
 };
 
+// ---- Act 3: the fish's bloodstream ----
+
+/** A rectangle centred on (cx, cy). */
+function rect(cx: number, cy: number, w: number, h: number): Path2D {
+  const p = new Path2D();
+  p.rect(cx - w / 2, cy - h / 2, w, h);
+  return p;
+}
+
+/** Little dark sunglasses over the eyes (Security, and the consultant). */
+function shades(pen: DecalPen, y: number, apart: number, r: number): void {
+  for (const side of [-1, 1]) {
+    const lens = new Path2D();
+    lens.roundRect(side * apart - r, y - r * 0.7, r * 2, r * 1.4, r * 0.5);
+    pen.solid(lens, '#2a2533');
+    pen.solid(ellipse(side * apart - r * 0.35, y + r * 0.25, r * 0.3, r * 0.15, -0.3), '#7a7488', false);
+  }
+  mark(
+    pen,
+    [
+      [-apart + r, y + 0.005],
+      [apart - r, y + 0.005],
+    ],
+    '#2a2533',
+    0.012,
+  );
+}
+
+/** A little tie, hanging from (0, y). */
+function necktie(pen: DecalPen, x: number, y: number, color: string, size = 1): void {
+  const s = size;
+  pen.solid(
+    blob([
+      [x - 0.025 * s, y],
+      [x + 0.025 * s, y],
+      [x + 0.012 * s, y - 0.03 * s],
+    ]),
+    color,
+  );
+  pen.solid(
+    blob([
+      [x - 0.014 * s, y - 0.03 * s],
+      [x + 0.014 * s, y - 0.03 * s],
+      [x + 0.03 * s, y - 0.12 * s],
+      [x, y - 0.15 * s],
+      [x - 0.03 * s, y - 0.12 * s],
+    ]),
+    color,
+  );
+}
+
+/** A clip-on name badge, with a word on it (or just a line). */
+function nameBadge(pen: DecalPen, x: number, y: number, word?: string, tilt = 0): void {
+  pen.at(
+    x,
+    y,
+    () => {
+      const card = new Path2D();
+      card.roundRect(-0.06, -0.035, 0.12, 0.07, 0.012);
+      pen.solid(card, '#f3eee2');
+      if (word) pen.text(word, 0, -0.002, 0.045, 'center', 0.1);
+      else
+        mark(
+          pen,
+          [
+            [-0.03, 0.005],
+            [0.03, 0.005],
+          ],
+          '#9a8e98',
+          0.008,
+        );
+    },
+    tilt,
+  );
+}
+
+/**
+ * Mac, Head of Security: a macrophage. Big, pale lilac, lumpy at the sides where his
+ * pseudopods bulge (he engulfs people), sunglasses on indoors, a headset, a badge.
+ */
+const blobMac: Drawing = (pen) => {
+  const [w, h] = [1.16, 0.98];
+  shadow(pen, 0.42);
+  const BODY = '#cdb8ec';
+  const DEEP = '#8e76c0';
+  // Pseudopods, bulging out at his sides.
+  for (const [x, y, r] of [
+    [-0.4, -0.42, 0.11],
+    [0.41, -0.46, 0.1],
+    [-0.36, -0.25, 0.07],
+  ] as const)
+    shaded(pen, ellipse(x, up(y, h), r, r * 0.8), BODY);
+  shaded(pen, gumdrop(w, h), BODY);
+  freckles(pen, -0.2, up(-0.45, h), mix(BODY, DEEP, 0.5));
+  freckles(pen, 0.22, up(-0.36, h), mix(BODY, DEEP, 0.4));
+  const fy = up(-0.16, h);
+  face(pen, 0, fy, { mouth: 'flat', blush: '#b89ad8', apart: 0.08 });
+  shades(pen, fy + 0.012, 0.092, 0.05);
+  // His headset: a band over the top, an earpiece, a little mic.
+  const top = up(0.1, h);
+  mark(pen, arcPoints(0, top - 0.09, 0.3, 0.12, Math.PI * 0.08, Math.PI * 0.92, 24), '#3a3446', 0.016);
+  pen.solid(circle(0.3, top - 0.08, 0.035), '#3a3446');
+  mark(
+    pen,
+    [
+      [0.3, top - 0.09],
+      [0.24, fy - 0.08],
+      [0.14, fy - 0.1],
+    ],
+    '#3a3446',
+    0.01,
+  );
+  pen.solid(circle(0.13, fy - 0.1, 0.016), '#3a3446');
+  nameBadge(pen, -0.2, up(-0.42, h));
+};
+
+/**
+ * Ruby, courier: a fish's red blood cell, so an oval with a nucleus in the middle (fish
+ * keep theirs). Plump, red, out of breath, a courier bag across her front.
+ */
+const blobRuby: Drawing = (pen) => {
+  const [w, h] = [1.06, 0.72];
+  shadow(pen, 0.38);
+  const BODY = '#ec5a66';
+  const DEEP = '#a8283c';
+  shaded(pen, gumdrop(w, h), BODY);
+  // Her nucleus, a darker oval low on her middle.
+  pen.solid(ellipse(-0.14, up(-0.42, h), 0.08, 0.055, 0.2), mix(BODY, DEEP, 0.55), false);
+  // The courier bag: a strap across, and the bag at her side.
+  mark(
+    pen,
+    [
+      [-0.28, up(-0.05, h)],
+      [0.0, up(-0.3, h)],
+      [0.24, up(-0.48, h)],
+    ],
+    '#6a4a3a',
+    0.022,
+  );
+  const bag = new Path2D();
+  bag.roundRect(0.18, up(-0.6, h), 0.18, 0.13, 0.03);
+  pen.solid(bag, '#c8a070');
+  pen.solid(rect(0.27, up(-0.505, h), 0.18, 0.03), '#a8805a', false);
+  face(pen, 0, up(-0.17, h), { mouth: 'o', blush: '#ffb0b8', apart: 0.08 });
+};
+
+/** A platelet: a tiny pale chip of a cell. Facilities, but for leaks. A tiny hard hat. */
+const blobPlatelet: Drawing = (pen) => {
+  const [w, h] = [0.86, 0.66];
+  shadow(pen, 0.3);
+  const BODY = '#f6dca0';
+  shaded(pen, gumdrop(w, h), BODY);
+  freckles(pen, 0.14, up(-0.42, h), '#d8b070');
+  face(pen, 0, up(-0.18, h), { eyes: 'sleepy', blush: '#f0a080', apart: 0.07 });
+  // The hard hat.
+  const top = up(0.1, h);
+  pen.solid(
+    blob([
+      [-0.17, top - 0.04],
+      [-0.13, top + 0.05],
+      [0, top + 0.08],
+      [0.13, top + 0.05],
+      [0.17, top - 0.04],
+    ]),
+    '#f0a030',
+  );
+  pen.solid(ellipse(0, top - 0.05, 0.22, 0.03), '#d88820');
+};
+
+/**
+ * The consultant in the line-up: a bacterium. Rod-shaped (tall and narrow), yellow-green,
+ * a little whip of a flagellum, a tie, and a hand-written badge that says SELF. Too keen.
+ */
+const blobBacterium: Drawing = (pen) => {
+  const [w, h] = [0.66, 1.2];
+  shadow(pen, 0.26);
+  const BODY = '#d4dc84';
+  const DEEP = '#8e9a40';
+  pen.solid(
+    strand([0.2, GROUND + 0.08], [0.36, GROUND + 0.02], [0.44, GROUND + 0.12], 0.02, 0.01),
+    DEEP,
+    false,
+  );
+  shaded(pen, gumdrop(w, h), BODY);
+  face(pen, 0, up(-0.14, h), { mouth: 'grin', blush: '#e0b060', apart: 0.065 });
+  necktie(pen, 0, up(-0.27, h), '#4a6ac0', 1.1);
+  nameBadge(pen, 0.12, up(-0.42, h), 'SELF', -0.2);
+};
+
+/**
+ * The night intruder: a virus, here to "help you scale". Not really a cell at all: a
+ * purple capsule bristling with little knobbed spikes, sunglasses, a tie, a clipboard.
+ */
+const blobVirus: Drawing = (pen) => {
+  const [w, h] = [0.92, 0.94];
+  shadow(pen, 0.34);
+  const BODY = '#b98ad8';
+  const DEEP = '#6a3a90';
+  // Spikes, all round the top, each with a knob.
+  for (const [x, y] of rim(w, h, Math.PI * 0.05, Math.PI * 0.95, 7)) {
+    const cx = x * 1.18;
+    const cy = up(-0.22, h) + (y - up(-0.22, h)) * 1.18;
+    mark(
+      pen,
+      [
+        [x * 0.95, up(-0.22, h) + (y - up(-0.22, h)) * 0.95],
+        [cx, cy],
+      ],
+      DEEP,
+      0.014,
+    );
+    pen.solid(circle(cx, cy, 0.026), DEEP);
+  }
+  shaded(pen, gumdrop(w, h), BODY);
+  const fy = up(-0.15, h);
+  face(pen, 0, fy, { mouth: 'grin', blush: '#a070c8', apart: 0.075 });
+  shades(pen, fy + 0.012, 0.085, 0.045);
+  necktie(pen, 0, up(-0.3, h), '#2a2533');
+  // The clipboard, held to one side.
+  pen.at(
+    0.36,
+    up(-0.45, h),
+    () => {
+      const board = new Path2D();
+      board.roundRect(-0.07, -0.09, 0.14, 0.18, 0.015);
+      pen.solid(board, '#b08a5a');
+      pen.solid(rect(0, -0.01, 0.1, 0.13), '#f6f1e6');
+      pen.solid(rect(0, 0.085, 0.05, 0.02), '#7a7488');
+    },
+    0.2,
+  );
+};
+
+/**
+ * Sales: a muscle cell. Long, pink, striped across (that's what muscle looks like up
+ * close), a tie loosened, worn out by mid-afternoon.
+ */
+const blobSales: Drawing = (pen) => {
+  const [w, h] = [1.28, 0.8];
+  shadow(pen, 0.44);
+  const BODY = '#f0949a';
+  const DEEP = '#b8505e';
+  shaded(pen, gumdrop(w, h), BODY);
+  // The stripes: thin bands across, like muscle under a microscope.
+  for (let k = 0; k < 7; k++) {
+    const x = -0.34 + k * 0.113;
+    mark(
+      pen,
+      [
+        [x, up(-0.5, h)],
+        [x + 0.01, up(-0.3, h)],
+        [x, up(-0.06, h)],
+      ],
+      mix(BODY, DEEP, 0.6),
+      0.018,
+    );
+  }
+  face(pen, 0, up(-0.18, h), { eyes: 'sleepy', mouth: 'wobble', blush: '#e06a78', apart: 0.085 });
+  necktie(pen, 0.04, up(-0.3, h), '#3a3a6a');
+};
+
 /** The blob cast (everyone but him, Gary and Mito). */
 export const BLOB_DRAWINGS = {
   hr: blobHr,
@@ -1431,6 +1692,12 @@ export const BLOB_DRAWINGS = {
   chlo: blobChlo,
   chloro: blobChloro,
   euglena: blobEuglena,
+  mac: blobMac,
+  ruby: blobRuby,
+  platelet: blobPlatelet,
+  bacterium: blobBacterium,
+  virus: blobVirus,
+  sales: blobSales,
 } as const;
 
 // ---- Into the game ----
@@ -1573,6 +1840,12 @@ export const DRAWN = {
   chlo: { draw: blobChlo, scale: 1.0, portrait: [1.3, -0.2] },
   chloro: { draw: blobChloro, scale: 0.8, portrait: [1.3, -0.2] },
   euglena: { draw: blobEuglena, scale: 0.95, portrait: [1.15, -0.13] },
+  mac: { draw: blobMac, scale: 1.6, portrait: [1.05, -0.15] },
+  ruby: { draw: blobRuby, scale: 1.2, portrait: [1.2, -0.25] },
+  platelet: { draw: blobPlatelet, scale: 0.7, portrait: [1.3, -0.25] },
+  bacterium: { draw: blobBacterium, flip: false, scale: 1.0, portrait: [1.1, -0.1] },
+  virus: { draw: blobVirus, scale: 0.9, portrait: [1.1, -0.16] },
+  sales: { draw: blobSales, scale: 1.3, portrait: [1.15, -0.22] },
 } as const satisfies Record<string, Drawn>;
 
 /** The drawings by themselves, for the design sheet. */

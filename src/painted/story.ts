@@ -37,6 +37,10 @@ const SIDE_AREAS: Partial<Record<SceneId, { parent: SceneId; from: Px; to: Px }>
   breakroom: { parent: 'office', from: [1960, 480], to: [1955, 600] },
   realty: { parent: 'tidepool', from: [700, 500], to: [690, 570] },
   canopy: { parent: 'leaf', from: [2940, 600], to: [2940, 680] },
+  // Out of the heart's far end, and on to the gills.
+  heart: { parent: 'blood', from: [440, 960], to: [480, 915] },
+  // Back out of the gills, through the gill window.
+  gills: { parent: 'blood', from: [620, 470], to: [640, 560] },
 };
 
 /** How long the screen takes to fade to black (matches #fade in style.css). */
@@ -153,7 +157,10 @@ export class Story {
       const parent = this.live.get(side.parent);
       if (!parent) return;
       this.fadeTo(() => {
-        this.drop(id);
+        // Leave every side area of that parent (one may have led straight into another).
+        for (const live of [...this.live.keys()]) {
+          if (SIDE_AREAS[live]?.parent === side.parent) this.drop(live);
+        }
         parent.returnAt(side.from, side.to);
         return parent;
       });

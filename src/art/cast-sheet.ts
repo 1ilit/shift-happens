@@ -1,5 +1,11 @@
 import { decalCanvas, type Drawing } from '../render/blob/blob-decals';
 import {
+  BACTERIUM_LOOK,
+  MAC_LOOK,
+  PLATELET_LOOK,
+  RUBY_LOOK,
+  SALES_LOOK,
+  VIRUS_LOOK,
   BARB_LOOK,
   CHLO_LOOK,
   CHLORO_LOOK,
@@ -198,6 +204,57 @@ const LEAF: readonly CastCard[] = [
   },
 ];
 
+const FISH: readonly CastCard[] = [
+  {
+    name: 'Mac',
+    species: 'Macrophage',
+    role: 'Head of Security',
+    note: 'A big pale-lilac gumdrop, lumpy at the sides where his pseudopods bulge (he engulfs people). Sunglasses indoors, a headset, a badge.',
+    now: MAC_LOOK,
+    draw: BLOB_DRAWINGS.mac,
+  },
+  {
+    name: 'Ruby',
+    species: 'Red blood cell (a fish one)',
+    role: 'Courier, oxygen',
+    note: "A plump red oval with a darker nucleus low on her middle (fish blood cells keep theirs), a courier bag across her front, out of breath.",
+    now: RUBY_LOOK,
+    draw: BLOB_DRAWINGS.ruby,
+  },
+  {
+    name: 'The platelets',
+    species: 'Thrombocytes',
+    role: 'Facilities, for leaks (day crew)',
+    note: 'Tiny pale-gold chips, sleepy-eyed, each in a little orange hard hat.',
+    now: PLATELET_LOOK,
+    draw: BLOB_DRAWINGS.platelet,
+  },
+  {
+    name: 'The "consultant"',
+    species: 'Bacterium (a rod)',
+    role: 'Sneaking through the line-up',
+    note: 'Tall and narrow like a rod-shaped bacterium, yellow-green, a little whip of a flagellum, a tie, and a hand-written badge that says SELF.',
+    now: BACTERIUM_LOOK,
+    draw: BLOB_DRAWINGS.bacterium,
+  },
+  {
+    name: 'The Consultant',
+    species: 'Virus',
+    role: 'The night intruder, "here to help you scale"',
+    note: 'Purple, bristling with knobbed spikes round the top, sunglasses, a black tie and a clipboard.',
+    now: VIRUS_LOOK,
+    draw: BLOB_DRAWINGS.virus,
+  },
+  {
+    name: 'Sales',
+    species: 'Muscle cell',
+    role: 'Sales, always tired by mid-afternoon',
+    note: 'Long and low and pink, faint stripes across (muscle under a microscope), sleepy eyes, a loosened tie.',
+    now: SALES_LOOK,
+    draw: BLOB_DRAWINGS.sales,
+  },
+];
+
 export function showCastSheet(): void {
   document.body.replaceChildren();
   document.documentElement.style.overflow = 'auto';
@@ -223,6 +280,7 @@ export function showCastSheet(): void {
       section('The Office', OFFICE),
       section('Tuesday: the tide pool', TIDEPOOL),
       section('Tuesday: the leaf', LEAF),
+      section('Wednesday: the fish', FISH),
     );
     document.body.replaceChildren(page);
   };

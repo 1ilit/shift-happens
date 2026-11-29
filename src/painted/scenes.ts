@@ -1,4 +1,8 @@
 import type { Px } from './walk';
+import { GILLS_ENTRY, GILLS_LANES, GILLS_SIZE, LAMELLAE, drawGillsLayout } from '../art/scenes/gills';
+import { gillsScript } from './scripts/gills';
+import { HEART_ENTRY, HEART_LANES, HEART_SIZE, HEART_SPOTS, drawHeartLayout } from '../art/scenes/heart';
+import { heartScript } from './scripts/heart';
 import {
   drawRealtyLayout,
   REALTY_ENTRY,
@@ -369,16 +373,17 @@ export const BLOOD_SCENE: PaintedSceneSpec = {
   ambient: { sky: 0xffd8d0, ground: 0x8a3a4a },
   glows: [
     {
-      at: [HEART[0], HEART[1] - 140] as [number, number],
-      size: [420, 420] as [number, number],
+      at: [HEART[0], HEART[1] + 30] as [number, number],
+      size: [320, 180] as [number, number],
       color: 0x6a1a2a,
       light: { color: 0xffb0a0, intensity: 1.6, distance: 700 },
     },
     {
       at: [GILLS[0], GILLS[1] - 120] as [number, number],
-      size: [360, 300] as [number, number],
-      color: 0x4a3a50,
-      bubbles: { count: 8, rise: 140, color: 0xffffff },
+      size: [220, 260] as [number, number],
+      color: 0x1a4a52,
+      light: { color: 0xb0f0e8, intensity: 1.0, distance: 400 },
+      bubbles: { count: 10, rise: 160, color: 0xeafcff },
     },
     {
       at: [CHECKPOINT[0], CHECKPOINT[1] - 160] as [number, number],
@@ -391,6 +396,57 @@ export const BLOOD_SCENE: PaintedSceneSpec = {
   snow: { count: 140, color: 0xff9a9a },
   music: 'blood',
   script: bloodScript,
+};
+
+/** Side area of Act 3, up from the vein: inside the fish's heart, four chambers in a row. */
+export const HEART_SCENE: PaintedSceneSpec = {
+  size: HEART_SIZE,
+  drawLayout: drawHeartLayout,
+  lanes: HEART_LANES,
+  arrival: HEART_ENTRY,
+  // Back out the way in, to the vein (the bulbus's far end leads on to the gills).
+  exitX: 40,
+  exitSide: 'left',
+  depth: { backY: 640, frontY: 950 },
+  ambient: { sky: 0xffc8c0, ground: 0x7a2a3a },
+  glows: [
+    {
+      at: [HEART_SPOTS.bulbus[0] + 160, 560] as [number, number],
+      size: [420, 360] as [number, number],
+      color: 0x1a4a4a,
+      light: { color: 0xb0f0e8, intensity: 1.1, distance: 600 },
+    },
+  ],
+  night: { tint: 0x6a4a7a, sky: 0x8a7ab0, ground: 0x3a2040 },
+  snow: { count: 80, color: 0xff9a9a },
+  music: 'blood',
+  script: heartScript,
+};
+
+/** Side area of Act 3, through the gill window: inside the gills, the sea one cell away. */
+export const GILLS_SCENE: PaintedSceneSpec = {
+  size: GILLS_SIZE,
+  drawLayout: drawGillsLayout,
+  lanes: GILLS_LANES,
+  arrival: GILLS_ENTRY,
+  // Back out the way in, to the vein.
+  exitX: 40,
+  exitSide: 'left',
+  depth: { backY: 640, frontY: 950 },
+  ambient: { sky: 0xe0fff8, ground: 0x7a3a44 },
+  glows: [
+    {
+      at: [LAMELLAE[0], LAMELLAE[1]] as [number, number],
+      size: [700, 500] as [number, number],
+      color: 0x1a4a4a,
+      light: { color: 0xc8fff0, intensity: 1.3, distance: 900 },
+      bubbles: { count: 26, rise: 200, color: 0xf0ffff },
+    },
+  ],
+  night: { tint: 0x4a6a8a, sky: 0x6a8ab0, ground: 0x2a2040 },
+  snow: { count: 70, color: 0xf0ffff },
+  music: 'blood',
+  script: gillsScript,
 };
 
 /** Scene 8 (Act 4): the beach, the sky, and the corner office. */
@@ -428,6 +484,8 @@ export const SCENES = {
   leaf: LEAF_SCENE,
   canopy: CANOPY_SCENE,
   blood: BLOOD_SCENE,
+  heart: HEART_SCENE,
+  gills: GILLS_SCENE,
   beach: BEACH_SCENE,
 } as const satisfies Record<string, PaintedSceneSpec>;
 

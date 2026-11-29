@@ -1,5 +1,14 @@
 import { audio } from '../../audio/audio';
-import { BLOOD_CLOCK, BUNKS, CHECKPOINT, GILLS, HEART, SALES, WOUND } from '../../art/scenes/blood';
+import {
+  BLOOD_CLOCK,
+  BUNKS,
+  CHECKPOINT,
+  GILLS,
+  HEART,
+  SALES,
+  WOUND,
+} from '../../art/scenes/blood';
+import { circle, type Drawing } from '../../render/blob/blob-decals';
 import {
   BACTERIUM_LOOK,
   HR_LOOK,
@@ -93,6 +102,8 @@ export async function bloodScript(api: SceneApi): Promise<void> {
   const plates = addPlatelets(api, () => phase);
   addGills(api);
   addScenery(api);
+  addLeafScrap(api);
+  addNerve(api);
 
   // The time clock (just to look at: shifts change by themselves).
   api.addProp(timeClock(), BLOOD_CLOCK, TIME_CLOCK_SIZE);
@@ -252,6 +263,124 @@ export async function bloodScript(api: SceneApi): Promise<void> {
     ]);
     await morning();
   });
+}
+
+/**
+ * A scrap of the leaf the fish ate, drifting along the vein: a corner of Green Energy's
+ * cubicle row. Chlo (inside you) recognises it.
+ */
+function addLeafScrap(api: SceneApi): void {
+  const at: Px = [1960, 1005];
+  const scrap = api.addPuppet([leafScrap()], at, [130, 80]);
+  let t = 0;
+  api.onStep((dt) => {
+    t += dt;
+    scrap.moveTo([at[0] + Math.sin(t * 0.7) * 12, at[1]]);
+    scrap.tilt(Math.sin(t * 0.9) * 0.1);
+  });
+  let looks = 0;
+  api.addHotspot({
+    id: 'leaf-scrap',
+    label: 'A scrap of green',
+    at: [at[0], at[1] - 30],
+    radius: [70, 45],
+    standAt: [at[0] - 120, 990],
+    use: () => {
+      looks++;
+      return api.say(
+        looks === 1
+          ? [
+              { who: 'narrator', text: 'A scrap of leaf, floating along the vein. Half digested.' },
+              { who: 'chlo', text: '(muffled) Wait. WAIT. That is my DESK. Second cubicle on the left!' },
+              { who: 'chlo', text: '(muffled) We had a sugar target. We HIT the sugar target.' },
+              { who: 'mito', text: '(muffled) It is lunch now, Chlo. Let it go.' },
+            ]
+          : [{ who: 'chlo', text: '(muffled) ...Goodbye, desk.' }],
+      );
+    },
+  });
+}
+
+/** A torn corner of leaf: green, its veins pencilled in. */
+function leafScrap(): Drawing {
+  return (pen) => {
+    const leaf = new Path2D();
+    leaf.moveTo(-0.5, -0.2);
+    leaf.lineTo(-0.2, 0.15);
+    leaf.lineTo(0.1, 0.05);
+    leaf.lineTo(0.45, 0.2);
+    leaf.lineTo(0.5, -0.1);
+    leaf.lineTo(0.2, -0.3);
+    leaf.lineTo(-0.1, -0.22);
+    leaf.closePath();
+    pen.solid(leaf, '#8cc070');
+    const veins = new Path2D();
+    veins.moveTo(-0.45, -0.18);
+    veins.lineTo(0.42, 0.0);
+    veins.moveTo(-0.1, -0.11);
+    veins.lineTo(-0.05, 0.08);
+    veins.moveTo(0.15, -0.06);
+    veins.lineTo(0.25, -0.24);
+    pen.line(veins, 2);
+  };
+}
+
+/**
+ * A nerve, poking through the vessel wall: press your ear to it and you can hear what the
+ * fish is thinking. (Mostly food.) Hear every thought for an achievement.
+ */
+function addNerve(api: SceneApi): void {
+  const at: Px = [2700, 640];
+  api.addPuppet([nerve()], at, [90, 200]);
+  const thoughts = [
+    'Food?',
+    'Food.',
+    'Is that food? It is shiny. FOOD.',
+    '...Wait. Is that a hook?',
+    'Swim. Swim. Swim. Swim.',
+    'Left? Left. No. Right. Left.',
+    'Do I miss worms? I miss worms.',
+  ];
+  let heard = 0;
+  api.addHotspot({
+    id: 'nerve',
+    label: 'A nerve',
+    at: [at[0], at[1] - 100],
+    radius: [50, 100],
+    standAt: [at[0] - 20, 830],
+    use: async () => {
+      const thought = thoughts[heard % thoughts.length] ?? 'Food.';
+      heard++;
+      await api.say([
+        ...(heard === 1
+          ? [{ who: 'narrator' as const, text: 'A nerve, through the wall. It is buzzing. You press your ear to it.' }]
+          : []),
+        { who: 'narrator', text: `The fish is thinking: "${thought}"` },
+      ]);
+      if (heard === thoughts.length) api.achieve('fishthoughts');
+    },
+  });
+}
+
+/** A nerve fibre, coming out of the wall: a long wavy strand with a bulb on its end. */
+function nerve(): Drawing {
+  return (pen) => {
+    const strand = new Path2D();
+    strand.moveTo(0, -0.95);
+    strand.bezierCurveTo(0.25, -0.5, -0.25, -0.1, 0.05, 0.4);
+    pen.line(strand, 5);
+    pen.solid(circle(0.05, 0.5, 0.13), '#f6e08a');
+    for (const [dx, dy] of [
+      [-0.16, 0.66],
+      [0.22, 0.64],
+      [0.05, 0.74],
+    ] as const) {
+      const twig = new Path2D();
+      twig.moveTo(0.05, 0.5);
+      twig.lineTo(dx, dy);
+      pen.line(twig, 2);
+    }
+  };
 }
 
 /** Mac, Head of Security: a macrophage at the checkpoint desk. */
@@ -458,34 +587,12 @@ function addLineup(api: SceneApi, mac: Actor, open: () => boolean): { finish(): 
 function addGills(api: SceneApi): void {
   api.addHotspot({
     id: 'gills',
-    label: 'Gills (O₂ pickup)',
-    at: [GILLS[0], GILLS[1] - 120],
-    radius: [170, 120],
-    standAt: [GILLS[0] + 20, GILLS[1] + 30],
-    use: async () => {
-      const lines = [
-        'The gills: feathery red fronds, waving in the sea outside the fish.',
-        'Oxygen soaks in through them. Fresh, fizzy, ready for pickup.',
-      ];
-      if (
-        api.checklist.isDone('oxygen') ||
-        api.holding.has('o2') ||
-        !api.checklist.isDone('lineup')
-      ) {
-        await api.say(lines.map((text) => ({ who: 'narrator' as const, text })));
-        return;
-      }
-      if (!api.holding.empty) {
-        await api.say([{ who: 'narrator', text: 'Your pseudopods are full.' }]);
-        return;
-      }
-      api.holding.take('o2', 'A bubble of oxygen');
-      await api.say([
-        { who: 'narrator', text: lines[1] ?? '' },
-        { who: 'narrator', text: 'You hug a bubble of O₂. It fizzes against you.' },
-        { who: 'mito', text: '(muffled) Ooh. Is that oxygen? Bring that closer.' },
-      ]);
-    },
+    cursor: 'go',
+    label: 'The gills',
+    at: [GILLS[0], GILLS[1] - 100],
+    radius: [110, 130],
+    standAt: [GILLS[0], GILLS[1] + 30],
+    use: () => api.travel('gills'),
   });
 }
 
@@ -801,26 +908,21 @@ function addScenery(api: SceneApi): void {
   let beats = 0;
   api.addHotspot({
     id: 'heart',
+    cursor: 'go',
     label: 'The heart',
-    at: [HEART[0], HEART[1] - 160],
-    radius: [190, 160],
-    standAt: [HEART[0] + 80, 840],
+    at: [HEART[0], HEART[1] - 10],
+    radius: [150, 150],
+    standAt: [HEART[0] + 30, HEART[1] - 55],
     use: async () => {
       beats++;
-      audio.play('bonk', { pitch: 0.4 });
-      await api.say(
-        beats === 1
-          ? [
-              { who: 'narrator', text: 'THE HEART. Authorized pumping only.' },
-              { who: 'narrator', text: 'It is a very early heart. Just a tube that squeezes.' },
-              {
-                who: 'narrator',
-                text: 'Ba-dum. It has been doing this all day. It does not get a break.',
-              },
-              { who: 'mito', text: '(muffled) Respect.' },
-            ]
-          : [{ who: 'narrator', text: 'Ba-dum. Ba-dum. Ba-dum. Still going.' }],
-      );
+      if (beats === 1) {
+        await api.say([
+          { who: 'narrator', text: 'A hole in the floor, with flaps. From down in it: ba-dum. Ba-dum.' },
+          { who: 'narrator', text: 'Every vein in the fish leads here, sooner or later.' },
+          { who: 'mito', text: '(muffled) It has been doing that all day. Respect.' },
+        ]);
+      }
+      api.travel('heart');
     },
   });
   api.addHotspot({

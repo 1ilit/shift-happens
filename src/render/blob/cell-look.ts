@@ -517,11 +517,12 @@ export const MAC_LOOK: CellLook = {
     { drawing: headset(), size: 0.7, at: [0, 1.3] },
     { drawing: badge(), size: 0.3, at: [0.4, 0.5] },
   ],
+  drawn: DRAWN.mac,
 };
 
 /**
- * Ruby, courier: a red blood cell. A plump red disc with a dimple in the middle (she
- * threw out her nucleus to make room for the job). Four hundred laps a day.
+ * Ruby, courier: a fish's red blood cell. A plump red oval with a nucleus in the middle
+ * (fish keep theirs), a courier bag across her front. Four hundred laps a day.
  */
 export const RUBY_LOOK: CellLook = {
   light: 0xf0707a,
@@ -539,6 +540,7 @@ export const RUBY_LOOK: CellLook = {
       at: [0, 0.5],
     },
   ],
+  drawn: DRAWN.ruby,
 };
 
 /** A platelet: a tiny pale chip of a cell. Facilities, but for leaks. Day crew. Sleepy. */
@@ -552,6 +554,7 @@ export const PLATELET_LOOK: CellLook = {
   blush: '#f0a080',
   antenna: null,
   extras: [],
+  drawn: DRAWN.platelet,
 };
 
 /**
@@ -571,6 +574,7 @@ export const BACTERIUM_LOOK: CellLook = {
     { drawing: tie('#4a6ac0'), size: 0.4, at: [0, 0.62] },
     { drawing: badge(), size: 0.22, at: [0.14, 0.42] },
   ],
+  drawn: DRAWN.bacterium,
 };
 
 /**
@@ -590,6 +594,7 @@ export const VIRUS_LOOK: CellLook = {
     { drawing: sunglasses(0.07, 0.045), size: 0.26, at: [0, 1.0] },
     { drawing: tie('#2a2533'), size: 0.34, at: [0, 0.55] },
   ],
+  drawn: DRAWN.virus,
 };
 
 /** Sales: a muscle cell. Long, striped, pink, and always tired by mid-afternoon. */
@@ -606,6 +611,7 @@ export const SALES_LOOK: CellLook = {
     { drawing: folds(0.4, 4, 0.05), size: 0.8, at: [0, 0.5], rotation: Math.PI / 2 },
     { drawing: tie('#3a3a6a'), size: 0.36, at: [0.25, 0.55] },
   ],
+  drawn: DRAWN.sales,
 };
 
 /**

@@ -62,6 +62,21 @@ export const ACHIEVEMENTS = {
   commute: { title: 'The Commute', description: 'Carry oxygen all the way round the fish.' },
   clot: { title: 'Team Building', description: 'Get the platelets to patch a leak.' },
   immune: { title: 'Immune Response', description: 'Show the consultant out.' },
+  heartstrings: {
+    title: 'Tug the Heartstrings',
+    description: 'Pull on the strings that hold the heart valves shut.',
+    hidden: true,
+  },
+  arrhythmia: {
+    title: 'Arrhythmia',
+    description: "Rush the heart's pacemaker until the whole fish races.",
+    hidden: true,
+  },
+  fishthoughts: {
+    title: 'Stream of Consciousness',
+    description: 'Listen in on everything the fish is thinking.',
+    hidden: true,
+  },
   pitch: { title: 'Synergy', description: 'Hear out the whole pitch.', hidden: true },
   smallstep: { title: 'One Small Step', description: 'Get Tik onto dry land.' },
   founder: { title: 'Meet the Founder', description: 'Have your final review.' },

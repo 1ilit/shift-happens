@@ -201,6 +201,18 @@ export const SOUNDS = {
   hat: (ctx, out, t, o) => {
     noise(ctx, out, t, { freq: 7500 * o.pitch, q: 1, duration: 0.035, volume: 0.035 * o.volume });
   },
+  /** A crash cymbal: a long bright wash of noise. */
+  crash: (ctx, out, t, o) => {
+    noise(ctx, out, t, {
+      freq: 9000 * o.pitch,
+      to: 5000,
+      type: 'highpass',
+      q: 0.5,
+      duration: 1.1,
+      volume: 0.07 * o.volume,
+    });
+    noise(ctx, out, t, { freq: 4200 * o.pitch, q: 0.7, duration: 0.25, volume: 0.05 * o.volume });
+  },
   /** ...a snare... */
   snare: (ctx, out, t, o) => {
     noise(ctx, out, t, { freq: 1800 * o.pitch, q: 0.8, duration: 0.13, volume: 0.13 * o.volume });
