@@ -10,7 +10,6 @@ import {
 } from '../../art/scenes/blood';
 import { circle, type Drawing } from '../../render/blob/blob-decals';
 import {
-  BACTERIUM_LOOK,
   HR_LOOK,
   MAC_LOOK,
   PLATELET_LOOK,
@@ -25,17 +24,19 @@ import type { SceneApi } from '../scene-api';
 import { dayCard } from '../shift';
 import type { Px } from '../walk';
 import { hop } from './moves';
+import { CLUES, OUTBREAK_TASKS, outbreak } from './outbreak';
 
 /**
  * Scene 6, "The Bloodstream" (Act 3, Wednesday, Security): the leaf fell into the sea, a
  * fish ate it, and he's been "acquired" along with it. It's the Cambrian Explosion: everyone's hiring,
  * and animals have blood now. He's in Security: the immune system.
  *
- * Day:
- * - Clock in. Mac the macrophage (Head of Security) runs a line-up: spot the one who
- *   isn't "self" (a bacterium with a hand-written SELF badge). Mac engulfs it.
- * - Ruby the courier (a red blood cell) is wiped out: carry oxygen from the gills to
- *   Sales (a muscle). Round the whole fish: the commute takes five hours.
+ * Day: "The Outbreak". Report to Mac (Head of Security, a macrophage): it's quiet;
+ * Wednesdays are always quiet. Then the alarm: something got in through a cut.
+ * - Follow the trail through the vein: the cut it came in by, the business card it
+ *   dropped, and Ruby, who saw it go by. Everything in the fish goes to the heart.
+ * - In the heart (side area): it's dug in on the ventricle floor, an infected spot.
+ *   Pop every copy of it before it scales (the minigame).
  * Five o'clock: Security does overtime.
  * Night:
  * - The thin bit of wall tears. Platelets are day crew, fast asleep in their bunks; Mito
@@ -48,17 +49,12 @@ import { hop } from './moves';
 const ENERGISED_SPEED = 1.15;
 const HR_SPOT: Px = [1520, 830];
 /** Behind the checkpoint desk. */
-const MAC_SPOT: Px = [CHECKPOINT[0] - 20, CHECKPOINT[1] - 24];
-/** The line-up, along the rope. */
-const LINEUP: readonly Px[] = [
-  [CHECKPOINT[0] + 230, 745],
-  [CHECKPOINT[0] + 330, 750],
-  [CHECKPOINT[0] + 430, 745],
-];
-/** Ruby's spot after the line-up: by the gills branch, catching her breath. */
+/** Mac stands out front of his desk, on its left, where you can see all of him. */
+const MAC_SPOT: Px = [CHECKPOINT[0] - 240, CHECKPOINT[1] + 70];
+/** Ruby, catching her breath (a witness): by the gills branch. */
 const RUBY_REST: Px = [960, 835];
-/** Sales stands at the end of the muscle fibre. */
-const SALES_SPOT: Px = [SALES[0] + 190, SALES[1] - 4];
+/** Sales stands just past the end of his muscle fibre, in front, where you can see him. */
+const SALES_SPOT: Px = [SALES[0] + 420, SALES[1] + 34];
 /** Where the platelets sleep: the bottom row of bunks (feet, and how high up they are). */
 const BUNK_LIFT = 72;
 const BUNK_SPOTS: readonly Px[] = [0, 1, 2].map((k) => [BUNKS[0] - 118 + k * 116, BUNKS[1] + 20]);
@@ -70,17 +66,16 @@ const PATCH: readonly Px[] = [
 ];
 const PATCH_LIFT = 190;
 
-const DAY_TASKS = [
-  { id: 'lineup', label: 'Security training (see Mac)' },
-  { id: 'oxygen', label: 'Help Ruby with the oxygen run' },
-] as const;
+const DAY_TASKS = OUTBREAK_TASKS;
+/** Where the clues are in the vein. */
+const CARD_SPOT: Px = [2560, 905];
 const NIGHT_TASKS = [
   { id: 'leak', label: 'Patch the leak' },
   { id: 'intruder', label: 'Find the intruder' },
 ] as const;
 
 /** Hours each task takes: 9 → 12 → 5 PM; overtime from 6 PM: → 10 PM → 5 AM. */
-const HOURS: Partial<Record<string, number>> = { lineup: 3, oxygen: 5, leak: 4, intruder: 7 };
+const HOURS: Partial<Record<string, number>> = { trail: 3, flush: 5, leak: 4, intruder: 7 };
 
 type Phase = 'arrived' | 'day' | 'night' | 'done';
 
@@ -97,7 +92,7 @@ export async function bloodScript(api: SceneApi): Promise<void> {
 
   let phase: Phase = 'arrived';
   const mac = addMac(api);
-  const lineup = addLineup(api, mac, () => phase === 'day');
+  addHunt(api, mac);
   const sales = addSales(api, mac, () => phase);
   const plates = addPlatelets(api, () => phase);
   addGills(api);
@@ -180,15 +175,19 @@ export async function bloodScript(api: SceneApi): Promise<void> {
   // Development: skipping ahead (?at=clocked|five|night|dawn).
   const skipTo = ['clocked', 'five', 'night', 'dawn'].indexOf(api.checkpoint ?? '');
   await api.arrived;
+  if (skipTo < 0) {
+    outbreak.stage = 'quiet';
+    outbreak.clues.clear();
+  }
   if (skipTo >= 0) {
     api.checklist.show('Wednesday', DAY_TASKS);
     api.shift.clockIn();
     phase = 'day';
   }
   if (skipTo >= 1) {
-    lineup.finish();
-    api.checklist.tick('lineup');
-    api.checklist.tick('oxygen');
+    outbreak.stage = 'flushed';
+    api.checklist.tick('trail');
+    api.checklist.tick('flush');
   }
   if (skipTo >= 2) {
     phase = 'night';
@@ -217,20 +216,21 @@ export async function bloodScript(api: SceneApi): Promise<void> {
         { who: 'hr', text: 'So: the leaf fell. Into the sea. A fish ate it. And you, with it.' },
         { who: 'hr', text: 'We call that an acquisition. You work for the fish now!' },
         { who: 'hr', text: 'This is its bloodstream. Very new. Very this-era.' },
-        { who: 'hr', text: "You're in Security. The immune system! Report to Mac." },
+        { who: 'hr', text: "You're in Security. The immune system! Report to Mac. By the desk." },
+        { who: 'hr', text: 'Do not worry. It is quiet. Wednesdays are always quiet.' },
         { who: 'chlo', text: '(muffled) It is DARK in here. No light! None! I am going to sleep.' },
         { who: 'mito', text: '(muffled) Finally, some peace. Goodnight, Chlo.' },
       ]);
       api.shift.clockIn();
       phase = 'day';
-      api.checklist.show('Wednesday', DAY_TASKS);
+      api.checklist.show('Wednesday', [{ id: 'report', label: 'Report to Mac' }]);
       await hr.pop(false);
     });
   }
 
   // Five o'clock: Security works overtime.
   if (skipTo < 2) {
-    await api.until(() => api.checklist.isDone('oxygen') && !api.isBusy());
+    await api.until(() => api.checklist.isDone('flush') && !api.isBusy());
     await api.cutscene(async () => {
       player.stop();
       audio.play('bell');
@@ -394,148 +394,156 @@ function addMac(api: SceneApi): Actor {
 }
 
 /**
- * Security training: three cells along the rope. A courier, a platelet, and a
- * "consultant": a bacterium with SELF written on its badge in crayon. Pick the one who
- * doesn't belong; Mac engulfs it. Then Ruby goes to catch her breath, and Pip to bed.
+ * The Outbreak, in the vein: Mac and the alarm, then the trail. Three clues (the cut it
+ * came in by, the business card it dropped, and Ruby, who saw it go by) point to the
+ * heart. Everything in the fish goes to the heart, sooner or later.
  */
-function addLineup(api: SceneApi, mac: Actor, open: () => boolean): { finish(): void } {
+function addHunt(api: SceneApi, mac: Actor): void {
   const { player } = api;
-  const ruby = api.addActor(RUBY_LOOK, LINEUP[0] ?? [0, 0], 72);
-  const pip = api.addActor(PLATELET_LOOK, LINEUP[1] ?? [0, 0], 73);
-  const bug = api.addActor(BACTERIUM_LOOK, LINEUP[2] ?? [0, 0], 74);
-  for (const a of [ruby, pip, bug]) {
-    a.facing = -1;
-    a.lookAt = () => [player.pos[0], player.pos[1] - 60];
-  }
-  bug.character.setMood('smug');
-  bug.restMood = 'smug';
-  let done = false;
+  const say = (...lines: string[]): Promise<void> =>
+    api.say(lines.map((text) => ({ who: 'narrator' as const, text })));
 
-  const finish = (): void => {
-    done = true;
-    bug.hide();
-    pip.hide();
-    ruby.pos = [...RUBY_REST];
-    ruby.facing = 1;
-    ruby.restMood = 'sleepy';
-    ruby.character.setMood('sleepy');
+  /** Mac's hint: a short nudge towards one clue still to find. */
+  const missingHint = (): string => {
+    const nudge: Record<(typeof CLUES)[number], string> = {
+      cut: 'Check the thin wall. Far right.',
+      card: 'Look down. Things get dropped.',
+      witness: 'Ask Ruby. She sees everything.',
+    };
+    const next = CLUES.find((c) => !outbreak.clues.has(c));
+    return next ? nudge[next] : 'Go.';
   };
 
-  const training = async (): Promise<void> => {
-    await api.say([
-      { who: 'mac', text: 'You the new hire? Mac. Head of Security. Macrophage.' },
-      { who: 'mac', text: "I don't fire people. I engulf them." },
-      { who: 'mac', text: 'Training. Line-up, by the rope. One of them is not one of us.' },
-      { who: 'mac', text: 'Everyone in this fish wears a little badge. MHC. Says "self".' },
-      { who: 'mac', text: 'Check the badges. Tell me who goes.' },
-    ]);
-    for (;;) {
-      const pick = await api.choose({ who: 'mac', text: 'Well? Who is not self?' }, [
-        'The red one (the courier)',
-        'The tiny one (the platelet)',
-        'The one in the tie (the "consultant")',
-      ]);
-      if (pick === 2) break;
-      await api.say(
-        pick === 0
-          ? [
-              { who: 'ruby', text: "Me?! I've done four hundred laps today! I'm SELF! Look!" },
-              { who: 'mac', text: 'Ruby is a courier. Badge checks out. Look again, rookie.' },
-            ]
-          : [
-              { who: 'plates', text: '(tiny) ...me? i am pip. i patch leaks. i am self.' },
-              { who: 'mac', text: 'Pip is a platelet. Day crew. Badge checks out. Look again.' },
-            ],
-      );
+  // Each clue still to find glows, softly, so you can spot it from along the vein.
+  const glows: [(typeof CLUES)[number], ReturnType<SceneApi['addGlow']>][] = [
+    ['cut', api.addGlow([WOUND[0], WOUND[1] + 40], [260, 220], 0xfff0c0)],
+    ['card', api.addGlow([CARD_SPOT[0], CARD_SPOT[1] + 10], [160, 110], 0xfff0c0)],
+    ['witness', api.addGlow([RUBY_REST[0], RUBY_REST[1] - 10], [200, 180], 0xfff0c0)],
+  ];
+  let t = 0;
+  api.onStep((dt) => {
+    t += dt;
+    for (const [clue, g] of glows) {
+      const on = outbreak.stage === 'trail' && !outbreak.clues.has(clue);
+      g.set(on ? 0.35 + Math.sin(t * 2.5) * 0.15 : 0);
+    }
+  });
+
+  const found = async (clue: (typeof CLUES)[number]): Promise<void> => {
+    if (outbreak.clues.has(clue)) return;
+    outbreak.clues.add(clue);
+    audio.play('pickup');
+    if (outbreak.clues.size < CLUES.length) {
+      await say(`That's a clue. (${outbreak.clues.size} of ${CLUES.length})`);
+      return;
     }
     await api.say([
-      { who: 'bacterium', text: 'Me? Ha! No. Look, my badge says SELF. In crayon. Official.' },
-      { who: 'mac', text: 'Real badges are not in crayon.' },
-      { who: 'bacterium', text: 'I am here to consult! On synergy! I have slides!' },
+      { who: 'narrator', text: 'A cut. A business card. A slimy thing with a tail, heading upstream.' },
+      { who: 'mito', text: '(muffled) Everything in this fish ends up at the heart. Sooner or later.' },
+      { who: 'mito', text: '(muffled) So does our "consultant".' },
+      { who: 'mac', text: '(on the radio) The heart. Good work, rookie. Get in there. Find it.' },
     ]);
-    // Mac comes round the desk and engulfs it.
-    await hop(api, mac, [bug.pos[0] - 30, bug.pos[1] + 4], 0);
-    audio.play('slurp', { pitch: 0.6 });
-    await bug.pop(false);
-    mac.character.boing(1.4);
-    await api.say([
-      { who: 'narrator', text: '*GULP*' },
-      { who: 'mac', text: 'Engulfed. Good eye, rookie.' },
-      {
-        who: 'mac',
-        text: 'Bacteria. Always "consulting". Get in through any cut. Watch the walls.',
-      },
-    ]);
-    api.achieve('bouncer');
-    await hop(api, mac, MAC_SPOT, 0);
-    mac.facing = 1;
-    api.checklist.tick('lineup');
-    await api.say([
-      { who: 'ruby', text: "Can I go? I've got a delivery. Oxygen. ...I'm SO tired." },
-      { who: 'plates', text: '(tiny) bedtime. day crew. night night.' },
-    ]);
-    await Promise.all([ruby.walkTo(RUBY_REST), pip.pop(false)]);
-    finish();
+    outbreak.stage = 'heart';
+    api.checklist.tick('trail');
   };
 
+  // Mac: the briefing, then the alarm.
   api.addHotspot({
     id: 'mac',
     cursor: 'talk',
     label: 'Mac (Security)',
     at: () => [mac.pos[0], mac.pos[1] - 120],
     radius: [110, 90],
-    standAt: [CHECKPOINT[0], CHECKPOINT[1] + 150],
+    standAt: [MAC_SPOT[0] - 150, MAC_SPOT[1] + 70],
     use: async () => {
-      if (!open() && !done) {
+      if (outbreak.stage === 'quiet') {
         await api.say([
-          { who: 'mac', text: 'Clock in first, rookie. Then we talk.' },
-          { who: 'mac', text: 'Time clock is back by the wall. Ba-dum. You hear it.' },
+          { who: 'mac', text: 'You the new hire? Mac. Head of Security. Macrophage.' },
+          { who: 'mac', text: "I don't fire people. I engulf them." },
+          { who: 'mac', text: 'Relax. It is quiet. Wednesdays are always qui-' },
         ]);
-        return;
-      }
-      if (!done) {
-        await training();
+        await api.cutscene(async () => {
+          audio.play('siren');
+          api.flash();
+          mac.character.boing(1.4);
+          mac.character.setMood('surprised');
+          await api.say([
+            { who: 'narrator', text: 'WEE-OO. WEE-OO. Every wall in the vein flashes red.' },
+            { who: 'mac', text: 'Breach. Something got in through a cut. This morning.' },
+            { who: 'mac', text: 'It is in here now. Moving. And it will not stay one of it for long.' },
+            { who: 'mac', text: 'Find it, rookie. Follow the trail. Start where it came in: the thin wall, by the bunks.' },
+          ]);
+          mac.character.setMood('determined');
+          outbreak.stage = 'trail';
+          api.checklist.tick('report');
+          api.checklist.show('Wednesday', DAY_TASKS);
+        });
         return;
       }
       await api.say([
-        api.shift.now === 'night'
-          ? {
-              who: 'mac',
-              text: 'Nights are when the trouble gets in. Keep your eye open. The one.',
-            }
-          : { who: 'mac', text: 'Ruby could use a hand. Courier work. Over by the gills.' },
+        {
+          who: 'mac',
+          text:
+            outbreak.stage === 'trail'
+              ? missingHint()
+              : outbreak.stage === 'heart'
+                ? 'The heart, rookie. Down the hole, front left. Go.'
+                : api.shift.now === 'night'
+                  ? 'Nights are when the trouble gets in. Keep your eye open. The one.'
+                  : 'Heart is clear. Good work, rookie.',
+        },
       ]);
     },
   });
-  for (const [who, actor, label] of [
-    ['ruby', ruby, 'Courier'],
-    ['plates', pip, 'Platelet'],
-    ['bacterium', bug, '"Consultant"'],
-  ] as const) {
-    api.addHotspot({
-      id: `lineup-${who}`,
-      cursor: 'talk',
-      label,
-      at: () => [actor.pos[0], actor.pos[1] - 50],
-      radius: [50, 50],
-      standAt: () => [actor.pos[0], actor.pos[1] + 100],
-      active: () => !done,
-      use: () =>
-        api.say(
-          who === 'ruby'
-            ? [{ who: 'ruby', text: 'Hi! Ruby. Courier. Red blood cell. Waiting on Mac.' }]
-            : who === 'plates'
-              ? [{ who: 'plates', text: '(tiny) hello. i am pip. i am sleepy.' }]
-              : [
-                  { who: 'bacterium', text: 'Hi! Consultant. Totally self. Look at my badge.' },
-                  { who: 'narrator', text: 'The badge says SELF. In crayon. The F is backwards.' },
-                ],
-        ),
-    });
-  }
 
-  // Ruby, after the line-up: out of breath, by the gills.
-  let courier: 'ask' | 'asked' | 'done' = 'ask';
+  // Clue: the cut, in the thin bit of wall by the bunks.
+  api.addHotspot({
+    id: 'clue-cut',
+    label: 'The thin wall',
+    at: [WOUND[0], WOUND[1] - 20],
+    radius: [110, 90],
+    standAt: [WOUND[0], 850],
+    use: async () => {
+      if (outbreak.stage !== 'trail') {
+        await say('A thin, pale patch of wall. Somebody should keep an eye on that.');
+        return;
+      }
+      await say(
+        'The thin wall. A fresh nick in it, already half healed. This is where it squeezed in.',
+        'Caught on the edge: a scrap of something stiff and olive. A bit of cell wall. Not ours.',
+      );
+      await found('cut');
+    },
+  });
+
+  // Clue: a business card, dropped on the floor.
+  const card = api.addPuppet([businessCard()], CARD_SPOT, [90, 60]);
+  api.onStep(() => {
+    card.visible = outbreak.stage === 'trail' && !outbreak.clues.has('card');
+  });
+  api.addHotspot({
+    id: 'clue-card',
+    label: 'A little card',
+    at: [CARD_SPOT[0], CARD_SPOT[1] - 20],
+    radius: [60, 40],
+    standAt: [CARD_SPOT[0] - 100, CARD_SPOT[1]],
+    active: () => outbreak.stage === 'trail' && !outbreak.clues.has('card'),
+    use: async () => {
+      await say(
+        'A business card, a bit slimy. "B. ACTERIUM. Growth Consultant. I SCALE."',
+        'On the back, in crayon: "meeting @ the heart. everything goes there eventually lol"',
+      );
+      await found('card');
+    },
+  });
+
+  // The witness: Ruby, the courier, catching her breath.
+  const ruby = api.addActor(RUBY_LOOK, RUBY_REST, 72);
+  ruby.facing = 1;
+  ruby.lookAt = () => [player.pos[0], player.pos[1] - 60];
+  ruby.shift = 'day';
+  ruby.restMood = 'sleepy';
+  ruby.character.setMood('sleepy');
   api.addHotspot({
     id: 'ruby',
     cursor: 'talk',
@@ -543,47 +551,43 @@ function addLineup(api: SceneApi, mac: Actor, open: () => boolean): { finish(): 
     at: () => [ruby.pos[0], ruby.pos[1] - 50],
     radius: [70, 50],
     standAt: () => [ruby.pos[0] + 140, ruby.pos[1] + 5],
-    active: () => done,
+    shift: 'day',
     use: async () => {
-      if (api.shift.now === 'night') {
-        await api.say([{ who: 'ruby', text: '(asleep, still moving) ...four hundred and one...' }]);
-        return;
-      }
-      if (courier === 'done' || api.checklist.isDone('oxygen')) {
+      if (outbreak.stage !== 'trail') {
         await api.say([
-          {
-            who: 'ruby',
-            text: 'You did the whole loop! For me! I could cry. I have no tear ducts.',
-          },
+          { who: 'ruby', text: 'Ruby. Courier. Oxygen. Four hundred laps today. I need five minutes. Just five.' },
         ]);
         return;
       }
-      if (courier === 'asked') {
-        await api.say([
-          {
-            who: 'ruby',
-            text: api.holding.has('o2')
-              ? 'Down to Sales! Front right, the stripy one! Go go go!'
-              : 'Oxygen from the gills, up the back there. Then down to Sales!',
-          },
-        ]);
-        return;
-      }
-      courier = 'asked';
       await api.say([
-        { who: 'ruby', text: "Hi again. Ruby. Courier. I carry oxygen. That's it. That's me." },
-        { who: 'ruby', text: 'I threw out my nucleus to make room for the job. No nucleus.' },
-        { who: 'ruby', text: 'No baggage! No weekend plans. No... anything, really.' },
-        { who: 'ruby', text: 'Four hundred laps today. I need five minutes. Just five.' },
-        { who: 'ruby', text: 'Could you do one run? O₂ from the gills, down to Sales.' },
-        { who: 'ruby', text: 'Sales is a muscle. Always tired after lunch. Always.' },
+        { who: 'ruby', text: 'Something slimy? With a tail? YES. It barged right past me!' },
+        { who: 'ruby', text: 'Said "love the energy" and swam off. Upstream. Towards the heart.' },
+        { who: 'ruby', text: 'Rude. I was doing lap four hundred and two.' },
       ]);
+      await found('witness');
     },
   });
-  return { finish };
 }
 
-/** The gills: pick up a bubble of oxygen (for Ruby's run). */
+/** A slightly slimy business card. */
+function businessCard(): Drawing {
+  return (pen) => {
+    const card = new Path2D();
+    card.roundRect(-0.36, -0.22, 0.72, 0.44, 0.05);
+    pen.solid(card, '#f4f0dc');
+    pen.solid(circle(0.22, 0.08, 0.06), '#c8cc84', false);
+    const lines = new Path2D();
+    lines.moveTo(-0.26, 0.08);
+    lines.lineTo(0.08, 0.08);
+    lines.moveTo(-0.26, -0.02);
+    lines.lineTo(0.16, -0.02);
+    lines.moveTo(-0.26, -0.11);
+    lines.lineTo(0.02, -0.11);
+    pen.line(lines, 2);
+  };
+}
+
+/** The way into the gills, up its branch. */
 function addGills(api: SceneApi): void {
   api.addHotspot({
     id: 'gills',
@@ -704,7 +708,7 @@ function addSales(api: SceneApi, mac: Actor, phase: () => Phase): { done(): void
     label: 'Sales (Muscle)',
     at: () => [sales.pos[0], sales.pos[1] - 60],
     radius: [90, 60],
-    standAt: [SALES[0] + 40, SALES[1]],
+    standAt: [SALES[0] + 290, SALES[1] + 30],
     use: async () => {
       if (phase() === 'night' && api.checklist.isDone('leak') && infected) {
         await pitch();
@@ -861,6 +865,8 @@ function addPlatelets(api: SceneApi, phase: () => Phase): { sleep(): void; patch
   api.addHotspot({
     id: 'wound',
     label: 'The wall',
+    // Night only: by day the same patch of wall is the trail's clue.
+    active: () => phase() === 'night' || patched,
     at: [WOUND[0], WOUND[1]],
     radius: [110, 90],
     standAt: [WOUND[0], 830],

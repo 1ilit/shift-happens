@@ -56,8 +56,12 @@ export interface CloseUpSpec {
   };
 }
 
-/** Drawing resolution: canvas pixels per model unit. */
-const PX_PER_UNIT = 360;
+/**
+ * Drawing resolution: canvas pixels per model unit. A close-up card shows at around 360
+ * CSS pixels per unit, so on a sharp (high-DPI) screen it's drawn at twice that, or the
+ * pencil grain and lettering get stretched and soft.
+ */
+const PX_PER_UNIT = Math.round(360 * Math.min(2, Math.max(1, window.devicePixelRatio || 1)));
 
 /**
  * A close-up: a paper card over the scene, showing a pencil drawing of something up close

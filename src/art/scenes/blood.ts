@@ -79,13 +79,13 @@ const GILLS_LANE = lane(
 );
 
 /** Sales (a muscle), down a branch at the front right. */
-export const SALES: Vec = [2950, 1010];
+export const SALES: Vec = [2950, 940];
 const SALES_LANE = lane(
   [
     [2850, 830],
-    [2880, 920],
-    [SALES[0] - 40, SALES[1]],
-    [SALES[0] + 60, SALES[1] + 5],
+    [2890, 900],
+    [SALES[0] + 120, SALES[1] + 20],
+    [SALES[0] + 300, SALES[1] + 30],
   ],
   72,
 );
@@ -244,9 +244,9 @@ function spindle(x: number, y: number, len: number, thick: number, tilt: number)
 function drawWallLayers(art: Art): void {
   const { rand, fill: ctx } = art;
   const w = art.width;
-  const externaFoot = waveLine(art, 222, 6, 260);
-  const mediaFoot = waveLine(art, 328, 4, 200, 1.3);
-  const laminaFoot = waveLine(art, 352, 5, 60, 0.4);
+  const externaFoot = waveLine(art, 112, 5, 260);
+  const mediaFoot = waveLine(art, 190, 4, 200, 1.3);
+  const laminaFoot = waveLine(art, 214, 5, 60, 0.4);
   const top: [number, number][] = [
     [-40, -40],
     [w + 40, -40],
@@ -256,9 +256,9 @@ function drawWallLayers(art: Art): void {
   art.solid(band(top, externaFoot), '#d9a48c', 0);
   ctx.save();
   ctx.lineCap = 'round';
-  for (let i = 0; i < 80; i++) {
+  for (let i = 0; i < 40; i++) {
     const x = rand() * w;
-    const y = 12 + rand() * 190;
+    const y = 8 + rand() * 90;
     const len = 80 + rand() * 120;
     ctx.strokeStyle = rand() < 0.7 ? 'rgba(250, 224, 204, 0.45)' : 'rgba(140, 70, 66, 0.18)';
     ctx.lineWidth = 2 + rand() * 2;
@@ -269,36 +269,36 @@ function drawWallLayers(art: Art): void {
   }
   ctx.restore();
   // Fibroblasts: small dark elongated nuclei, scattered.
-  for (let i = 0; i < 22; i++) {
+  for (let i = 0; i < 10; i++) {
     const x = rand() * w;
-    const y = 20 + rand() * 180;
+    const y = 14 + rand() * 80;
     art.solid(spindle(x, y, 26 + rand() * 12, 5, (rand() - 0.5) * 0.4), '#8a3a46', 1);
   }
   // A tiny vessel feeding the wall itself, winding along, with a branch.
   const vasa = new Path2D();
-  vasa.moveTo(-20, 80);
-  for (let x = 0; x <= w + 20; x += 140) vasa.lineTo(x, 78 + Math.sin(x / 380) * 26);
+  vasa.moveTo(-20, 44);
+  for (let x = 0; x <= w + 20; x += 140) vasa.lineTo(x, 44 + Math.sin(x / 380) * 14);
   art.outline(vasa, 20, '#6a1e2e');
   art.outline(vasa, 13, '#c8404e');
   art.outline(vasa, 3, 'rgba(250, 180, 180, 0.6)');
   for (const bx of [900, 2300, 3600]) {
-    const by = 78 + Math.sin(bx / 380) * 26;
+    const by = 44 + Math.sin(bx / 380) * 14;
     const branch = new Path2D();
     branch.moveTo(bx, by);
-    branch.quadraticCurveTo(bx + 60, by + 30, bx + 110, by + 48);
+    branch.quadraticCurveTo(bx + 50, by + 16, bx + 90, by + 26);
     art.outline(branch, 12, '#6a1e2e');
     art.outline(branch, 7, '#c8404e');
   }
   // A nerve bundle running along the outside: a cream cable, its fascicles inside.
   const nerve = new Path2D();
-  nerve.moveTo(-20, 168);
-  for (let x = 0; x <= w + 20; x += 160) nerve.lineTo(x, 168 + Math.sin(x / 520 + 1) * 10);
+  nerve.moveTo(-20, 88);
+  for (let x = 0; x <= w + 20; x += 160) nerve.lineTo(x, 88 + Math.sin(x / 520 + 1) * 6);
   art.outline(nerve, 26, '#7a5a3a');
   art.outline(nerve, 20, '#f0dca8');
   for (const dy of [-5, 0, 5]) {
     const strand = new Path2D();
-    strand.moveTo(-20, 168 + dy);
-    for (let x = 0; x <= w + 20; x += 160) strand.lineTo(x, 168 + dy + Math.sin(x / 520 + 1) * 10);
+    strand.moveTo(-20, 88 + dy);
+    for (let x = 0; x <= w + 20; x += 160) strand.lineTo(x, 88 + dy + Math.sin(x / 520 + 1) * 6);
     art.outline(strand, 1.4, 'rgba(160, 120, 70, 0.6)');
   }
   // The external elastic lamina: a thin pale wavy line at its foot.
@@ -306,8 +306,8 @@ function drawWallLayers(art: Art): void {
 
   // Tunica media: smooth muscle, spindle cells in staggered rows.
   art.solid(band(externaFoot, mediaFoot), '#b8485a', 0);
-  for (let row = 0; row < 4; row++) {
-    const y = 240 + row * 22;
+  for (let row = 0; row < 3; row++) {
+    const y = 132 + row * 22;
     let x = -60 + (row % 2) * 55 + rand() * 30;
     while (x < w + 60) {
       const len = 90 + rand() * 50;
@@ -324,7 +324,7 @@ function drawWallLayers(art: Art): void {
   art.solid(band(mediaFoot, laminaFoot), '#f6d2cc', 2);
   for (let i = 0; i < 30; i++) {
     const x = rand() * w;
-    art.solid(ellipsePath(x, 340 + Math.sin(x / 60 + 0.4) * 4, 5, 3), '#d88a8e', 0);
+    art.solid(ellipsePath(x, 202 + Math.sin(x / 60 + 0.4) * 4, 5, 3), '#d88a8e', 0);
   }
 }
 
@@ -345,9 +345,9 @@ function drawVesselWall(art: Art): void {
   const w = art.width;
   const wall = new Path2D();
   // Its top tucks right under the elastic lamina (the same wave), so there's no seam.
-  wall.moveTo(-40, 350);
+  wall.moveTo(-40, 212);
   for (let x = -40; x <= w + 40; x += 24) {
-    wall.lineTo(x, 349 + Math.sin(x / 60 + 0.4) * 5 + Math.sin(x / (60 * 0.37) + 0.8) * 1.5);
+    wall.lineTo(x, 211 + Math.sin(x / 60 + 0.4) * 5 + Math.sin(x / (60 * 0.37) + 0.8) * 1.5);
   }
   wall.lineTo(w + 20, 640);
   wall.lineTo(-20, 640);
@@ -355,35 +355,70 @@ function drawVesselWall(art: Art): void {
   art.solid(wall, '#e88684', 3);
   // The lining (endothelium): flat cells laid like cobbles, stretched along the flow,
   // each with its nucleus bulging in the middle (lit on top, a shadow under).
-  for (let row = 0; row < 4; row++) {
-    const y = 402 + row * 62;
-    let x = -60 + (row % 2) * 70 + rand() * 40;
+  // Packed tight, nine rows deep, each cell nudged up against the ones round it.
+  for (let row = 0; row < 9; row++) {
+    const cyRow = 240 + row * 45;
+    let x = -60 + (row % 2) * 50 + rand() * 30;
     while (x < w + 60) {
-      const len = 120 + rand() * 90;
-      const [cx, cy] = [x + len / 2, y + 26 + (rand() - 0.5) * 8];
+      const len = 96 + rand() * 54;
+      const [cx, cy] = [x + len / 2, cyRow + (rand() - 0.5) * 6];
       if (
-        Math.hypot(cx - CAPILLARY[0], cy - CAPILLARY[1] - 80) > 150 &&
-        Math.hypot(cx - WOUND[0], cy - WOUND[1]) > 110
+        Math.hypot((cx - CAPILLARY[0]) * 0.8, cy - CAPILLARY[1] - 90) > 70 &&
+        Math.hypot(cx - WOUND[0], cy - WOUND[1]) > 100
       ) {
         const tone = ['#f2a29c', '#ee9a94', '#f4aaa2', '#ec948e'][Math.floor(rand() * 4)] ?? '#f2a29c';
-        art.solid(lumpyPath(cx, cy, len / 2 - 6, 24 + rand() * 6, rand, 9), tone, 1.4);
+        art.solid(lumpyPath(cx, cy, len / 2 + 2, 27 + rand() * 5, rand, 8), tone, 1.4);
         const nx = cx + (rand() - 0.5) * len * 0.3;
-        art.solid(ellipsePath(nx + 2, cy + 6, 22, 9), 'rgba(120, 30, 50, 0.25)', 0);
-        art.solid(ellipsePath(nx, cy, 21, 11), '#b4506a', 1.2);
-        art.solid(ellipsePath(nx - 6, cy - 4, 8, 3.5), 'rgba(255, 220, 225, 0.55)', 0);
+        art.solid(ellipsePath(nx + 2, cy + 5, 18, 9), 'rgba(120, 30, 50, 0.25)', 0);
+        art.solid(ellipsePath(nx, cy, 17, 11), '#b4506a', 1.2);
+        art.solid(ellipsePath(nx - 5, cy - 4, 6.5, 3.5), 'rgba(255, 220, 225, 0.55)', 0);
       }
-      x += len - 4;
+      x += len - 10;
     }
   }
   // The capillary he squeezes in through.
   art.solid(ellipsePath(CAPILLARY[0], CAPILLARY[1] + 90, 70, 50), '#5a1a2c', 3);
-  // The worn patch: thin and pale, already cracking.
-  art.solid(lumpyPath(WOUND[0], WOUND[1], 90, 60, rand, 12), '#fad0c4', 2);
-  const cracks = new Path2D();
-  cracks.moveTo(WOUND[0] - 40, WOUND[1] - 20);
-  cracks.lineTo(WOUND[0] - 5, WOUND[1] + 6);
-  cracks.lineTo(WOUND[0] + 30, WOUND[1] - 12);
-  art.outline(cracks, 1.6);
+  // The worn patch: thin and pale, with a real crack through it (where something got
+  // in): a dark jagged split, its edges pulled apart, and a scrap of olive cell wall
+  // snagged on one side.
+  const [wx, wy] = WOUND;
+  art.solid(lumpyPath(wx, wy, 100, 66, rand, 12), '#fad0c4', 2);
+  const zig: [number, number][] = [
+    [-70, -26],
+    [-42, -6],
+    [-30, -30],
+    [-6, 4],
+    [8, -22],
+    [32, 10],
+    [48, -10],
+    [72, 14],
+  ];
+  const split = new Path2D();
+  zig.forEach(([dx, dy], k) => (k === 0 ? split.moveTo(wx + dx, wy + dy) : split.lineTo(wx + dx, wy + dy)));
+  for (let k = zig.length - 1; k >= 0; k--) {
+    const [dx, dy] = zig[k] ?? [0, 0];
+    const open = 7 * Math.sin((k / (zig.length - 1)) * Math.PI);
+    split.lineTo(wx + dx + 2, wy + dy + 4 + open);
+  }
+  split.closePath();
+  art.solid(split, '#3a0814', 2.4);
+  // Hairline cracks running off it.
+  const hair = new Path2D();
+  hair.moveTo(wx - 42, wy - 6);
+  hair.lineTo(wx - 58, wy + 24);
+  hair.moveTo(wx + 32, wy + 10);
+  hair.lineTo(wx + 40, wy + 38);
+  hair.moveTo(wx + 8, wy - 22);
+  hair.lineTo(wx + 18, wy - 48);
+  art.outline(hair, 1.8);
+  // The snagged scrap of cell wall.
+  const scrap = new Path2D();
+  scrap.moveTo(wx + 44, wy - 2);
+  scrap.lineTo(wx + 66, wy - 14);
+  scrap.lineTo(wx + 72, wy + 4);
+  scrap.lineTo(wx + 54, wy + 10);
+  scrap.closePath();
+  art.solid(scrap, '#9aa050', 2);
 }
 
 /**

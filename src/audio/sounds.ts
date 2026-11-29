@@ -175,6 +175,28 @@ export const SOUNDS = {
       delay: 0.32,
     });
   },
+  /** An alarm: a two-tone siren, WEE-OO WEE-OO WEE-OO. */
+  siren: (ctx, out, t, o) => {
+    for (let k = 0; k < 3; k++) {
+      const at = k * 0.8;
+      for (const [from, to, delay] of [
+        [640, 980, at],
+        [980, 620, at + 0.4],
+      ] as const) {
+        tone(ctx, out, t, {
+          freq: from * o.pitch,
+          to: to * o.pitch,
+          duration: 0.42,
+          attack: 0.18,
+          delay,
+          volume: 0.09 * o.volume,
+          type: 'sawtooth',
+          cutoff: 2200,
+          detune: 8,
+        });
+      }
+    }
+  },
   /** A vent erupting: a rising whoosh. */
   erupt: (ctx, out, t, o) => {
     noise(ctx, out, t, {

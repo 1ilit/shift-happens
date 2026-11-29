@@ -220,6 +220,9 @@ export class Actor {
       this.duty = target;
       return;
     }
+    // Already there: stay put. (Without this, at exactly 1 it took a step down and back up
+    // every other frame, and everyone standing still shimmered in and out of size.)
+    if (this.duty === target) return;
     const step = dt / DUTY_FADE;
     this.duty = target > this.duty ? Math.min(1, this.duty + step) : Math.max(0, this.duty - step);
   }

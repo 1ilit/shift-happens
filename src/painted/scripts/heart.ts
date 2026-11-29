@@ -1,8 +1,10 @@
 import { audio } from '../../audio/audio';
 import { HEART_SPOTS } from '../../art/scenes/heart';
 import { circle, ellipse, type Drawing } from '../../render/blob/blob-decals';
+import { BLOB_DRAWINGS } from '../../render/blob/drawn-cast';
+import { outbreakCloseUp } from '../minigames/outbreak';
 import type { SceneApi } from '../scene-api';
-import { hop } from './moves';
+import { outbreak } from './outbreak';
 
 /**
  * Inside the fish's heart, free to wander: in at the top left, through the sinus venosus
@@ -41,12 +43,9 @@ export async function heartScript(api: SceneApi): Promise<void> {
     const ph = t % BEAT;
     return ph < 0.25 ? Math.sin((ph / 0.25) * Math.PI) ** 2 : 0;
   };
-  /** Where in the beat it is: the ventricle is squeezing for the first third of it. */
-  const squeezing = (): boolean => t % BEAT < BEAT * 0.35;
+  addIntruder(api);
   addPacemaker(api, heart, beat);
   addLapper(api, beat);
-  addCardio(api, squeezing);
-  addBounce(api);
 
   const S = HEART_SPOTS;
   const spot = (
@@ -119,10 +118,17 @@ export async function heartScript(api: SceneApi): Promise<void> {
     'A shock absorber, so the gills don\'t get a hammering. The way out is at the end.',
   ]);
 
+  // Development: straight into the hunt (?scene=heart&at=hunt).
+  if (api.checkpoint === 'hunt') outbreak.stage = 'heart';
   await api.arrived;
   await say(
     'You drop in through the flaps. Ba-dum. Ba-dum. It is very loud in here.',
-    'You are inside the heart. Along, into the big room, out the other side. Have a look round.',
+    ...(outbreak.stage === 'heart'
+      ? [
+          'Somewhere in here: the intruder. Hiding, riding the beat.',
+          'Somebody in here must have seen it go by.',
+        ]
+      : ['You are inside the heart. Along, into the big room, out the other side. Have a look round.']),
   );
 
   // Off the end of the bulbus: out to the gills, with the next beat.
@@ -216,6 +222,22 @@ function addPacemaker(
       const say = (...lines: string[]): Promise<void> =>
         api.say(lines.map((text) => ({ who: 'narrator' as const, text })));
       fill();
+      // On the hunt: he saw it go by.
+      if (outbreak.stage === 'heart') {
+        await say(
+          'Ba-da-da-da-dum... CRASH. A cell behind a full drum kit, shades on, indoors.',
+          '"Pace. Pacemaker. Slimy guy in a tie? Yeah. Set up shop on the ventricle floor."',
+          '"Whole patch went red and puffy round him. Go get him, rookie. I\'ll keep time."',
+        );
+        heart.rate = Math.min(2.4, heart.rate + 0.5);
+        heart.racing = 12;
+        if (heart.rate >= 2) api.achieve('arrhythmia');
+        return;
+      }
+      if (outbreak.stage === 'flushed' && pokes > 1) {
+        await say('"Did we get him? We got him. Rock and roll, rookie."');
+        return;
+      }
       if (pokes === 1) {
         await say(
           'Ba-da-da-da-dum... CRASH. A cell behind a full drum kit, shades on, indoors.',
@@ -430,77 +452,100 @@ function lapCell(): Drawing {
 }
 
 /**
- * Down in the ventricle: a heart muscle cell, working out. One rep per beat, forever.
- * Heart muscle cells are hardly ever replaced: hired once, for life. No days off.
+ * The intruder, dug in on the ventricle floor (only on the hunt): a red, swollen,
+ * infected spot (inflammation), with the consultant peeking out of it. Go in and take
+ * him out before he scales (the minigame).
  */
-function addCardio(api: SceneApi, squeezing: () => boolean): void {
+function addIntruder(api: SceneApi): void {
   const at: [number, number] = [2240, 930];
-  // Drawn a size up (the frame's units are fixed), so he reads from across the room.
-  const big = (d: Drawing): Drawing => (pen) => pen.at(0, -0.25, () => d(pen), 0, 1.35);
-  const guy = api.addPuppet([big(cardio(false)), big(cardio(true))], at, [190, 200]);
-  api.onStep(() => guy.show(squeezing() ? 1 : 0));
-  let talks = 0;
+  // Drawn a size up (the frame's units are fixed), so it reads from across the room.
+  const big = (d: Drawing): Drawing => (pen) => pen.at(0, -0.2, () => d(pen), 0, 1.45);
+  const spot = api.addPuppet([big(infectedSpot(0)), big(infectedSpot(1))], at, [400, 330]);
+  let peek = 0;
+  api.onStep((dt) => {
+    peek += dt;
+    spot.visible = outbreak.stage === 'heart';
+    // Mostly ducked down; every few seconds he pops up to have a look.
+    spot.show(peek % 3.2 < 0.9 ? 1 : 0);
+    const swell = 1 + Math.sin(peek * 2.2) * 0.015;
+    spot.scale(swell, swell);
+  });
+  let tries = 0;
   api.addHotspot({
-    id: 'cardio',
-    cursor: 'talk',
-    label: 'Someone lifting',
-    at: [at[0], at[1] - 70],
-    radius: [70, 80],
-    standAt: [at[0] - 150, 935],
-    use: () => {
-      talks++;
-      const lines =
-        talks === 1
-          ? [
-              '"Hup. Hup. Hup." A heart muscle cell, lifting. One rep every beat.',
-              '"I\'m in Cardio. Get it? Nobody gets it."',
-              '"Never missed a rep. Never had a day off. They hired me once, for life."',
-              { who: 'you' as const, text: '...', mood: 'sad' as const },
-            ]
-          : ['"Hup. Hup. Still going. Do not count. I lost count in the Cambrian."'];
-      return api.say(lines.map((l) => (typeof l === 'string' ? { who: 'narrator' as const, text: l } : l)));
+    id: 'intruder',
+    label: 'A swollen spot',
+    at: [at[0], at[1] - 120],
+    radius: [180, 120],
+    standAt: [at[0] - 230, 935],
+    active: () => outbreak.stage === 'heart',
+    use: async () => {
+      tries++;
+      if (tries === 1) {
+        await api.say([
+          { who: 'narrator', text: 'A hot, red, puffy patch of floor. Inflamed. Something has moved in.' },
+          { who: 'bacterium', text: 'Oh! Hi! B. Acterium. Growth consultant. Here to help you scale.' },
+          { who: 'bacterium', text: 'Watch. I do it myself. Every few minutes. Two of me. Then four...' },
+          { who: 'you', text: '...', mood: 'determined' },
+        ]);
+      }
+      const game = outbreakCloseUp();
+      await api.closeUp(game.spec);
+      if (!game.done()) {
+        await api.say([{ who: 'narrator', text: 'He is still in there. Scaling.' }]);
+        return;
+      }
+      outbreak.stage = 'flushed';
+      api.checklist.tick('flush');
+      await api.say([
+        { who: 'narrator', text: 'The last one pops. The swelling goes down, slowly. The floor stops being angry.' },
+        { who: 'mac', text: '(on the radio) Heart says it is clear. Nice work, rookie.' },
+        { who: 'mac', text: '(on the radio) Come on back. And wash your hands.' },
+      ]);
     },
   });
 }
 
-/** A striped pink muscle cell with a dumbbell: down, or up over its head. */
-function cardio(up: boolean): Drawing {
+/**
+ * An infected spot: red and swollen (inflammation: the area flushes and puffs up),
+ * flecked with pus, split on top, and the consultant in it, drawn just as he is
+ * everywhere else. Frame 0 he's ducked down to his eyes; frame 1 he's up for a look.
+ */
+function infectedSpot(frame: number): Drawing {
   return (pen) => {
-    pen.solid(ellipse(0, -0.25, 0.42, 0.38), '#ec8a90');
-    for (let k = 0; k < 4; k++) {
-      const stripe = new Path2D();
-      stripe.moveTo(-0.24 + k * 0.16, -0.55);
-      stripe.lineTo(-0.22 + k * 0.16, 0.0);
-      pen.line(stripe, 2);
+    const SKIN = '#e66a76';
+    const SPLIT = 0.0;
+    const dome = (cx: number, cy: number, rx: number, up: number, down: number, lumps: number, cap = Infinity): Path2D => {
+      const p = new Path2D();
+      for (let k = 0; k <= 48; k++) {
+        const t = (k / 48) * Math.PI * 2;
+        const ry = Math.sin(t) > 0 ? up : down;
+        const r = 1 + Math.sin(t * 5 + 0.7) * lumps + Math.sin(t * 9) * lumps * 0.5;
+        const x = cx + Math.cos(t) * rx * r;
+        const y = Math.min(cap, cy + Math.sin(t) * ry * r);
+        if (k === 0) p.moveTo(x, y);
+        else p.lineTo(x, y);
+      }
+      p.closePath();
+      return p;
+    };
+    // Angry red flush, spreading round it.
+    pen.solid(dome(0, -0.6, 1.2, 0.42, 0.34, 0.06), '#a8303f', false);
+    // The swelling, behind him; the split in its top.
+    pen.solid(dome(0, -0.55, 0.92, 0.62, 0.3, 0.035), SKIN);
+    pen.solid(ellipse(0, SPLIT, 0.34, 0.09), '#3a0e18');
+    // The consultant, the real one, standing down in the split.
+    const s = 0.8;
+    const feet = frame ? -0.12 : -0.28;
+    pen.at(0, feet + 0.56 * s, () => BLOB_DRAWINGS.bacterium(pen), 0, s);
+    // The swelling's near side, in front of him (cut flat at the split, which makes its lip).
+    pen.solid(dome(0, -0.55, 0.92, 0.62, 0.3, 0.035, SPLIT), SKIN);
+    pen.solid(ellipse(-0.34, -0.22, 0.26, 0.1), '#f4a4a6', false);
+    for (const [x, y, r] of [
+      [-0.58, -0.48, 0.045],
+      [0.6, -0.4, 0.055],
+      [0.34, -0.62, 0.035],
+    ] as const) {
+      pen.solid(circle(x, y, r), '#e8d27a');
     }
-    pen.solid(circle(-0.1, -0.12, 0.03), '#2a1018', false);
-    pen.solid(circle(0.1, -0.12, 0.03), '#2a1018', false);
-    const y = up ? 0.42 : -0.05;
-    const bar = new Path2D();
-    bar.rect(-0.5, y - 0.02, 1.0, 0.04);
-    pen.solid(bar, '#5a5060');
-    for (const side of [-1, 1]) pen.solid(ellipse(side * 0.5, y, 0.07, 0.12), '#3a3440');
   };
 }
-
-/** The bulbus is elastic: its floor is a trampoline. Click it and bounce. */
-function addBounce(api: SceneApi): void {
-  const { player } = api;
-  let bounces = 0;
-  api.addHotspot({
-    id: 'bounce',
-    label: 'Stretchy floor',
-    at: [2760, 760],
-    radius: [140, 40],
-    standAt: [2760, 730],
-    use: async () => {
-      bounces++;
-      audio.play('boing', { pitch: 0.7 + Math.random() * 0.3 });
-      await hop(api, player, [...player.pos], 260);
-      player.character.boing(1.2);
-      if (bounces === 1) await api.say([{ who: 'narrator', text: 'BOING. It is elastic. It gives, and gives you back.' }]);
-      else if (bounces === 5) await api.say([{ who: 'mito', text: '(muffled) I am going to be sick. Inside you.' }]);
-    },
-  });
-}
-

@@ -1490,21 +1490,13 @@ function nameBadge(pen: DecalPen, x: number, y: number, word?: string, tilt = 0)
 }
 
 /**
- * Mac, Head of Security: a macrophage. Big, pale lilac, lumpy at the sides where his
- * pseudopods bulge (he engulfs people), sunglasses on indoors, a headset, a badge.
+ * Mac, Head of Security: a macrophage. Big, pale lilac (he engulfs people), sunglasses on indoors, a headset, a badge.
  */
 const blobMac: Drawing = (pen) => {
   const [w, h] = [1.16, 0.98];
   shadow(pen, 0.42);
   const BODY = '#cdb8ec';
   const DEEP = '#8e76c0';
-  // Pseudopods, bulging out at his sides.
-  for (const [x, y, r] of [
-    [-0.4, -0.42, 0.11],
-    [0.41, -0.46, 0.1],
-    [-0.36, -0.25, 0.07],
-  ] as const)
-    shaded(pen, ellipse(x, up(y, h), r, r * 0.8), BODY);
   shaded(pen, gumdrop(w, h), BODY);
   freckles(pen, -0.2, up(-0.45, h), mix(BODY, DEEP, 0.5));
   freckles(pen, 0.22, up(-0.36, h), mix(BODY, DEEP, 0.4));
@@ -1674,6 +1666,67 @@ const blobSales: Drawing = (pen) => {
   necktie(pen, 0.04, up(-0.3, h), '#3a3a6a');
 };
 
+/**
+ * A white blood cell (a neutrophil): pale lilac, its nucleus showing through in three
+ * lobes, and fine specks (granules) all over. Security, like Mac, but junior.
+ */
+const blobNeutrophil: Drawing = (pen) => {
+  const [w, h] = [0.98, 0.96];
+  shadow(pen, 0.34);
+  const BODY = '#ddd0f2';
+  const DEEP = '#8e70c4';
+  shaded(pen, gumdrop(w, h), BODY);
+  for (const [x, y, r] of [
+    [-0.12, -0.42, 0.065],
+    [0.0, -0.48, 0.07],
+    [0.13, -0.42, 0.062],
+  ] as const)
+    pen.solid(circle(x, up(y, h), r), mix(BODY, DEEP, 0.55), false);
+  freckles(pen, -0.2, up(-0.3, h), mix(BODY, DEEP, 0.35));
+  freckles(pen, 0.22, up(-0.28, h), mix(BODY, DEEP, 0.35));
+  face(pen, 0, up(-0.16, h), { blush: '#c8a8e8', apart: 0.075 });
+};
+
+/**
+ * A nerve cell: cream, a few branching dendrites reaching up off its head like antlers,
+ * and its long axon trailing off behind. IT, basically.
+ */
+const blobNerve: Drawing = (pen) => {
+  const [w, h] = [0.9, 0.92];
+  shadow(pen, 0.32);
+  const BODY = '#f2dfae';
+  const DEEP = '#b08a4a';
+  const top = up(0.1, h);
+  for (const [x, lean] of [
+    [-0.12, -0.12],
+    [0.12, 0.12],
+  ] as const) {
+    const stem: Vec[] = [
+      [x, top - 0.04],
+      [x + lean * 0.5, top + 0.08],
+      [x + lean, top + 0.14],
+    ];
+    mark(pen, stem, DEEP, 0.026);
+    mark(
+      pen,
+      [
+        [x + lean * 0.5, top + 0.08],
+        [x + lean * 0.5 - Math.sign(lean) * 0.05, top + 0.16],
+      ],
+      DEEP,
+      0.018,
+    );
+  }
+  pen.solid(
+    strand([0.2, GROUND + 0.06], [0.36, GROUND + 0.0], [0.48, GROUND + 0.05], 0.03, 0.014),
+    DEEP,
+    false,
+  );
+  shaded(pen, gumdrop(w, h), BODY);
+  freckles(pen, -0.16, up(-0.42, h), mix(BODY, DEEP, 0.4));
+  face(pen, 0, up(-0.16, h), { blush: '#e8a888', apart: 0.07 });
+};
+
 /** The blob cast (everyone but him, Gary and Mito). */
 export const BLOB_DRAWINGS = {
   hr: blobHr,
@@ -1698,6 +1751,8 @@ export const BLOB_DRAWINGS = {
   bacterium: blobBacterium,
   virus: blobVirus,
   sales: blobSales,
+  neutrophil: blobNeutrophil,
+  nerve: blobNerve,
 } as const;
 
 // ---- Into the game ----

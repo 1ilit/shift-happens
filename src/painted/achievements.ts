@@ -58,7 +58,7 @@ export const ACHIEVEMENTS = {
     description: 'Work your first night shift: clean up with Lyso, and get Dennis his printout.',
   },
   chlo: { title: 'Going Green', description: 'Take on a chloroplast. Mito is thrilled.' },
-  bouncer: { title: 'Not On The List', description: 'Spot the intruder in the line-up.' },
+  bouncer: { title: 'Not On The List', description: 'Get through a shift on the door.' },
   commute: { title: 'The Commute', description: 'Carry oxygen all the way round the fish.' },
   clot: { title: 'Team Building', description: 'Get the platelets to patch a leak.' },
   immune: { title: 'Immune Response', description: 'Show the consultant out.' },

@@ -997,7 +997,7 @@ export function repairCloseUp(): { spec: CloseUpSpec; done: () => boolean } {
 }
 
 /** Canvas pixels per close-up unit for the pencilled sprites (the card's own density). */
-const SPRITE_PX = 360;
+const SPRITE_PX = 720;
 /** Close-up units per D1 drawing unit (so a D1 body is about 0.24 across). */
 const D1_SCALE = 0.235 / D1_BODY[0];
 

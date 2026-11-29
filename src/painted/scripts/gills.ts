@@ -23,25 +23,7 @@ export async function gillsScript(api: SceneApi): Promise<void> {
         'Thin plates, stacked up every filament. The sea on one side, the blood on the other.',
         'One cell apart. The oxygen just soaks across.',
       ];
-      if (
-        api.checklist.isDone('oxygen') ||
-        api.holding.has('o2') ||
-        !api.checklist.isDone('lineup')
-      ) {
-        await say(...lines);
-        return;
-      }
-      if (!api.holding.empty) {
-        await say('Your pseudopods are full.');
-        return;
-      }
-      api.holding.take('o2', 'A bubble of oxygen');
-      await api.say([
-        { who: 'narrator', text: lines[1] ?? '' },
-        { who: 'narrator', text: 'You hug a bubble of O₂. It fizzes against you.' },
-        { who: 'mito', text: '(muffled) Ooh. Is that oxygen? Bring that closer.' },
-        { who: 'narrator', text: 'Now: Sales. Back out, and down the branch.' },
-      ]);
+      await say(...lines);
     },
   });
 
