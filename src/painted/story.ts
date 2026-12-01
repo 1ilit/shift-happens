@@ -2,7 +2,8 @@ import type { Scene, SceneManager } from '../core/scene';
 import type { GameContext } from '../game-context';
 import type { Pointer } from '../systems/pointer';
 import { Achievements } from './achievements';
-import { installSoundButton } from '../ui/sound-button';
+import { Settings } from '../ui/settings';
+import { showTitleScreen } from './title-screen';
 import { warmPortraits } from './cast';
 import { Checklist } from './checklist';
 import { Holding } from './holding';
@@ -64,6 +65,7 @@ export class Story {
   private readonly holding: Holding;
   private readonly shift: ShiftClock;
   private readonly career: Career;
+  private readonly settings: Settings;
   /** Scenes still in play (the current main scene, kept while visiting a side area). */
   private readonly live = new Map<SceneId, PaintedScene>();
   private busy = false;
@@ -82,15 +84,17 @@ export class Story {
     this.career = new Career();
     listenForKonamiCode(() => this.achievements.unlock('konami'));
     warmPortraits();
-    installSoundButton(ui.overlay);
+    this.settings = new Settings(ui.overlay, this.achievements);
   }
 
-  /** From the very beginning: the crawl, then scene 1 (drawn while the crawl plays). */
+  /** From the very beginning: the start screen, then the crawl, then scene 1. */
   start(): void {
-    const first = this.scene('vent');
-    this.scenes.switchTo(
-      new IntroCrawl(this.ctx, this.ui.overlay, () => this.scenes.switchTo(first)),
-    );
+    showTitleScreen(this.ui.overlay, this.settings, () => {
+      const first = this.scene('vent');
+      this.scenes.switchTo(
+        new IntroCrawl(this.ctx, this.ui.overlay, () => this.scenes.switchTo(first)),
+      );
+    });
   }
 
   /**

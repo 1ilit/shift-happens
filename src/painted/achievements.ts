@@ -8,6 +8,11 @@ export interface AchievementDef {
   description: string;
   /** Secret ones show as ??? until found. */
   hidden?: boolean;
+  /**
+   * Just part of the story (a task done, an act finished, an ending): still recorded, but
+   * quietly, and not listed. The list is for things found by poking around.
+   */
+  task?: boolean;
 }
 
 export const ACHIEVEMENTS = {
@@ -29,14 +34,18 @@ export const ACHIEVEMENTS = {
   },
   noticed: { title: 'Read the Notices', description: 'Read every flyer on the notice board.' },
   suggest: { title: 'Feedback Loop', description: 'Feed the suggestion box.', hidden: true },
-  born: { title: 'Day One', description: 'Be born. Nailed it.' },
-  photo: { title: 'Photogenic', description: 'Take your ID photo. Mid-blink, of course.' },
+  born: { title: 'Day One', description: 'Be born. Nailed it.', task: true },
+  photo: {
+    title: 'Photogenic',
+    description: 'Take your ID photo. Mid-blink, of course.',
+    task: true,
+  },
   soup: { title: 'Soup of the Day', description: 'Look into the fizzy pool.' },
-  insides: { title: 'Know Thyself', description: 'See your own insides.' },
-  mentor: { title: 'Just Add Water', description: 'Revive your mentor.' },
-  clockin: { title: 'Punching In', description: 'Clock in for the very first time.' },
-  nightowl: { title: 'Graveyard Shift', description: 'Work the night shift.' },
-  approved: { title: 'Probationary', description: 'Get through onboarding.' },
+  insides: { title: 'Know Thyself', description: 'See your own insides.', task: true },
+  mentor: { title: 'Just Add Water', description: 'Revive your mentor.', task: true },
+  clockin: { title: 'Punching In', description: 'Clock in for the very first time.', task: true },
+  nightowl: { title: 'Graveyard Shift', description: 'Work the night shift.', task: true },
+  approved: { title: 'Probationary', description: 'Get through onboarding.', task: true },
   squeak: {
     title: 'Rubber Duck Debugging',
     description: 'Squeak the duck three times.',
@@ -52,16 +61,33 @@ export const ACHIEVEMENTS = {
     description: 'Pitch Mito a red flag.',
     hidden: true,
   },
-  hotdesk: { title: 'Perfect Pitch', description: 'Win Mito over without a single red flag.' },
+  hotdesk: {
+    title: 'Perfect Pitch',
+    description: 'Win Mito over without a single red flag.',
+    task: true,
+  },
   notes: {
     title: 'Ships in the Night',
     description: 'Work your first night shift: clean up with Lyso, and get Dennis his printout.',
+    task: true,
   },
-  chlo: { title: 'Going Green', description: 'Take on a chloroplast. Mito is thrilled.' },
-  bouncer: { title: 'Not On The List', description: 'Get through a shift on the door.' },
-  commute: { title: 'The Commute', description: 'Carry oxygen all the way round the fish.' },
-  clot: { title: 'Team Building', description: 'Get the platelets to patch a leak.' },
-  immune: { title: 'Immune Response', description: 'Show the consultant out.' },
+  chlo: {
+    title: 'Going Green',
+    description: 'Take on a chloroplast. Mito is thrilled.',
+    task: true,
+  },
+  bouncer: {
+    title: 'Not On The List',
+    description: 'Get through a shift on the door.',
+    task: true,
+  },
+  commute: {
+    title: 'The Commute',
+    description: 'Carry oxygen all the way round the fish.',
+    task: true,
+  },
+  clot: { title: 'Team Building', description: 'Get the platelets to patch a leak.', task: true },
+  immune: { title: 'Immune Response', description: 'Show the consultant out.', task: true },
   heartstrings: {
     title: 'Tug the Heartstrings',
     description: 'Pull on the strings that hold the heart valves shut.',
@@ -78,23 +104,31 @@ export const ACHIEVEMENTS = {
     hidden: true,
   },
   pitch: { title: 'Synergy', description: 'Hear out the whole pitch.', hidden: true },
-  smallstep: { title: 'One Small Step', description: 'Get Tik onto dry land.' },
-  founder: { title: 'Meet the Founder', description: 'Have your final review.' },
-  glassceiling: { title: 'Glass Ceiling', description: 'Press up against it.' },
-  powerhouse: { title: 'The Powerhouse of the Cell', description: 'Find your energy department.' },
-  hired: { title: 'Signed, Sealed, Engulfed', description: 'Sign your labor contract.' },
-  jam: { title: 'PC LOAD LETTER', description: 'Fix the printer jam.' },
-  coffee: { title: 'Brewed Awakening', description: 'Refill the ATP brewer.' },
-  flagellum: { title: 'Lost & Found', description: "Return Steve's flagellum." },
-  sponge: { title: 'Facilities Management', description: 'Water the couch.' },
-  intern: { title: 'Intern of the Month', description: 'Finish every intern task.' },
+  smallstep: { title: 'One Small Step', description: 'Get Tik onto dry land.', task: true },
+  founder: { title: 'Meet the Founder', description: 'Have your final review.', task: true },
+  glassceiling: { title: 'Glass Ceiling', description: 'Press up against it.', task: true },
+  powerhouse: {
+    title: 'The Powerhouse of the Cell',
+    description: 'Find your energy department.',
+    task: true,
+  },
+  hired: {
+    title: 'Signed, Sealed, Engulfed',
+    description: 'Sign your labor contract.',
+    task: true,
+  },
+  jam: { title: 'PC LOAD LETTER', description: 'Fix the printer jam.', task: true },
+  coffee: { title: 'Brewed Awakening', description: 'Refill the ATP brewer.', task: true },
+  flagellum: { title: 'Lost & Found', description: "Return Steve's flagellum.", task: true },
+  sponge: { title: 'Facilities Management', description: 'Water the couch.', task: true },
+  intern: { title: 'Intern of the Month', description: 'Finish every intern task.', task: true },
   endgary: {
     title: 'Ending: Wait It Out',
     description: "Take Gary's advice. Literally.",
     hidden: true,
   },
-  enddayoff: { title: 'Ending: The Day Off', description: 'See the sun.' },
-  endoffice: { title: 'Ending: The Corner Office', description: 'Take the job.' },
+  enddayoff: { title: 'Ending: The Day Off', description: 'See the sun.', task: true },
+  endoffice: { title: 'Ending: The Corner Office', description: 'Take the job.', task: true },
   respects: { title: 'F', description: 'Pay your respects to Steve.', hidden: true },
   cake: { title: 'The Cake Is a Lie', description: 'Insist on the cake.', hidden: true },
   konami: { title: '30 Extra Lives', description: 'Enter the old code.', hidden: true },
@@ -120,72 +154,65 @@ const STORAGE_KEY = 'shift-happens.achievements';
 /** Seconds each "unlocked" badge stays up. */
 const TOAST_MS = 3600;
 
+/** One line in the achievements list: what it is, and whether it's been found. */
+export interface AchievementEntry {
+  title: string;
+  description: string;
+  got: boolean;
+}
+
 /**
- * Achievements: unlocking shows a little paper badge sliding in, and they're remembered
- * between visits (in this browser). A trophy button opens the list of everything, with
- * secret ones as ??? until found.
+ * Achievements: unlocking one shows a little paper badge sliding in, and they're
+ * remembered between visits (in this browser). Only the ones found by poking around are
+ * listed (in Settings), secret ones as ??? until found; the ones that are just the story
+ * going along are recorded quietly.
  */
 export class Achievements {
   private readonly unlocked = new Set<AchievementId>();
   private readonly toasts: HTMLElement;
-  private readonly panel: HTMLElement;
-  private readonly list: HTMLElement;
   private readonly medal: string;
 
   constructor(overlay: HTMLElement) {
     this.medal = medalImage();
     for (const id of load()) this.unlocked.add(id);
-
     this.toasts = document.createElement('div');
     this.toasts.className = 'achievement-toasts';
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'achievement-button';
-    button.setAttribute('aria-label', 'Achievements');
-    const icon = document.createElement('img');
-    icon.src = this.medal;
-    icon.alt = '';
-    button.append(icon);
-    button.addEventListener('click', (e) => {
-      e.stopPropagation();
-      this.toggle();
-    });
-
-    this.panel = document.createElement('div');
-    this.panel.className = 'achievement-panel';
-    this.panel.hidden = true;
-    const card = document.createElement('div');
-    card.className = 'achievement-card';
-    const heading = document.createElement('h2');
-    heading.textContent = 'Achievements';
-    const close = document.createElement('button');
-    close.type = 'button';
-    close.className = 'closeup-back';
-    close.textContent = 'Close';
-    close.addEventListener('click', () => this.toggle(false));
-    this.list = document.createElement('ul');
-    card.append(heading, close, this.list);
-    this.panel.append(card);
-    this.panel.addEventListener('click', (e) => {
-      if (e.target === this.panel) this.toggle(false);
-    });
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !this.panel.hidden) this.toggle(false);
-    });
-    overlay.append(this.toasts, button, this.panel);
+    overlay.append(this.toasts);
   }
 
   has(id: AchievementId): boolean {
     return this.unlocked.has(id);
   }
 
-  /** Unlocks an achievement (once), with a badge to show for it. */
+  /** Unlocks an achievement (once), with a badge to show for it (unless it's a task). */
   unlock(id: AchievementId): void {
     if (this.unlocked.has(id)) return;
     this.unlocked.add(id);
     save([...this.unlocked]);
-    this.toast(ACHIEVEMENTS[id]);
+    const def: AchievementDef = ACHIEVEMENTS[id];
+    if (def.task) return;
+    this.toast(def);
     audio.play('achieve');
+  }
+
+  /** The exploration achievements, for the list in Settings. */
+  listing(): AchievementEntry[] {
+    return (Object.entries(ACHIEVEMENTS) as [AchievementId, AchievementDef][])
+      .filter(([, def]) => !def.task)
+      .map(([id, def]) => {
+        const got = this.unlocked.has(id);
+        const shown = got || !def.hidden;
+        return {
+          title: shown ? def.title : '???',
+          description: shown ? def.description : 'A secret. Keep poking around.',
+          got,
+        };
+      });
+  }
+
+  /** The little crayon medal, for the Settings heading. */
+  get medalSrc(): string {
+    return this.medal;
   }
 
   private toast(def: AchievementDef): void {
@@ -203,31 +230,6 @@ export class Achievements {
     badge.append(icon, text);
     this.toasts.append(badge);
     window.setTimeout(() => badge.remove(), TOAST_MS);
-  }
-
-  private toggle(open = this.panel.hidden): void {
-    this.panel.hidden = !open;
-    if (open) this.render();
-  }
-
-  private render(): void {
-    const entries = Object.entries(ACHIEVEMENTS) as [AchievementId, AchievementDef][];
-    const got = entries.filter(([id]) => this.unlocked.has(id)).length;
-    this.list.replaceChildren(
-      ...entries.map(([id, def]) => {
-        const done = this.unlocked.has(id);
-        const item = document.createElement('li');
-        item.className = done ? 'got' : '';
-        const title = document.createElement('strong');
-        title.textContent = done || !def.hidden ? def.title : '???';
-        const desc = document.createElement('span');
-        desc.textContent = done || !def.hidden ? def.description : 'A secret. Keep poking around.';
-        item.append(title, desc);
-        return item;
-      }),
-    );
-    const heading = this.panel.querySelector('h2');
-    if (heading) heading.textContent = `Achievements · ${got} / ${entries.length}`;
   }
 }
 

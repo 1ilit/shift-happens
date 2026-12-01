@@ -484,7 +484,7 @@ function addGary(api: SceneApi): void {
 /**
  * The secret ending: take Gary's advice ("just dry up and wait it out") and do exactly
  * that, on his rock. Billions of years later, he wakes up in the sun, without
- * having climbed a single rung. (He can wake up and go back to work, too.)
+ * having climbed a single rung.
  */
 async function waitItOut(api: SceneApi, rock: Px, height: number): Promise<void> {
   const { player } = api;
@@ -498,7 +498,6 @@ async function waitItOut(api: SceneApi, rock: Px, height: number): Promise<void>
     ['Wait it out', 'Actually, no'],
   );
   if (sure !== 0) return;
-  const from: Px = [...player.pos];
   await hop(api, player, rock, height);
   player.restMood = 'sleepy';
   player.character.setMood('sleepy');
@@ -507,7 +506,7 @@ async function waitItOut(api: SceneApi, rock: Px, height: number): Promise<void>
     { who: 'gary', text: '...Huh. Someone listened. First time.' },
   ]);
   await api.card('3.6 billion years later', 'Give or take');
-  const picked = await api.ending(
+  await api.ending(
     {
       title: 'Wait It Out',
       lines: [
@@ -517,16 +516,7 @@ async function waitItOut(api: SceneApi, rock: Px, height: number): Promise<void>
         'Gary, beside you: "Told you. Works every time."',
         'HR, very faintly, from somewhere: "...We will be noting this in your file."',
       ],
-      canGoBack: true,
     },
     'endgary',
   );
-  if (picked === 'back') {
-    player.restMood = 'neutral';
-    player.character.setMood('surprised');
-    await hop(api, player, from, 0);
-    await api.say([
-      { who: 'narrator', text: '...You blink. Still the reef. Still Day 1. That was a weird nap.' },
-    ]);
-  }
 }

@@ -5,6 +5,7 @@ import {
   ellipsePath,
   type Art,
   type Layout,
+  fitFont,
   signText,
 } from './kit';
 import { lane, type Lane, type Vec } from './paths';
@@ -77,7 +78,7 @@ export function drawCanopyLayout(): Layout {
   chute.roundRect(60, 560, 110, 150, 30);
   art.solid(chute, '#e8c27a', 3);
   sign(art, 115, 530, 'PHLOEM ↓', 24);
-  sign(art, 1300, 600, 'EXECUTIVES ONLY BEYOND THIS POINT', 26);
+  drawExecSign(art, 1300, 772);
   drawVignette(art, 0.5, 0.3, 0.15);
   return art.layout;
 }
@@ -109,6 +110,160 @@ function drawWaxWall(art: Art): void {
   foot.moveTo(-20, 640);
   foot.lineTo(art.width + 20, 640);
   art.outline(foot, 3);
+}
+
+/** A path turned by `angle` about (cx, cy). */
+function turned(path: Path2D, angle: number, cx: number, cy: number): Path2D {
+  const out = new Path2D();
+  out.addPath(
+    path,
+    new DOMMatrix()
+      .translate(cx, cy)
+      .rotate((angle * 180) / Math.PI)
+      .translate(-cx, -cy),
+  );
+  return out;
+}
+
+/** Lettering turned with its board. */
+function boardText(
+  art: Art,
+  x: number,
+  y: number,
+  angle: number,
+  text: string,
+  size: number,
+  fit: number,
+  color = '#3a2c30',
+): void {
+  const ctx = art.line;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.fillStyle = color;
+  fitFont(ctx, text, size, fit);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, 0, 0);
+  ctx.restore();
+}
+
+/**
+ * EXECUTIVES ONLY: a proper signpost, planted at (x, groundY). A wooden post with a gold
+ * knob, a gold arrow board pointing on (to the sun), a cream board under it, a star
+ * sticker, and a little red velvet rope on brass posts. Very exclusive. Goes nowhere.
+ */
+function drawExecSign(art: Art, x: number, groundY: number): void {
+  art.group(groundY, () => {
+    // The velvet rope first, so the post covers its end.
+    const stanX = x + 230;
+    const stan = new Path2D();
+    stan.roundRect(stanX - 6, groundY - 120, 12, 118, 5);
+    art.solid(ellipsePath(stanX, groundY - 2, 30, 9), '#d9a640', 2.5);
+    art.solid(stan, '#e8bc52', 2.5);
+    art.solid(ellipsePath(stanX, groundY - 126, 14, 14), '#f6d36a', 2.5);
+    const rope = new Path2D();
+    rope.moveTo(x + 10, groundY - 112);
+    rope.quadraticCurveTo((x + stanX) / 2, groundY - 40, stanX - 8, groundY - 112);
+    art.line.save();
+    art.line.lineCap = 'round';
+    art.line.strokeStyle = '#3a2c30';
+    art.line.lineWidth = 16;
+    art.line.stroke(rope);
+    art.line.strokeStyle = '#d04a5e';
+    art.line.lineWidth = 10;
+    art.line.stroke(rope);
+    art.line.strokeStyle = 'rgba(255, 220, 225, 0.6)';
+    art.line.lineWidth = 3;
+    art.line.translate(0, -2);
+    art.line.stroke(rope);
+    art.line.restore();
+
+    // The post, with a gold knob on top, and a tuft at its foot.
+    const top = groundY - 270;
+    const post = new Path2D();
+    post.roundRect(x - 13, top, 26, groundY - top, 6);
+    art.solid(post, '#c49264', 3);
+    art.line.save();
+    art.line.strokeStyle = 'rgba(110, 70, 40, 0.45)';
+    art.line.lineWidth = 2;
+    for (const dx of [-5, 4]) {
+      art.line.beginPath();
+      art.line.moveTo(x + dx, top + 20);
+      art.line.bezierCurveTo(
+        x + dx + 3,
+        top + 90,
+        x + dx - 3,
+        groundY - 90,
+        x + dx + 1,
+        groundY - 12,
+      );
+      art.line.stroke();
+    }
+    art.line.restore();
+    art.solid(ellipsePath(x, top - 6, 18, 16), '#f6d36a', 3);
+    art.solid(ellipsePath(x - 5, top - 11, 5, 4), '#fff6c8', 0);
+    for (const [dx, h] of [
+      [-30, 26],
+      [-18, 36],
+      [-6, 22],
+      [10, 30],
+      [24, 24],
+      [34, 16],
+    ] as const) {
+      const blade = new Path2D();
+      blade.moveTo(x + dx - 6, groundY + 2);
+      blade.quadraticCurveTo(x + dx, groundY - h * 0.6, x + dx + (dx < 0 ? -6 : 6), groundY - h);
+      blade.quadraticCurveTo(x + dx + 2, groundY - h * 0.5, x + dx + 6, groundY + 2);
+      art.solid(blade, '#8fbf5a', 2);
+    }
+
+    // The gold arrow board, pointing on, a little jaunty.
+    const tilt = -0.04;
+    const by = top + 58;
+    const arrow = new Path2D();
+    arrow.moveTo(x - 220, by - 44);
+    arrow.lineTo(x + 190, by - 44);
+    arrow.lineTo(x + 240, by);
+    arrow.lineTo(x + 190, by + 44);
+    arrow.lineTo(x - 220, by + 44);
+    arrow.closePath();
+    art.solid(turned(arrow, tilt, x, by), '#ffd86a', 3.5);
+    const trim = new Path2D();
+    trim.moveTo(x - 208, by - 33);
+    trim.lineTo(x + 184, by - 33);
+    trim.lineTo(x + 224, by);
+    trim.lineTo(x + 184, by + 33);
+    trim.lineTo(x - 208, by + 33);
+    trim.closePath();
+    art.outline(turned(trim, tilt, x, by), 2, '#c9902e');
+    boardText(art, x + 6, by + 2, tilt, 'EXECUTIVES ONLY', 40, 360);
+    // Nails.
+    for (const nx of [x - 196, x + 170]) {
+      const ny = by + (nx - x) * Math.tan(tilt);
+      art.solid(ellipsePath(nx, ny, 4.5, 4.5), '#7a6a70', 0);
+    }
+
+    // The cream board under it, hung a touch crooked the other way.
+    const tilt2 = 0.05;
+    const cy = by + 82;
+    const small = new Path2D();
+    small.roundRect(x - 150, cy - 26, 300, 52, 10);
+    art.solid(turned(small, tilt2, x, cy), '#fff3dc', 3);
+    boardText(art, x, cy + 1, tilt2, 'beyond this point', 26, 260, '#6a5560');
+
+    // A gold star sticker, slapped on the corner.
+    const star = new Path2D();
+    const [sx, sy] = [x - 200, by - 40];
+    for (let k = 0; k < 10; k++) {
+      const a = -Math.PI / 2 + (k * Math.PI) / 5;
+      const r = k % 2 === 0 ? 24 : 10;
+      if (k === 0) star.moveTo(sx + Math.cos(a) * r, sy + Math.sin(a) * r);
+      else star.lineTo(sx + Math.cos(a) * r, sy + Math.sin(a) * r);
+    }
+    star.closePath();
+    art.solid(turned(star, -0.3, sx, sy), '#ffb547', 2.5);
+  });
 }
 
 function sign(art: Art, x: number, y: number, text: string, size: number, fit?: number): void {

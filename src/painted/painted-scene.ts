@@ -411,10 +411,10 @@ export class PaintedScene implements Scene {
       ending: async (spec, achievement) => {
         const { achievements } = this.options;
         achievements.unlock(achievement);
-        const found = (['endgary', 'enddayoff', 'endoffice'] as const).filter((id) =>
-          achievements.has(id),
-        ).length;
-        const picked = await showEnding(this.options.overlay, spec, found);
+        const found = new Set(
+          (['endgary', 'enddayoff', 'endoffice'] as const).filter((id) => achievements.has(id)),
+        );
+        const picked = await showEnding(this.options.overlay, spec, achievement, found);
         if (picked === 'restart') {
           window.location.href = window.location.pathname;
           return new Promise<'back'>(() => undefined);

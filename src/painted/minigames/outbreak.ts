@@ -73,8 +73,8 @@ export function outbreakCloseUp(): { spec: CloseUpSpec; done: () => boolean } {
       vx: Math.cos(a) * speed,
       vy: Math.sin(a) * speed,
       age: 0,
-      // The first one waits for you; after that, every 2.4 to 3.4 seconds.
-      splitAt: first ? 999 : 2.4 + Math.random(),
+      // The first one waits for you; after that, every 1.5 to 2.2 seconds.
+      splitAt: first ? 999 : 1.5 + Math.random() * 0.7,
       hit: -1,
     };
   };
@@ -154,7 +154,7 @@ export function outbreakCloseUp(): { spec: CloseUpSpec; done: () => boolean } {
       if (!started) continue;
       b.age += dt;
       // Slows right down while it's splitting.
-      const busy = b.splitAt - b.age < 0.5 ? 0.2 : 1;
+      const busy = b.splitAt - b.age < 0.35 ? 0.2 : 1;
       b.x += b.vx * dt * busy;
       b.y += b.vy * dt * busy;
       if (Math.abs(b.x) > BOUNDS.x) {

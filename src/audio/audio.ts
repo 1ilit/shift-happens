@@ -2,6 +2,8 @@ import { MusicPlayer, TRACKS, type TrackId } from './music';
 import { SOUNDS, type PlayOptions, type SoundId } from './sounds';
 
 const MUTED_KEY = 'shift-happens.muted';
+const MUSIC_OFF_KEY = 'shift-happens.music-off';
+const SFX_OFF_KEY = 'shift-happens.sfx-off';
 /** Overall mix: effects and music, relative to each other. */
 const SFX_LEVEL = 0.9;
 const MUSIC_LEVEL = 0.55;
@@ -25,7 +27,9 @@ class AudioEngine {
   private player: { music: MusicPlayer; gain: GainNode } | null = null;
   private track: TrackId | null = null;
   private night = false;
-  private mutedState = loadMuted();
+  private mutedState = loadFlag(MUTED_KEY);
+  private musicOff = loadFlag(MUSIC_OFF_KEY);
+  private sfxOff = loadFlag(SFX_OFF_KEY);
   private readonly listeners = new Set<(muted: boolean) => void>();
 
   constructor() {
@@ -42,10 +46,33 @@ class AudioEngine {
     return this.mutedState;
   }
 
+  /** Music on or off (settings), separately from the sound effects. */
+  get musicOn(): boolean {
+    return !this.musicOff;
+  }
+
+  set musicOn(on: boolean) {
+    this.musicOff = !on;
+    saveFlag(MUSIC_OFF_KEY, this.musicOff);
+    const { ctx, musicBus } = this;
+    if (ctx && musicBus)
+      musicBus.gain.setTargetAtTime(on ? MUSIC_LEVEL : 0, ctx.currentTime, 0.05);
+  }
+
+  /** Sound effects on or off (settings). */
+  get sfxOn(): boolean {
+    return !this.sfxOff;
+  }
+
+  set sfxOn(on: boolean) {
+    this.sfxOff = !on;
+    saveFlag(SFX_OFF_KEY, this.sfxOff);
+  }
+
   /** Plays a sound effect now (if sound has started). */
   play(id: SoundId, options: PlayOptions = {}): void {
     const { ctx, sfx } = this;
-    if (!ctx || !sfx || this.mutedState) return;
+    if (!ctx || !sfx || this.mutedState || this.sfxOff) return;
     SOUNDS[id](ctx, sfx, ctx.currentTime, { pitch: 1, volume: 1, ...options });
   }
 
@@ -75,7 +102,7 @@ class AudioEngine {
 
   toggleMute(): void {
     this.mutedState = !this.mutedState;
-    saveMuted(this.mutedState);
+    saveFlag(MUTED_KEY, this.mutedState);
     const { ctx, master } = this;
     if (ctx && master) master.gain.setTargetAtTime(this.mutedState ? 0 : 1, ctx.currentTime, 0.05);
     for (const listener of this.listeners) listener(this.mutedState);
@@ -103,7 +130,7 @@ class AudioEngine {
     this.musicFilter.type = 'lowpass';
     this.musicFilter.frequency.value = this.night ? NIGHT_CUTOFF : DAY_CUTOFF;
     this.musicBus = ctx.createGain();
-    this.musicBus.gain.value = MUSIC_LEVEL;
+    this.musicBus.gain.value = this.musicOff ? 0 : MUSIC_LEVEL;
     this.musicFilter.connect(this.musicBus).connect(this.master);
     this.startTrack();
   }
@@ -130,17 +157,17 @@ class AudioEngine {
   }
 }
 
-function loadMuted(): boolean {
+function loadFlag(key: string): boolean {
   try {
-    return localStorage.getItem(MUTED_KEY) === '1';
+    return localStorage.getItem(key) === '1';
   } catch {
     return false;
   }
 }
 
-function saveMuted(muted: boolean): void {
+function saveFlag(key: string, on: boolean): void {
   try {
-    localStorage.setItem(MUTED_KEY, muted ? '1' : '0');
+    localStorage.setItem(key, on ? '1' : '0');
   } catch {
     // Storage unavailable: the setting just won't be remembered.
   }

@@ -1,13 +1,5 @@
 import { audio } from '../../audio/audio';
-import {
-  BLOOD_CLOCK,
-  BUNKS,
-  CHECKPOINT,
-  GILLS,
-  HEART,
-  SALES,
-  WOUND,
-} from '../../art/scenes/blood';
+import { BLOOD_CLOCK, BUNKS, CHECKPOINT, GILLS, HEART, SALES, WOUND } from '../../art/scenes/blood';
 import { circle, type Drawing } from '../../render/blob/blob-decals';
 import {
   HR_LOOK,
@@ -131,7 +123,10 @@ export async function bloodScript(api: SceneApi): Promise<void> {
     () => false,
     () =>
       api.say([
-        { who: 'narrator', text: 'The tunnel goes round and round. The whole fish is one big loop.' },
+        {
+          who: 'narrator',
+          text: 'The tunnel goes round and round. The whole fish is one big loop.',
+        },
       ]),
   );
 
@@ -291,7 +286,10 @@ function addLeafScrap(api: SceneApi): void {
         looks === 1
           ? [
               { who: 'narrator', text: 'A scrap of leaf, floating along the vein. Half digested.' },
-              { who: 'chlo', text: '(muffled) Wait. WAIT. That is my DESK. Second cubicle on the left!' },
+              {
+                who: 'chlo',
+                text: '(muffled) Wait. WAIT. That is my DESK. Second cubicle on the left!',
+              },
               { who: 'chlo', text: '(muffled) We had a sugar target. We HIT the sugar target.' },
               { who: 'mito', text: '(muffled) It is lunch now, Chlo. Let it go.' },
             ]
@@ -353,7 +351,12 @@ function addNerve(api: SceneApi): void {
       heard++;
       await api.say([
         ...(heard === 1
-          ? [{ who: 'narrator' as const, text: 'A nerve, through the wall. It is buzzing. You press your ear to it.' }]
+          ? [
+              {
+                who: 'narrator' as const,
+                text: 'A nerve, through the wall. It is buzzing. You press your ear to it.',
+              },
+            ]
           : []),
         { who: 'narrator', text: `The fish is thinking: "${thought}"` },
       ]);
@@ -438,8 +441,14 @@ function addHunt(api: SceneApi, mac: Actor): void {
       return;
     }
     await api.say([
-      { who: 'narrator', text: 'A cut. A business card. A slimy thing with a tail, heading upstream.' },
-      { who: 'mito', text: '(muffled) Everything in this fish ends up at the heart. Sooner or later.' },
+      {
+        who: 'narrator',
+        text: 'A cut. A business card. A slimy thing with a tail, heading upstream.',
+      },
+      {
+        who: 'mito',
+        text: '(muffled) Everything in this fish ends up at the heart. Sooner or later.',
+      },
       { who: 'mito', text: '(muffled) So does our "consultant".' },
       { who: 'mac', text: '(on the radio) The heart. Good work, rookie. Get in there. Find it.' },
     ]);
@@ -470,8 +479,14 @@ function addHunt(api: SceneApi, mac: Actor): void {
           await api.say([
             { who: 'narrator', text: 'WEE-OO. WEE-OO. Every wall in the vein flashes red.' },
             { who: 'mac', text: 'Breach. Something got in through a cut. This morning.' },
-            { who: 'mac', text: 'It is in here now. Moving. And it will not stay one of it for long.' },
-            { who: 'mac', text: 'Find it, rookie. Follow the trail. Start where it came in: the thin wall, by the bunks.' },
+            {
+              who: 'mac',
+              text: 'It is in here now. Moving. And it will not stay one of it for long.',
+            },
+            {
+              who: 'mac',
+              text: 'Find it, rookie. Follow the trail. Start where it came in: the thin wall, by the bunks.',
+            },
           ]);
           mac.character.setMood('determined');
           outbreak.stage = 'trail';
@@ -555,7 +570,10 @@ function addHunt(api: SceneApi, mac: Actor): void {
     use: async () => {
       if (outbreak.stage !== 'trail') {
         await api.say([
-          { who: 'ruby', text: 'Ruby. Courier. Oxygen. Four hundred laps today. I need five minutes. Just five.' },
+          {
+            who: 'ruby',
+            text: 'Ruby. Courier. Oxygen. Four hundred laps today. I need five minutes. Just five.',
+          },
         ]);
         return;
       }
@@ -665,14 +683,17 @@ function addSales(api: SceneApi, mac: Actor, phase: () => Phase): { done(): void
     await api.say([
       { who: 'narrator', text: 'You hit the panic button. It is shaped like a lymph node.' },
     ]);
-    // Mac arrives, and engulfs the lot.
+    // Mac arrives, and engulfs the lot. You step back out of the way first, and Mac
+    // works a little in front of everyone, so it covers whoever it swallows (and you).
+    await player.walkTo([SALES[0] + 170, SALES[1] + 24]);
+    player.lookAt = () => [SALES_SPOT[0], SALES_SPOT[1] - 60];
     mac.hide();
     mac.pos = [SALES_SPOT[0] - 260, SALES_SPOT[1]];
     mac.facing = 1;
     await mac.pop(true);
     await api.say([{ who: 'mac', text: 'Somebody order security?' }]);
     for (const v of copies) {
-      await hop(api, mac, [v.pos[0] - 20, v.pos[1] + 2], 0);
+      await hop(api, mac, [v.pos[0] - 20, v.pos[1] + 14], 0);
       audio.play('slurp', { pitch: 0.6 });
       await v.pop(false);
       mac.character.boing(1.2);
@@ -699,6 +720,7 @@ function addSales(api: SceneApi, mac: Actor, phase: () => Phase): { done(): void
     mac.pos = [...MAC_SPOT];
     mac.facing = 1;
     await mac.pop(true);
+    player.lookAt = () => null;
     api.checklist.tick('intruder');
   };
 
@@ -923,7 +945,10 @@ function addScenery(api: SceneApi): void {
       beats++;
       if (beats === 1) {
         await api.say([
-          { who: 'narrator', text: 'A hole in the floor, with flaps. From down in it: ba-dum. Ba-dum.' },
+          {
+            who: 'narrator',
+            text: 'A hole in the floor, with flaps. From down in it: ba-dum. Ba-dum.',
+          },
           { who: 'narrator', text: 'Every vein in the fish leads here, sooner or later.' },
           { who: 'mito', text: '(muffled) It has been doing that all day. Respect.' },
         ]);
