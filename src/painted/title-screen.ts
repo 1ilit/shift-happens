@@ -134,7 +134,7 @@ export function showTitleScreen(
   title.append(art);
   const sub = document.createElement('p');
   sub.className = 'start-sub';
-  sub.textContent = 'A very long first day at work.';
+  sub.textContent = 'A very long first week at work.';
   const buttons = document.createElement('div');
   buttons.className = 'start-buttons';
   const start = pencilButton('Start', '#ffd24a', px);
