@@ -101,7 +101,9 @@ function boot(): void {
         import('./painted/minigames/leaf'),
         import('./painted/minigames/leaf-night'),
         import('./painted/minigames/outbreak'),
-      ]).then(async ([b, l, n, o]) => {
+        import('./painted/minigames/wrack'),
+        import('./painted/minigames/first-steps'),
+      ]).then(async ([b, l, n, o, w, f]) => {
         // Each game, and (for the leaf night's) the checklist item a win ticks.
         interface Made {
           spec: CloseUpSpec;
@@ -117,6 +119,8 @@ function boot(): void {
           vent: () => ({ ...n.guttationCloseUp(), tick: 'vent' }),
           repair: () => ({ ...n.repairCloseUp(), tick: 'repair' }),
           outbreak: () => ({ ...o.outbreakCloseUp(), tick: 'flush' }),
+          wrack: () => ({ ...w.wrackCloseUp(), tick: 'request' }),
+          steps: () => ({ ...f.firstStepsCloseUp(), tick: 'tik' }),
         };
         const make = games[game];
         if (!make) return;

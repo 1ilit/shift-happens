@@ -1,3 +1,4 @@
+import { millieDrawing, triloDrawing } from '../art/scenes/beach-critters';
 import { anonymousPortrait, portrait } from '../render/blob/portrait';
 import {
   DENNIS_LOOK,
@@ -69,6 +70,8 @@ export type SpeakerId =
   | 'intern'
   | 'gerald'
   | 'snap'
+  | 'trilo'
+  | 'millie'
   | 'shelly'
   | 'narrator';
 
@@ -123,6 +126,8 @@ export const SPEAKERS: Record<SpeakerId, Speaker> = {
     art: nakedCrabDrawing(1.6),
   },
   snap: { name: 'Snap (Pistol Shrimp)', look: null, color: '#f09a6a', art: shrimpDrawing(false) },
+  trilo: { name: 'Trilo (Trilobite)', look: null, color: '#e0a07a', art: triloDrawing(false) },
+  millie: { name: 'Millie (Millipede)', look: null, color: '#d8905a', art: millieDrawing },
   shelly: { name: 'Shelly (Realtor)', look: null, color: '#f2b8b0', art: shellyDrawing() },
   narrator: { name: null, look: null, color: '#b9ab98' },
 };

@@ -1428,7 +1428,11 @@ function shades(pen: DecalPen, y: number, apart: number, r: number): void {
     const lens = new Path2D();
     lens.roundRect(side * apart - r, y - r * 0.7, r * 2, r * 1.4, r * 0.5);
     pen.solid(lens, '#2a2533');
-    pen.solid(ellipse(side * apart - r * 0.35, y + r * 0.25, r * 0.3, r * 0.15, -0.3), '#7a7488', false);
+    pen.solid(
+      ellipse(side * apart - r * 0.35, y + r * 0.25, r * 0.3, r * 0.15, -0.3),
+      '#7a7488',
+      false,
+    );
   }
   mark(
     pen,
@@ -1505,7 +1509,12 @@ const blobMac: Drawing = (pen) => {
   shades(pen, fy + 0.012, 0.092, 0.05);
   // His headset: a band over the top, an earpiece, a little mic.
   const top = up(0.1, h);
-  mark(pen, arcPoints(0, top - 0.09, 0.3, 0.12, Math.PI * 0.08, Math.PI * 0.92, 24), '#3a3446', 0.016);
+  mark(
+    pen,
+    arcPoints(0, top - 0.09, 0.3, 0.12, Math.PI * 0.08, Math.PI * 0.92, 24),
+    '#3a3446',
+    0.016,
+  );
   pen.solid(circle(0.3, top - 0.08, 0.035), '#3a3446');
   mark(
     pen,
@@ -1727,6 +1736,175 @@ const blobNerve: Drawing = (pen) => {
   face(pen, 0, up(-0.16, h), { blush: '#e8a888', apart: 0.07 });
 };
 
+/**
+ * Tik, Head of Expansion: Tiktaalik, a lobe-finned fish, side on and facing right. A long
+ * flat head with its eyes up on top, a wide grin, a cream belly and jaw, a salmon body
+ * with gill marks on the neck, two pink lobed fins planted on the sand like feet (very
+ * nearly legs), and a long tail tapering off behind with a pink fin along it.
+ */
+const blobTik: Drawing = (pen) => {
+  shadow(pen, 0.46, 0.02);
+  const BODY = '#ee8a62';
+  const DEEP = '#b8583e';
+  const BELLY = '#f8dcaa';
+  const FIN = '#f08aa0';
+  const FIN_DEEP = '#c05a78';
+  /**
+   * A lobe fin (not a leg, yet): a fleshy lobe propping him up, ending in a fan of pink
+   * fin rays swept back along the sand. No toes.
+   */
+  const limb = (x: number, color: string, ray: string, far: boolean): void => {
+    // The lobe, lying back from his body; the fan opens out from its tip.
+    pen.solid(ellipse(x - 0.015, GROUND + 0.06, 0.075, 0.036, 0.7), color);
+    const base: [number, number] = [x - 0.065, GROUND + 0.018];
+    const fan = new Path2D();
+    fan.moveTo(base[0], base[1]);
+    fan.arc(base[0], base[1], 0.12, Math.PI * 0.84, Math.PI * 1.04);
+    fan.closePath();
+    pen.solid(fan, ray);
+    if (!far)
+      for (const t of [0.89, 0.94, 0.99]) {
+        const a = Math.PI * t;
+        mark(
+          pen,
+          [
+            [base[0] + Math.cos(a) * 0.025, base[1] + Math.sin(a) * 0.025],
+            [base[0] + Math.cos(a) * 0.11, base[1] + Math.sin(a) * 0.11],
+          ],
+          FIN_DEEP,
+          0.006,
+        );
+      }
+  };
+  // The far-side fins, behind everything.
+  limb(0.27, mix(BODY, DEEP, 0.45), mix(FIN, FIN_DEEP, 0.5), true);
+  limb(-0.1, mix(BODY, DEEP, 0.45), mix(FIN, FIN_DEEP, 0.5), true);
+  // A short fat tail, curling up behind, a pink fin along it.
+  pen.solid(strand([-0.24, -0.44], [-0.46, -0.54], [-0.5, -0.36], 0.15, 0.06), FIN);
+  pen.solid(strand([-0.22, -0.38], [-0.42, -0.47], [-0.47, -0.33], 0.17, 0.05), BODY);
+  // One chubby round body, the head bulging out of the front of it.
+  const body = blob([
+    [-0.3, -0.34],
+    [-0.22, -0.18],
+    [-0.05, -0.09],
+    [0.15, -0.09],
+    [0.32, -0.15],
+    [0.45, -0.24],
+    [0.5, -0.34],
+    [0.45, -0.43],
+    [0.3, -0.48],
+    [0.05, -0.5],
+    [-0.2, -0.48],
+    [-0.31, -0.43],
+  ]);
+  shaded(pen, body, BODY);
+  // The cream belly and chin.
+  pen.solid(
+    blob([
+      [0.46, -0.4],
+      [0.3, -0.43],
+      [0.05, -0.445],
+      [-0.2, -0.43],
+      [-0.22, -0.47],
+      [0.05, -0.495],
+      [0.3, -0.475],
+    ]),
+    BELLY,
+    false,
+  );
+  // Gill marks on his neck, and freckles on his back.
+  for (const gx of [0.1, 0.16, 0.22])
+    mark(
+      pen,
+      [
+        [gx - 0.012, -0.2],
+        [gx + 0.012, -0.28],
+        [gx - 0.004, -0.36],
+      ],
+      DEEP,
+      0.013,
+    );
+  freckles(pen, -0.12, -0.22, mix(BODY, DEEP, 0.55));
+  // The near fins.
+  limb(0.31, BODY, FIN, false);
+  limb(-0.06, BODY, FIN, false);
+  // Eyes up on top of his head, and a wide grin along the front.
+  face(pen, 0.33, -0.16, { blush: '#f4a08a', apart: 0.05, mouth: 'none' });
+  const grin = MOOD === 'sad' ? -0.012 : MOOD === 'happy' || MOOD === 'smug' ? 0.02 : 0.008;
+  if (MOOD === 'surprised') pen.solid(ellipse(0.44, -0.34, 0.028, 0.022), '#4a2c44', false);
+  else pen.line(curve([0.495, -0.33], [0.42, -0.355 - grin], [0.32, -0.32 + grin]), 2.6);
+};
+
+/**
+ * The Founder, the CEO: a cyanobacterium, three and a half billion years old. Small and
+ * teal, the stacked thylakoids (its solar panels) showing through, white bushy brows and
+ * a white moustache, round spectacles, a gold tie, and a walking stick.
+ */
+const blobFounder: Drawing = (pen) => {
+  const [w, h] = [0.98, 0.86];
+  shadow(pen, 0.36);
+  const BODY = '#6cc8b4';
+  const DEEP = '#2c8a7e';
+  const WHITE = '#f6f3ea';
+  shaded(pen, gumdrop(w, h), BODY);
+  // The thylakoids: layered membranes curving round inside, where light is made into food.
+  for (let k = 0; k < 3; k++)
+    mark(
+      pen,
+      arcPoints(
+        -0.02,
+        up(-0.44, h) + k * 0.05,
+        0.24 - k * 0.03,
+        0.08,
+        Math.PI * 1.1,
+        Math.PI * 1.9,
+        20,
+      ),
+      mix(BODY, DEEP, 0.8),
+      0.014,
+    );
+  const fy = up(-0.1, h);
+  // Bushy white brows, and a big white moustache (under the face, so the mouth shows).
+  for (const side of [-1, 1]) {
+    pen.solid(ellipse(side * 0.1, fy + 0.07, 0.055, 0.022, side * -0.25), WHITE);
+    pen.solid(
+      blob([
+        [0, fy - 0.034],
+        [side * 0.06, fy - 0.03],
+        [side * 0.13, fy - 0.06],
+        [side * 0.12, fy - 0.09],
+        [side * 0.06, fy - 0.08],
+        [0, fy - 0.066],
+      ]),
+      WHITE,
+    );
+  }
+  face(pen, 0, fy, { blush: '#4aa898', apart: 0.08, mouth: 'smile' });
+  // Round spectacles.
+  for (const side of [-1, 1])
+    pen.line(
+      closed(ring(side * 0.092, fy - 0.002, oval(0.05, 0.045), 18)).reduce(
+        (path, [x, y], k) => (k ? path.lineTo(x, y) : path.moveTo(x, y), path),
+        new Path2D(),
+      ),
+      2,
+    );
+  pen.line(curve([-0.042, fy + 0.006], [0, fy + 0.018], [0.042, fy + 0.006]), 2);
+  necktie(pen, 0, up(-0.28, h), '#e0b040', 1.1);
+  // A walking stick, a crook at the top.
+  const sx = 0.36;
+  mark(
+    pen,
+    [
+      [sx, GROUND],
+      [sx - 0.006, up(-0.36, h)],
+      ...arcPoints(sx - 0.04, up(-0.36, h), 0.034, 0.04, 0, Math.PI, 8),
+    ],
+    '#8a5a34',
+    0.022,
+  );
+};
+
 /** The blob cast (everyone but him, Gary and Mito). */
 export const BLOB_DRAWINGS = {
   hr: blobHr,
@@ -1753,6 +1931,8 @@ export const BLOB_DRAWINGS = {
   sales: blobSales,
   neutrophil: blobNeutrophil,
   nerve: blobNerve,
+  tik: blobTik,
+  founder: blobFounder,
 } as const;
 
 // ---- Into the game ----
@@ -1764,8 +1944,9 @@ export interface Drawn {
   scale: number;
   /** Mirror it to face the way it's going (false if it has writing on it). */
   flip?: boolean;
-  /** Framing for its dialogue portrait: zoom, and the height to centre on. */
-  portrait?: readonly [zoom: number, centreY: number];
+  /** Framing for its dialogue portrait: zoom, the height to centre on, and (for a long
+   * side-on character) the x to centre on. */
+  portrait?: readonly [zoom: number, centreY: number, centreX?: number];
 }
 
 /** The frame every character is drawn in (drawing units), and where the ground is in it. */
@@ -1863,11 +2044,11 @@ export function drawnFrame(
 
 /** A square head-and-shoulders portrait for the dialogue box (no ground shadow). */
 export function drawnPortrait(drawn: Drawn, size: number, pxPerUnit: number): HTMLCanvasElement {
-  const [zoom, centreY] = drawn.portrait ?? [1, -0.13];
+  const [zoom, centreY, centreX = 0] = drawn.portrait ?? [1, -0.13];
   const posed = withFace(drawn.draw, 'neutral', false, false);
   return decalCanvas(
     size,
-    (pen) => pen.at(0, -centreY * zoom, () => posed(pen), 0, zoom),
+    (pen) => pen.at(-centreX * zoom, -centreY * zoom, () => posed(pen), 0, zoom),
     'shapes',
     pxPerUnit,
   );
@@ -1901,6 +2082,8 @@ export const DRAWN = {
   bacterium: { draw: blobBacterium, flip: false, scale: 1.0, portrait: [1.1, -0.1] },
   virus: { draw: blobVirus, scale: 0.9, portrait: [1.1, -0.16] },
   sales: { draw: blobSales, scale: 1.3, portrait: [1.15, -0.22] },
+  tik: { draw: blobTik, scale: 1.6, portrait: [1.5, -0.27, 0.18] },
+  founder: { draw: blobFounder, scale: 1.0, flip: false, portrait: [1.25, -0.2] },
 } as const satisfies Record<string, Drawn>;
 
 /** The drawings by themselves, for the design sheet. */

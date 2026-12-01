@@ -36,6 +36,8 @@ const VOICES: Record<SpeakerId, number | null> = {
   gerald: 1.3,
   snap: 1.9,
   shelly: 1.5,
+  trilo: 1.4,
+  millie: 1.8,
   narrator: null,
 };
 

@@ -11,7 +11,6 @@ import {
   WRACK,
 } from '../../art/scenes/beach';
 import {
-  CEO_LOOK,
   DENNIS_LOOK,
   EUGLENA_LOOK,
   GARY_LOOK,
@@ -25,16 +24,21 @@ import {
 } from '../../render/blob/cell-look';
 import type { Actor } from '../actor';
 import { idPhotoKind, setIdPhoto } from '../cast';
-import type { EndingSpec } from '../ending';
 import { TIME_CLOCK_SIZE, timeClock } from '../props';
 import type { SceneApi } from '../scene-api';
 import { dayCard } from '../shift';
 import type { Px } from '../walk';
+import { firstStepsCloseUp } from '../minigames/first-steps';
+import { wrackCloseUp } from '../minigames/wrack';
+import { PILE_BOX, pileDrawing } from '../../art/scenes/beach-critters';
+import { addBeachExtras } from './beach-extras';
+import { reviewDecision } from './review';
 import { hop } from './moves';
+import { tween } from './puppetry';
 
 /**
  * Scene 7, "The Corner Office" (Act 4, Thursday): the very top. He comes up out of the
- * water and there is sky, overcast, the sun hidden somewhere behind the clouds. Final
+ * water and there is sky: blue, but the sun is stuck behind one big cloud. Final
  * review with the Founder at five.
  *
  * - Clock in.
@@ -50,11 +54,8 @@ import { hop } from './moves';
 
 const ENERGISED_SPEED = 1.15;
 const HR_SPOT: Px = [1450, 830];
-/** The Founder sits on top of the stromatolite. */
-const CEO_SPOT: Px = [STROMATOLITE[0], STROMATOLITE[1] + 10];
-const CEO_LIFT = 420;
-/** Where he stands for the review: in front of the stromatolite. */
-const REVIEW_SPOT: Px = [STROMATOLITE[0] - 60, 840];
+/** At the corner office's door (it's on the right of the stromatolite's front). */
+const DOOR_SPOT: Px = [STROMATOLITE[0] + 95, 745];
 
 const TASKS = [
   { id: 'request', label: 'Find your time-off request' },
@@ -77,7 +78,6 @@ export async function beachScript(api: SceneApi): Promise<void> {
 
   let clocked = false;
   let five = false;
-  let reviewed = false;
 
   api.addProp(timeClock(), BEACH_CLOCK, TIME_CLOCK_SIZE);
   api.addHotspot({
@@ -104,11 +104,7 @@ export async function beachScript(api: SceneApi): Promise<void> {
   addTik(api, () => clocked);
   addHrDesk(api, () => clocked);
   addGary(api);
-  const ceo = api.addActor(CEO_LOOK, CEO_SPOT, 91);
-  ceo.lift = CEO_LIFT;
-  ceo.facing = -1;
-  ceo.lookAt = () => [player.pos[0], player.pos[1] - 60];
-  ceo.hide();
+  addBeachExtras(api, () => api.checklist.isDone('tik'));
 
   api.addHotspot({
     id: 'corner-office',
@@ -116,7 +112,7 @@ export async function beachScript(api: SceneApi): Promise<void> {
     label: 'Corner office',
     at: [STROMATOLITE[0], STROMATOLITE[1] - 220],
     radius: [220, 220],
-    standAt: REVIEW_SPOT,
+    standAt: DOOR_SPOT,
     use: async () => {
       if (!five) {
         await api.say([
@@ -129,9 +125,8 @@ export async function beachScript(api: SceneApi): Promise<void> {
         ]);
         return;
       }
-      if (reviewed) return;
-      reviewed = true;
-      await review(api, hr, ceo);
+      // In through the door, for the final review.
+      api.travel('corner');
     },
   });
   api.addHotspot({
@@ -142,8 +137,11 @@ export async function beachScript(api: SceneApi): Promise<void> {
     standAt: [2400, 830],
     use: () =>
       api.say([
-        { who: 'narrator', text: 'Sky. Actual sky. No water in the way. Just clouds.' },
-        { who: 'narrator', text: 'The sun is up there somewhere, behind them. You can feel it.' },
+        { who: 'narrator', text: 'Sky. Actual sky. Blue! No water in the way.' },
+        {
+          who: 'narrator',
+          text: 'The sun is right there, behind that one big cloud. It has not moved all day.',
+        },
         { who: 'chlo', text: '(muffled) I can feel it too! Ooh, it tickles.' },
       ]),
   });
@@ -179,7 +177,7 @@ export async function beachScript(api: SceneApi): Promise<void> {
         { who: 'narrator', text: 'Up. And up. And then... your head pops out of the water.' },
         { who: 'narrator', text: 'Air. Wind. And above it all, no water at all: SKY.' },
         { who: 'you', text: '!!!', mood: 'surprised' },
-        { who: 'narrator', text: 'It is overcast.' },
+        { who: 'narrator', text: 'And the sun is behind the one cloud.' },
         { who: 'you', text: '...', mood: 'sad' },
         { who: 'chlo', text: '(muffled) LIGHT! Even through clouds! I am AWAKE!' },
         { who: 'mito', text: '(muffled) Wonderful. She is awake.' },
@@ -227,6 +225,11 @@ export async function beachScript(api: SceneApi): Promise<void> {
     api.checklist.show("Five o'clock", [{ id: 'review', label: 'Final review (corner office)' }]);
     await hr.pop(false);
   });
+
+  // The review happens inside (the corner office). Back out of its door with the day off
+  // approved: Friday, and the sun.
+  await api.until(() => reviewDecision() === 'dayoff' && !api.isBusy());
+  await api.cutscene(() => dayOff(api));
 }
 
 /** The wrack line: lost mail washes up here. His request is in it. */
@@ -248,9 +251,26 @@ function addWrack(api: SceneApi, clocked: () => boolean): void {
       await api.say([
         {
           who: 'narrator',
-          text: 'You dig through the seaweed. Memos. Forms. A soggy birthday card.',
+          text: 'Memos. Forms. A soggy birthday card. And every wave brings more.',
         },
-        { who: 'narrator', text: 'And there: your time-off request. Reason: TO SEE THE SUN.' },
+        { who: 'narrator', text: 'There! A pink page. Yours. And the sea wants it back.' },
+      ]);
+      const game = wrackCloseUp();
+      await api.closeUp(game.spec);
+      if (!game.done()) {
+        await api.say([
+          {
+            who: 'narrator',
+            text: 'The sea keeps your pages for now. It is not going anywhere. Neither are they.',
+          },
+        ]);
+        return;
+      }
+      await api.say([
+        {
+          who: 'narrator',
+          text: 'Your time-off request, all three pages. Reason: TO SEE THE SUN.',
+        },
         {
           who: 'narrator',
           text: 'Stamped SUBMITTED, PENDING, ESCALATED. A bit damp. Still yours.',
@@ -272,11 +292,19 @@ function addTik(api: SceneApi, clocked: () => boolean): void {
   const { player } = api;
   const tik = api.addActor(TIK_LOOK, TIK_SPOT, 92);
   tik.facing = 1;
+  // Standing still (not mid-shuffle or mid-hop), he turns to face you.
+  let hopping = false;
+  api.onStep(() => {
+    if (tik.moving || hopping || Math.abs(player.pos[0] - tik.pos[0]) < 20) return;
+    tik.facing = player.pos[0] < tik.pos[0] ? -1 : 1;
+  });
   tik.lookAt = () => [player.pos[0], player.pos[1] - 60];
   tik.restMood = 'sad';
   tik.character.setMood('sad');
   let asked = false;
   let ashore = false;
+  let approved = false;
+  addTikFidgets(api, tik, () => ashore);
   api.addHotspot({
     id: 'tik',
     cursor: 'talk',
@@ -292,19 +320,39 @@ function addTik(api: SceneApi, clocked: () => boolean): void {
         ]);
         return;
       }
-      if (api.holding.has('memo')) {
-        api.holding.drop();
-        await api.say([
-          { who: 'narrator', text: 'You hand Tik the memo. LEGS: APPROVED.' },
-          { who: 'tik', text: 'Approved. APPROVED. Okay. Okay okay okay.' },
-          { who: 'tik', text: 'One small step for a fish...' },
-        ]);
+      if (api.holding.has('memo') || approved) {
+        if (!approved) {
+          api.holding.drop();
+          approved = true;
+          await api.say([
+            { who: 'narrator', text: 'You hand Tik the memo. LEGS: APPROVED.' },
+            { who: 'tik', text: 'Approved. APPROVED. Okay. Okay okay okay.' },
+            {
+              who: 'tik',
+              text: 'Will you... cheer me up the beach? Every cheer, I push. Keep me ahead of the waves.',
+            },
+          ]);
+        } else {
+          await api.say([{ who: 'tik', text: 'Okay. Again. I can do this. Fins, do your thing.' }]);
+        }
+        const game = firstStepsCloseUp();
+        await api.closeUp(game.spec);
+        if (!game.done()) {
+          await api.say([
+            { who: 'tik', text: 'Just... catching my breath. With my gills. In the sea.' },
+          ]);
+          return;
+        }
+        await api.say([{ who: 'tik', text: 'One small step for a fish...' }]);
         tik.restMood = 'determined';
         tik.character.setMood('determined');
+        hopping = true;
+        tik.facing = 1;
         for (const dx of [90, 180]) {
           await hop(api, tik, [WATERLINE + dx - 120, tik.pos[1] - 6], 0);
           await api.wait(0.2);
         }
+        hopping = false;
         ashore = true;
         tik.restMood = 'happy';
         tik.character.setMood('happy');
@@ -349,11 +397,13 @@ function addTik(api: SceneApi, clocked: () => boolean): void {
 /** HR's temporary desk: legs, approved. (Someone suggested them in a suggestion box once.) */
 function addHrDesk(api: SceneApi, clocked: () => boolean): void {
   let stamped = false;
+  addPendingPile(api);
+  addTakeANumber(api);
   api.addHotspot({
     id: 'hr-desk',
     label: 'HR (temporary desk)',
-    at: [HR_DESK[0], HR_DESK[1] - 60],
-    radius: [130, 80],
+    at: [HR_DESK[0] + 30, HR_DESK[1] - 55],
+    radius: [100, 60],
     standAt: [HR_DESK[0], HR_DESK[1] + 40],
     use: async () => {
       if (!clocked() || stamped || api.checklist.isDone('tik')) {
@@ -433,100 +483,6 @@ function addGary(api: SceneApi): void {
         { who: 'gary', text: 'Ask for the day off. Then come and find me. We will lie on a rock.' },
       ]);
     },
-  });
-}
-
-/** Five o'clock, the corner office: the Founder, the review, and the offer. */
-async function review(api: SceneApi, hr: Actor, ceo: Actor): Promise<void> {
-  const { player } = api;
-  await api.cutscene(async () => {
-    api.checklist.tick('review');
-    player.lookAt = () => [ceo.pos[0], ceo.pos[1] - CEO_LIFT];
-    hr.pos = [REVIEW_SPOT[0] - 180, REVIEW_SPOT[1] + 10];
-    await hr.pop(true);
-    hr.lookAt = () => [ceo.pos[0], ceo.pos[1] - CEO_LIFT];
-    await api.say([
-      { who: 'hr', text: "Founder? Your five o'clock is here!" },
-      { who: 'narrator', text: 'On top of the stromatolite, something very small sits up.' },
-    ]);
-    await ceo.pop(true);
-    await api.say([
-      { who: 'ceo', text: 'So. You are the Associate who wants to see the sun.' },
-      { who: 'ceo', text: 'I am the Founder. Cyanobacterium. I started this company.' },
-      { who: 'ceo', text: 'Three and a half billion years ago. In a puddle.' },
-      {
-        who: 'ceo',
-        text: 'I invented making oxygen out of sunlight. Biggest restructuring in history.',
-      },
-      { who: 'ceo', text: 'Poisoned most of the competition. Great quarter.' },
-      { who: 'ceo', text: 'I built this office myself. One layer a year. Every stripe is me.' },
-      { who: 'hr', text: "Isn't the Founder wonderful?" },
-      { who: 'ceo', text: 'HR is my intern. Since the Archean.' },
-      { who: 'hr', text: '...Unpaid!', mood: 'happy' },
-      { who: 'ceo', text: 'Let us see your file.' },
-      { who: 'ceo', text: 'Born at a vent. Onboarded. Acquired a mitochondrion.' },
-      { who: 'mito', text: '(muffled) Against my will. I would like that noted.' },
-      { who: 'ceo', text: 'Night shift. Promoted. Took on a chloroplast. Security. Overtime.' },
-      { who: 'chlo', text: '(muffled) Hi!' },
-    ]);
-    const helped = api.career.helpedWho.length;
-    await api.say(
-      helped >= 5
-        ? [
-            { who: 'ceo', text: 'And it says here you helped... a great many coworkers.' },
-            { who: 'ceo', text: 'That is not in your job description. Interesting.' },
-          ]
-        : helped >= 2
-          ? [{ who: 'ceo', text: 'You helped a few coworkers on the way up. Noted.' }]
-          : [{ who: 'ceo', text: 'You did not help anybody on the way up. Efficient.' }],
-    );
-    await api.say([
-      { who: 'ceo', text: 'Now. Your request. "To see the sun."' },
-      { who: 'ceo', text: 'Here is my offer.' },
-      {
-        who: 'ceo',
-        text: 'The corner office. Executive level. My office, one day. It has a window.',
-      },
-      { who: 'ceo', text: 'Or: one day off. Friday. Unpaid. Back to work on Monday.' },
-    ]);
-    const pick = await api.choose({ who: 'ceo', text: 'Well?' }, [
-      'Take the corner office',
-      'Just the day off, please',
-    ]);
-    api.achieve('founder');
-    if (pick === 0) {
-      await api.say([
-        { who: 'ceo', text: 'Excellent. Congratulations, Executive.' },
-        { who: 'hr', text: 'Ooh! A corner office! With a window!' },
-      ]);
-      await player.walkTo([STROMATOLITE[0] + 95, STROMATOLITE[1] + 20], false);
-      await player.pop(false);
-      await api.say([
-        { who: 'narrator', text: 'You step inside. It is cosy. It is quiet.' },
-        { who: 'narrator', text: 'You go to the window. You press up against it.' },
-        { who: 'narrator', text: '...It is painted on.' },
-      ]);
-      await api.ending(CORNER_OFFICE, 'endoffice');
-      return;
-    }
-    await api.say([
-      { who: 'ceo', text: '...' },
-      { who: 'ceo', text: 'Nobody has ever picked that.' },
-      { who: 'ceo', text: 'Everybody wants the office. The window.' },
-      {
-        who: 'ceo',
-        text: 'I have been up here three and a half billion years. I have never been outside.',
-      },
-    ]);
-    audio.play('punch');
-    api.career.stamp('APPROVED');
-    await api.say([
-      { who: 'narrator', text: '*THUNK* APPROVED.' },
-      { who: 'ceo', text: 'Go on, then. Tell me what it is like.' },
-      { who: 'you', text: '!!!', mood: 'happy' },
-    ]);
-    await Promise.all([hr.pop(false), ceo.pop(false)]);
-    await dayOff(api);
   });
 }
 
@@ -625,13 +581,128 @@ async function dayOff(api: SceneApi): Promise<void> {
   );
 }
 
-const CORNER_OFFICE: EndingSpec = {
-  title: 'The Corner Office',
-  lines: [
-    'You took the corner office.',
-    'The window was painted on. A blue sky, a yellow sun, a little smiley face.',
-    'It never got dark in there. It never got light, either.',
-    'You were very good at your job. You were there for a very long time.',
-    'Some days, if you squinted, the sun almost looked real.',
-  ],
-};
+/** Where you stand at HR's desk (the end of its path). */
+const HR_STAND: Px = [HR_DESK[0] - 30, HR_DESK[1] + 40];
+
+/** The PENDING pile on HR's desk: as tall as it is old. Poke it and it sways. */
+function addPendingPile(api: SceneApi): void {
+  const at: Px = [HR_DESK[0] - 115, HR_DESK[1] - 48];
+  const pile = api.addPuppet([pileDrawing], at, PILE_BOX);
+  let since = 9;
+  let push = 0;
+  api.onStep((dt) => {
+    since += dt;
+    // A slow, heavy sway that takes a while to settle.
+    pile.tilt(
+      Math.sin(since * 5) * Math.exp(-since * 1.2) * 0.08 * push + Math.sin(since * 0.8) * 0.006,
+    );
+  });
+  const wobble = (): void => {
+    push = Math.min(2, (since < 2 ? push : 0) + 0.7);
+    since = 0;
+    audio.play('paper', { pitch: 0.7, volume: 0.5 });
+  };
+  api.addPoke({ at: [at[0], at[1] - 100], radius: [55, 100], poke: wobble });
+  let looks = 0;
+  api.addHotspot({
+    id: 'pending',
+    label: 'The PENDING pile',
+    at: [at[0], at[1] - 100],
+    radius: [55, 100],
+    standAt: HR_STAND,
+    use: async () => {
+      looks++;
+      wobble();
+      await api.say(
+        looks === 1
+          ? [
+              {
+                who: 'narrator',
+                text: 'The PENDING pile. It has been pending since before oxygen.',
+              },
+              {
+                who: 'narrator',
+                text: 'Near the bottom, somewhere: the very first request for a day off.',
+              },
+            ]
+          : [{ who: 'narrator', text: 'It sways. Nobody breathes.' }],
+      );
+    },
+  });
+}
+
+/** Take a number. Now serving: 3. (Your number is a little higher.) */
+function addTakeANumber(api: SceneApi): void {
+  let taken = 0;
+  api.addHotspot({
+    id: 'take-a-number',
+    label: 'Take a number',
+    at: [HR_DESK[0] + 210, HR_DESK[1] - 130],
+    radius: [45, 70],
+    standAt: HR_STAND,
+    use: async () => {
+      taken++;
+      audio.play('tick', { pitch: 1.3 });
+      const yours = `3,600,000,0${String(40 + taken).padStart(2, '0')}`;
+      await api.say(
+        taken < 3
+          ? [
+              { who: 'narrator', text: `*tk* You take a number: ${yours}.` },
+              { who: 'narrator', text: 'NOW SERVING: 3.' },
+            ]
+          : [
+              { who: 'narrator', text: `*tk* ${yours}. You have quite a few now.` },
+              {
+                who: 'narrator',
+                text: 'You wait. NOW SERVING: 3. You wait some more. Still 3.',
+              },
+            ],
+      );
+    },
+  });
+}
+
+/**
+ * Tik, waiting at the water's edge, can't keep still: every so often he does a few fin
+ * push-ups (lobe-finned fish really could prop themselves up), or works up the nerve to
+ * shuffle up the sand, looks at all that dry land, and scoots straight back.
+ */
+function addTikFidgets(api: SceneApi, tik: Actor, ashore: () => boolean): void {
+  const home: Px = [...TIK_SPOT];
+  let next = 4;
+  let busy = false;
+  let kind = 0;
+  api.onStep((dt) => {
+    if (busy || ashore()) return;
+    next -= dt;
+    if (next > 0 || api.isBusy()) return;
+    busy = true;
+    kind++;
+    const run = kind % 2 ? pushUps : brave;
+    void run().finally(() => {
+      busy = false;
+      next = 5 + Math.random() * 4;
+    });
+  });
+  const pushUps = async (): Promise<void> => {
+    for (let k = 0; k < 3; k++) {
+      await tween(api, 0.22, (f) => (tik.lift = Math.sin(f * Math.PI) * 22));
+      tik.character.boing(0.5);
+      audio.play('hop', { pitch: 1.3 + k * 0.08, volume: 0.25 });
+      await api.wait(0.12);
+    }
+  };
+  const brave = async (): Promise<void> => {
+    tik.restMood = 'determined';
+    tik.character.setMood('determined');
+    await tik.walkTo([home[0] + 70, home[1]]);
+    await api.wait(0.8);
+    tik.restMood = 'surprised';
+    tik.character.setMood('surprised');
+    tik.character.boing(0.8);
+    await api.wait(0.4);
+    await tik.walkTo(home);
+    tik.restMood = 'sad';
+    tik.character.setMood('sad');
+  };
+}

@@ -45,6 +45,11 @@ export interface Puppet {
   scale(x: number, y: number): void;
   /** Leans over, from its base (radians). */
   tilt(angle: number): void;
+  /**
+   * Sinks it into the ground (or water) at its base: this fraction of it slides down out
+   * of sight, cut off cleanly at the base line instead of squashed (0 is all out).
+   */
+  sink(fraction: number): void;
   /** Moves it (its base, in painting pixels). */
   moveTo(at: Px): void;
   visible: boolean;

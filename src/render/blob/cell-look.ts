@@ -628,6 +628,7 @@ export const TIK_LOOK: CellLook = {
   blush: '#f0b090',
   antenna: null,
   extras: [{ drawing: folds(0.34, 3, 0.06), size: 0.6, at: [0, 0.5] }],
+  drawn: DRAWN.tik,
 };
 
 /**
@@ -648,6 +649,7 @@ export const CEO_LOOK: CellLook = {
     { drawing: glasses(0.09, 0.055), size: 0.36, at: [0, 1.02] },
     { drawing: tie('#d0a040'), size: 0.4, at: [0, 0.6] },
   ],
+  drawn: DRAWN.founder,
 };
 
 /**

@@ -41,6 +41,8 @@ const SIDE_AREAS: Partial<Record<SceneId, { parent: SceneId; from: Px; to: Px }>
   heart: { parent: 'blood', from: [440, 960], to: [480, 915] },
   // Back out of the gills, through the gill window.
   gills: { parent: 'blood', from: [620, 470], to: [640, 560] },
+  // Back out of the corner office's door, onto the beach.
+  corner: { parent: 'beach', from: [3995, 735], to: [3990, 845] },
 };
 
 /** How long the screen takes to fade to black (matches #fade in style.css). */

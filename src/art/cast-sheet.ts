@@ -5,6 +5,8 @@ import {
   PLATELET_LOOK,
   RUBY_LOOK,
   SALES_LOOK,
+  TIK_LOOK,
+  CEO_LOOK,
   VIRUS_LOOK,
   BARB_LOOK,
   CHLO_LOOK,
@@ -217,7 +219,7 @@ const FISH: readonly CastCard[] = [
     name: 'Ruby',
     species: 'Red blood cell (a fish one)',
     role: 'Courier, oxygen',
-    note: "A plump red oval with a darker nucleus low on her middle (fish blood cells keep theirs), a courier bag across her front, out of breath.",
+    note: 'A plump red oval with a darker nucleus low on her middle (fish blood cells keep theirs), a courier bag across her front, out of breath.',
     now: RUBY_LOOK,
     draw: BLOB_DRAWINGS.ruby,
   },
@@ -255,6 +257,25 @@ const FISH: readonly CastCard[] = [
   },
 ];
 
+const BEACH: readonly CastCard[] = [
+  {
+    name: 'Tik',
+    species: 'Lobe-finned fish (Tiktaalik)',
+    role: 'Head of Expansion, keen to go on land',
+    note: 'A chubby round salmon blob, side on: eyes up on top, a wide grin, cream belly, gill marks, lobe fins with pink fans swept back (no legs, yet), a short tail with a pink fin.',
+    now: TIK_LOOK,
+    draw: BLOB_DRAWINGS.tik,
+  },
+  {
+    name: 'The Founder',
+    species: 'Cyanobacterium',
+    role: 'The CEO, on top of the stromatolite it built',
+    note: 'Small and teal with stacked thylakoids showing, white brows and moustache, round spectacles, a gold tie, a walking stick.',
+    now: CEO_LOOK,
+    draw: BLOB_DRAWINGS.founder,
+  },
+];
+
 export function showCastSheet(): void {
   document.body.replaceChildren();
   document.documentElement.style.overflow = 'auto';
@@ -281,6 +302,7 @@ export function showCastSheet(): void {
       section('Tuesday: the tide pool', TIDEPOOL),
       section('Tuesday: the leaf', LEAF),
       section('Wednesday: the fish', FISH),
+      section('Thursday: the beach', BEACH),
     );
     document.body.replaceChildren(page);
   };

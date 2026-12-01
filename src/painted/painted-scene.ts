@@ -556,6 +556,10 @@ export class PaintedScene implements Scene {
     this.world.add(mesh);
     this.disposables.push(geometry, material);
     this.tinted.push(material);
+    let [sx, sy, sunk] = [1, 1, 0];
+    const resize = (): void => {
+      mesh.scale.set(sx, sy * Math.max(0.001, 1 - sunk), 1);
+    };
     return {
       show: (frame) => {
         const map = textures[frame];
@@ -564,7 +568,20 @@ export class PaintedScene implements Scene {
           material.needsUpdate = true;
         }
       },
-      scale: (x, y) => mesh.scale.set(x, y, 1),
+      scale: (x, y) => {
+        [sx, sy] = [x, y];
+        resize();
+      },
+      sink: (fraction) => {
+        sunk = Math.min(1, Math.max(0, fraction));
+        // Only the top of the drawing shows, on a plane that much shorter: it slides down
+        // behind the base line rather than getting squashed.
+        for (const t of textures) {
+          t.repeat.set(1, 1 - sunk);
+          t.offset.set(0, sunk);
+        }
+        resize();
+      },
       tilt: (angle) => (mesh.rotation.z = angle),
       moveTo: place,
       get visible() {

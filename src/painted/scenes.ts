@@ -1,7 +1,19 @@
 import type { Px } from './walk';
-import { GILLS_ENTRY, GILLS_LANES, GILLS_SIZE, LAMELLAE, drawGillsLayout } from '../art/scenes/gills';
+import {
+  GILLS_ENTRY,
+  GILLS_LANES,
+  GILLS_SIZE,
+  LAMELLAE,
+  drawGillsLayout,
+} from '../art/scenes/gills';
 import { gillsScript } from './scripts/gills';
-import { HEART_ENTRY, HEART_LANES, HEART_SIZE, HEART_SPOTS, drawHeartLayout } from '../art/scenes/heart';
+import {
+  HEART_ENTRY,
+  HEART_LANES,
+  HEART_SIZE,
+  HEART_SPOTS,
+  drawHeartLayout,
+} from '../art/scenes/heart';
 import { heartScript } from './scripts/heart';
 import {
   drawRealtyLayout,
@@ -91,10 +103,14 @@ import {
   BEACH_SIZE,
   drawBeachLayout,
   STROMATOLITE,
+  TIDE_POOL,
+  TIDE_POOL_R,
 } from '../art/scenes/beach';
 import type { PaintedSceneSpec } from './scene-spec';
 import { bloodScript } from './scripts/blood';
 import { beachScript } from './scripts/beach';
+import { cornerScript } from './scripts/corner';
+import { CORNER_ENTRY, CORNER_LANES, CORNER_SIZE, drawCornerLayout } from '../art/scenes/corner';
 import { leafScript } from './scripts/leaf';
 import { leafLobbyScript } from './scripts/leaf-lobby';
 import { canopyScript } from './scripts/canopy';
@@ -457,7 +473,12 @@ export const BEACH_SCENE: PaintedSceneSpec = {
   arrival: BEACH_ENTRY,
   exitX: BEACH_SIZE.width - 60,
   depth: { backY: 560, frontY: 940 },
-  ambient: { sky: 0xeee8f4, ground: 0x8a8070 },
+  ambient: { sky: 0xfff6e8, ground: 0xb08a60 },
+  waters: [
+    { at: TIDE_POOL, rx: TIDE_POOL_R[0], ry: TIDE_POOL_R[1], color: 0xc8f4e4, reflect: false },
+  ],
+  // No marine snow up here: just a few flecks of sea spray.
+  snow: { count: 8, color: 0xffffff },
   glows: [
     {
       at: [STROMATOLITE[0], STROMATOLITE[1] - 260] as [number, number],
@@ -466,9 +487,33 @@ export const BEACH_SCENE: PaintedSceneSpec = {
       light: { color: 0xfff0d8, intensity: 1.4, distance: 800 },
     },
   ],
-  snow: { count: 50, color: 0xffffff },
   music: 'beach',
   script: beachScript,
+};
+
+/** Side area of Act 4, through the stromatolite's door: inside the corner office. */
+export const CORNER_SCENE: PaintedSceneSpec = {
+  size: CORNER_SIZE,
+  drawLayout: drawCornerLayout,
+  lanes: CORNER_LANES,
+  arrival: CORNER_ENTRY,
+  // Back out through the door, off the left edge.
+  exitX: 40,
+  exitSide: 'left',
+  depth: { backY: 700, frontY: 960 },
+  ambient: { sky: 0xfff0d8, ground: 0xb07850 },
+  glows: [
+    {
+      at: [CORNER_SIZE.width / 2, 60] as [number, number],
+      size: [500, 200] as [number, number],
+      color: 0x3a5a40,
+      light: { color: 0xd8ffd8, intensity: 1.6, distance: 1200 },
+    },
+  ],
+  // A few motes drifting in the light from the top.
+  snow: { count: 24, color: 0xf6f0d8 },
+  music: 'beach',
+  script: cornerScript,
 };
 
 /** Every scene, by name. */
@@ -487,6 +532,7 @@ export const SCENES = {
   heart: HEART_SCENE,
   gills: GILLS_SCENE,
   beach: BEACH_SCENE,
+  corner: CORNER_SCENE,
 } as const satisfies Record<string, PaintedSceneSpec>;
 
 export type SceneId = keyof typeof SCENES;
