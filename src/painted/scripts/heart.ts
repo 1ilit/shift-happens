@@ -465,8 +465,8 @@ function addIntruder(api: SceneApi): void {
   api.onStep((dt) => {
     peek += dt;
     spot.visible = outbreak.stage === 'heart';
-    // Mostly ducked down; every few seconds he pops up to have a look.
-    spot.show(peek % 3.2 < 0.9 ? 1 : 0);
+    // Peeking; now and then he bobs up a touch, to look about.
+    spot.show(peek % 2.6 < 0.5 ? 1 : 0);
     const swell = 1 + Math.sin(peek * 2.2) * 0.015;
     spot.scale(swell, swell);
   });
@@ -508,7 +508,7 @@ function addIntruder(api: SceneApi): void {
 /**
  * An infected spot: red and swollen (inflammation: the area flushes and puffs up),
  * flecked with pus, split on top, and the consultant in it, drawn just as he is
- * everywhere else. Frame 0 he's ducked down to his eyes; frame 1 he's up for a look.
+ * everywhere else, peeking out; frame 1 he bobs up a touch.
  */
 function infectedSpot(frame: number): Drawing {
   return (pen) => {
@@ -532,11 +532,12 @@ function infectedSpot(frame: number): Drawing {
     pen.solid(dome(0, -0.6, 1.2, 0.42, 0.34, 0.06), '#a8303f', false);
     // The swelling, behind him; the split in its top.
     pen.solid(dome(0, -0.55, 0.92, 0.62, 0.3, 0.035), SKIN);
-    pen.solid(ellipse(0, SPLIT, 0.34, 0.09), '#3a0e18');
-    // The consultant, the real one, standing down in the split.
+    pen.solid(ellipse(0, SPLIT, 0.4, 0.09), '#3a0e18');
+    // The consultant, the real one, down in the split: just his eyes and the top of his
+    // head peeking out over the lip (and a bit wider than usual: he's been eating well).
     const s = 0.8;
-    const feet = frame ? -0.12 : -0.28;
-    pen.at(0, feet + 0.56 * s, () => BLOB_DRAWINGS.bacterium(pen), 0, s);
+    const feet = frame ? -0.27 : -0.31;
+    pen.at(0, feet + 0.56 * s, () => BLOB_DRAWINGS.bacterium(pen), 0, [s * 1.3, s]);
     // The swelling's near side, in front of him (cut flat at the split, which makes its lip).
     pen.solid(dome(0, -0.55, 0.92, 0.62, 0.3, 0.035, SPLIT), SKIN);
     pen.solid(ellipse(-0.34, -0.22, 0.26, 0.1), '#f4a4a6', false);

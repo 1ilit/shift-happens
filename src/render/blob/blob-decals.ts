@@ -21,8 +21,14 @@ export interface DecalPen {
   solid(path: Path2D, color: string, outline?: boolean): void;
   /** A graphite line along a path, with no fill. */
   line(path: Path2D, width?: number): void;
-  /** Draws with the origin moved to (x, y), and optionally rotated and scaled. */
-  at(x: number, y: number, draw: () => void, rotation?: number, scale?: number): void;
+  /** Draws with the origin moved to (x, y), and optionally rotated and scaled (or [x, y] scaled). */
+  at(
+    x: number,
+    y: number,
+    draw: () => void,
+    rotation?: number,
+    scale?: number | readonly [number, number],
+  ): void;
   /**
    * Hand-written graphite text, `size` model units tall, centred on (x, y), or starting
    * at x with `align: 'left'`.
@@ -101,7 +107,8 @@ export function decalCanvas(
         ctx.save();
         ctx.translate(x, y);
         ctx.rotate(rotation);
-        ctx.scale(scale, scale);
+        if (typeof scale === 'number') ctx.scale(scale, scale);
+        else ctx.scale(scale[0], scale[1]);
       }
       draw();
       for (const ctx of all) ctx.restore();
