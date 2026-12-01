@@ -1,7 +1,4 @@
-/**
- * Walkable lanes: the sandy paths a scene is drawn around and the blob walks on. Both the
- * drawing and the walking code use the same sampled polylines, so they always agree.
- */
+/** Walkable lanes: the sandy paths a scene is drawn around and the blob walks on. */
 
 /** A point in painting pixels (x right, y down). */
 export type Vec = [number, number];
@@ -76,8 +73,8 @@ export function nearestOnPolyline(points: readonly Vec[], x: number, y: number):
 }
 
 /**
- * The lane a point is "most inside": the nearest centreline point, and how far the
- * point is past that lane's edge (negative when it's on the sand).
+ * The lane a point is "most inside": the nearest centreline point, and how far the point is past
+ * that lane's edge (negative when it's on the sand).
  */
 export function nearestLane(
   lanes: readonly Lane[],

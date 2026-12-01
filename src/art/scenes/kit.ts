@@ -3,22 +3,22 @@ import { distanceOutsideLanes, type Lane, type Vec } from './paths';
 import { regionColor } from '../regions';
 
 /**
- * Shared tools for drawing a scene's layout: the two-layer drawing surface (flat colour
- * fills plus the line art an artist would draw first), a region map so each object is
- * coloured on its own, and the props several scenes share (rocks, nubs, sandy lanes).
+ * Shared tools for drawing a scene's layout: the two-layer drawing surface (flat colour fills plus
+ * the line art an artist would draw first), a region map so each object is coloured on its own, and
+ * the props several scenes share (rocks, nubs, sandy lanes).
  */
 
 export interface Layout {
   fill: HTMLCanvasElement;
   lines: HTMLCanvasElement;
   /**
-   * Which object each pixel belongs to, as a colour-coded id (blue channel 255 marks a
-   * real id; black is the open floor). Lets the renderer colour each object separately.
+   * Which object each pixel belongs to, as a colour-coded id (blue channel 255 marks a real id;
+   * black is the open floor).
    */
   regions: HTMLCanvasElement;
   /**
-   * Standing objects that can hide the player: the range of region ids they were drawn
-   * with, and where they meet the ground (y). Cut out of the finished drawing as layers.
+   * Standing objects that can hide the player: the range of region ids they were drawn with, and
+   * where they meet the ground (y).
    */
   occluders: Occluder[];
 }
@@ -39,11 +39,7 @@ export interface Size {
 /** The graphite every outline is drawn in. */
 export const GRAPHITE = '#241d2c';
 
-/**
- * Drawing surface with three layers. `solid` fills a shape, erases any outlines it covers
- * (so far-off lines never show through near things), then draws its own outline the way
- * an artist would: a firm line, gone over twice with a slightly unsteady hand.
- */
+/** Drawing surface with three layers. */
 export class Art {
   readonly fill: CanvasRenderingContext2D;
   readonly line: CanvasRenderingContext2D;
@@ -106,8 +102,8 @@ export class Art {
   }
 
   /**
-   * Draws with a different random sequence, so extra decoration never changes the
-   * random choices (and so the look) of anything drawn after it.
+   * Draws with a different random sequence, so extra decoration never changes the random choices
+   * (and so the look) of anything drawn after it.
    */
   withRand(rand: () => number, draw: () => void): void {
     const own = this.rand;
@@ -204,8 +200,8 @@ export function drawSediment(art: Art, colors: readonly string[], top = 170, cou
 }
 
 /**
- * Splits the open floor into irregular patches the artist colours one at a time, each
- * with its own stroke angle and pressure. Region map only: the colours stay as they are.
+ * Splits the open floor into irregular patches the artist colours one at a time, each with its own
+ * stroke angle and pressure.
  */
 export function drawFloorPatches(art: Art, seed: number, count = 70): void {
   // Its own random sequence, so adding patches never moves anything else in the scene.
@@ -246,8 +242,8 @@ export interface LaneStyle {
 }
 
 /**
- * Sandy lanes: banded colour lighter toward the middle, a pencil border on each side and
- * ripples across. Several lanes (a path and its branches) merge into one coloured object.
+ * Sandy lanes: banded colour lighter toward the middle, a pencil border on each side and ripples
+ * across.
  */
 export function drawLanes(art: Art, lanes: readonly Lane[], style: LaneStyle): void {
   const { fill: ctx, rand } = art;
@@ -329,9 +325,9 @@ export function drawLaneEdgeStones(
         const r = 7 + rand() * 12;
         // Not on another lane's sand (where a branch joins).
         if (distanceOutsideLanes(lanes, x, y) < 10 || avoid(x, y)) continue;
-        // Border stones are just pebbles on the floor: flat, never standing objects, so
-        // they can't cover anyone walking along the edge (where a curving path once let
-        // the blob's feet slip "behind" one and the stone drew over him).
+        // Border stones are just pebbles on the floor: flat, never standing objects, so they can't
+        // cover anyone walking along the edge (where a curving path once let the blob's feet slip
+        // "behind" one and the stone drew over him).
         art.solid(ellipsePath(x, y, r, r * 0.65), color, 1.6);
       }
     }
@@ -445,10 +441,8 @@ const CLUTTER_KINDS: readonly ClutterKind[] = [
 ];
 
 /**
- * Lots of little things that make a floor feel lived in: shells, tufts of weed, coral
- * twigs, pebble clusters, sponges, bubbles stuck to the floor, crystal spikes, and specks
- * of microbial mat. Nothing to click; just the world being busy. Returned as depth-sorted
- * things for the scene to draw along with everything else.
+ * Lots of little things that make a floor feel lived in: shells, tufts of weed, coral twigs, pebble
+ * clusters, sponges, bubbles stuck to the floor, crystal spikes, and specks of microbial mat.
  */
 export function clutter(art: Art, options: ClutterOptions): { y: number; draw: () => void }[] {
   const rand = seeded(options.seed);

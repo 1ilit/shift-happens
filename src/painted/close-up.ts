@@ -31,14 +31,11 @@ export interface CloseUpSpec {
   drawing: Drawing;
   items: readonly CloseUpItem[];
   /**
-   * For close-ups with moving parts: called every frame to draw on a clear layer over the
-   * picture, in model units (y up). `dt` and `time` are in seconds.
+   * For close-ups with moving parts: called every frame to draw on a clear layer over the picture,
+   * in model units (y up).
    */
   animate?: (ctx: CanvasRenderingContext2D, dt: number, time: number) => void;
-  /**
-   * For close-ups you drag things around in. `down` gets a press (model units) and says
-   * whether it grabbed something; if so, `move` and `up` follow until it's let go.
-   */
+  /** For close-ups you drag things around in. */
   /** Called once it's open, with a handle (to close it from a puzzle, say). */
   onOpen?: (view: CloseUpHandle) => void;
   /** Called once it's closed (however that happened). */
@@ -56,17 +53,12 @@ export interface CloseUpSpec {
   };
 }
 
-/**
- * Drawing resolution: canvas pixels per model unit. A close-up card shows at around 360
- * CSS pixels per unit, so on a sharp (high-DPI) screen it's drawn at twice that, or the
- * pencil grain and lettering get stretched and soft.
- */
+/** Drawing resolution: canvas pixels per model unit. */
 const PX_PER_UNIT = Math.round(360 * Math.min(2, Math.max(1, window.devicePixelRatio || 1)));
 
 /**
- * A close-up: a paper card over the scene, showing a pencil drawing of something up close
- * with things on it to click (each usually says something in the dialogue box). "Back",
- * Esc, or a click outside the card closes it; `closed` resolves then.
+ * A close-up: a paper card over the scene, showing a pencil drawing of something up close with
+ * things on it to click (each usually says something in the dialogue box).
  */
 export class CloseUpView {
   readonly closed: Promise<void>;

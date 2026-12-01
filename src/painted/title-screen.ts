@@ -10,10 +10,9 @@ import {
 import type { Settings } from '../ui/settings';
 
 /**
- * The start screen, all in pencil: a bright sky with clouds drifting across, the sun (with
- * its sleepy smile) rising up out of the sea, little waves rocking, the whale surfacing to
- * spout now and then. On top, the title card drops in on a string, with Start and
- * Settings.
+ * The start screen, all in pencil: a bright sky with clouds drifting across, the sun (with its
+ * sleepy smile) rising up out of the sea, little waves rocking, the whale surfacing to spout now
+ * and then.
  */
 
 /** The picture is drawn this many units across and tall (it's cropped to fit the screen). */

@@ -5,8 +5,8 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
 /**
- * Painterly look: a Kuwahara filter flattens shading into brush-like patches, then a
- * colour grade, soft vignette and paper grain make the 3D render read as a painting.
+ * Painterly look: a Kuwahara filter flattens shading into brush-like patches, then a colour grade,
+ * soft vignette and paper grain make the 3D render read as a painting.
  */
 const PainterlyShader = {
   uniforms: {

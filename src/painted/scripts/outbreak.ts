@@ -1,11 +1,8 @@
 /**
- * Act 3's one story, "The Outbreak", shared between the bloodstream's scenes (the vein,
- * the heart, the gills): how far the hunt for the intruder has got.
- *
- * - quiet: before the alarm.
- * - trail: the alarm's gone off; follow the clues through the vein.
- * - heart: the trail leads to the heart; it's hiding in there.
- * - flushed: taken out, in the heart (the infected spot on the ventricle floor).
+ * Act 3's one story, "The Outbreak", shared between the bloodstream's scenes (the vein, the heart,
+ * the gills): how far the hunt for the intruder has got. - quiet: before the alarm. - trail: the
+ * alarm's gone off; follow the clues through the vein. - heart: the trail leads to the heart; it's
+ * hiding in there. - flushed: taken out, in the heart (the infected spot on the ventricle floor).
  */
 export type OutbreakStage = 'quiet' | 'trail' | 'heart' | 'flushed';
 

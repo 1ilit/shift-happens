@@ -46,8 +46,8 @@ export interface Puppet {
   /** Leans over, from its base (radians). */
   tilt(angle: number): void;
   /**
-   * Sinks it into the ground (or water) at its base: this fraction of it slides down out
-   * of sight, cut off cleanly at the base line instead of squashed (0 is all out).
+   * Sinks it into the ground (or water) at its base: this fraction of it slides down out of sight,
+   * cut off cleanly at the base line instead of squashed (0 is all out).
    */
   sink(fraction: number): void;
   /** Moves it (its base, in painting pixels). */
@@ -80,8 +80,8 @@ export interface ShiftApi {
 }
 
 /**
- * What a scene's script can do: put characters in, talk, add things to click, wait for
- * things to happen, and decide when the blob may leave.
+ * What a scene's script can do: put characters in, talk, add things to click, wait for things to
+ * happen, and decide when the blob may leave.
  */
 export interface SceneApi {
   readonly player: Actor;
@@ -101,8 +101,8 @@ export interface SceneApi {
   /** A camera flash. */
   flash(): void;
   /**
-   * Stops the blob from leaving while `canLeave` is false: he's turned back, and
-   * `onBlocked` runs (as a cutscene).
+   * Stops the blob from leaving while `canLeave` is false: he's turned back, and `onBlocked` runs
+   * (as a cutscene).
    */
   guardExit(canLeave: () => boolean, onBlocked: () => Promise<void>): void;
   /** Runs `hook` every fixed step; returns a function that stops it. */
@@ -122,18 +122,18 @@ export interface SceneApi {
   /** A big title card in the middle of the screen, for a moment. */
   card(title: string, subtitle?: string): Promise<void>;
   /**
-   * Someone asleep: z's drifting up from a point (just above their head) and a snore,
-   * while `asleep` says so.
+   * Someone asleep: z's drifting up from a point (just above their head) and a snore, while
+   * `asleep` says so.
    */
   snooze(at: Spot, asleep: () => boolean): void;
   /**
-   * Washes the whole scene toward a colour (autumn orange, say), over a few seconds; null
-   * brings it back.
+   * Washes the whole scene toward a colour (autumn orange, say), over a few seconds; null brings it
+   * back.
    */
   tint(color: number | null): void;
   /**
-   * Ends the act from wherever he is (even a side area): on to the next act's first
-   * scene, or the end of the game so far.
+   * Ends the act from wherever he is (even a side area): on to the next act's first scene, or the
+   * end of the game so far.
    */
   finishAct(): void;
   /** A card to write on (a suggestion, say); resolves with the text, or null. */
@@ -148,28 +148,22 @@ export interface SceneApi {
     /** Everyone he's helped so far. */
     readonly helpedWho: readonly string[];
   };
-  /**
-   * One of the endings: its screen, and its achievement. Resolves 'back' if the player
-   * goes back into the game (early endings only); starting over reloads the game.
-   */
+  /** One of the endings: its screen, and its achievement. */
   ending(spec: EndingSpec, achievement: 'endgary' | 'enddayoff' | 'endoffice'): Promise<'back'>;
   /**
-   * Development only: a point in the scene to skip ahead to (from `?at=` in the URL),
-   * so a late part can be tested without playing up to it. Null normally.
+   * Development only: a point in the scene to skip ahead to (from `?at=` in the URL), so a late
+   * part can be tested without playing up to it.
    */
   readonly checkpoint: string | null;
   /** Day shift and night shift. */
   readonly shift: ShiftApi;
-  /**
-   * A drawn object standing in the scene (a time clock, a sign): `size` painting pixels
-   * across and tall, its base centred on `at`. Characters pass in front of or behind it.
-   */
+  /** A drawn object standing in the scene (a time clock, a sign). */
   addProp(drawing: Drawing, at: Px, size: readonly [number, number]): void;
   /** The scene's water: ripple it at a point (false if there's none), or make a drip let go. */
   readonly water: { splash(at: Px, strength?: number): boolean; drip(index: number): void };
   /**
-   * A drawing that moves: several frames to switch between (an anemone open and shut),
-   * standing with its base centred on `at`, `size` painting pixels across and tall.
+   * A drawing that moves: several frames to switch between (an anemone open and shut), standing
+   * with its base centred on `at`, `size` painting pixels across and tall.
    */
   addPuppet(
     frames: readonly Drawing[],
@@ -179,8 +173,8 @@ export interface SceneApi {
     sortY?: number,
   ): Puppet;
   /**
-   * Something that reacts the moment it's clicked, wherever the blob is (no walking
-   * over): poke an anemone, a shell. It doesn't stop the click doing anything else.
+   * Something that reacts the moment it's clicked, wherever the blob is (no walking over): poke an
+   * anemone, a shell.
    */
   addPoke(poke: Poke): void;
   /** Where on-screen UI goes (for a script's own panels). */

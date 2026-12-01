@@ -7,8 +7,8 @@ import type { Px } from '../walk';
 const HOP_TIME = 0.55;
 
 /**
- * A hop through the air from where the actor is to `to`, ending `height` pixels off the
- * ground (0 = back on the ground), arcing up over the way.
+ * A hop through the air from where the actor is to `to`, ending `height` pixels off the ground (0 =
+ * back on the ground), arcing up over the way.
  */
 export function hop(
   api: SceneApi,

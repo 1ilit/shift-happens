@@ -9,7 +9,7 @@ import {
   SRGBColorSpace,
   SrcAlphaFactor,
 } from 'three';
-import type { Mood } from '../../story/cutscene';
+import type { Mood } from './mood';
 import type { CellState } from './cell-character';
 import type { CellLook } from './cell-look';
 import { DRAWN_FRAME, DRAWN_GROUND, drawnFrame, type Drawn } from './drawn-cast';
@@ -38,10 +38,8 @@ function frame(drawn: Drawn, mood: Mood, blink: boolean): CanvasTexture {
 }
 
 /**
- * A character that's a pencil drawing (see drawn-cast) rather than a 3D blob: a flat
- * cut-out standing on its feet. It does what the 3D ones do, in its own way: it shows
- * moods and blinks (by swapping to another drawing of itself), squashes with a boing,
- * waddles when it walks, and turns to face where it's going.
+ * A character that's a pencil drawing (see drawn-cast) rather than a 3D blob: a flat cut-out
+ * standing on its feet.
  */
 export class SpriteCharacter {
   readonly root = new Group();
@@ -68,8 +66,8 @@ export class SpriteCharacter {
     const material = new MeshBasicMaterial({
       map: frame(this.drawn, 'neutral', false),
       toneMapped: false,
-      // Blended (for its soft shadow and glow) but not "transparent": drawn in depth
-      // order with everything else, like the water.
+      // Blended (for its soft shadow and glow) but not "transparent": drawn in depth order with
+      // everything else, like the water.
       transparent: false,
       blending: CustomBlending,
       blendSrc: SrcAlphaFactor,
@@ -114,8 +112,7 @@ export class SpriteCharacter {
       this.mesh.material.map = frame(this.drawn, this.mood, this.blinkTimer > 0);
     }
 
-    // Squash and stretch from the feet: a boing or a step. Standing still it stays still:
-    // breathing by rescaling made the pencil lines shimmer, which read as jitter.
+    // Squash and stretch from the feet: a boing or a step.
     const boing = Math.sin(this.jigglePhase) * this.jiggle * 0.12;
     const step = Math.abs(Math.sin(this.walkPhase)) * this.crawl;
     const stretch = 1 + boing + step * 0.05;

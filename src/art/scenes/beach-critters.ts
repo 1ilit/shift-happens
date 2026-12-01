@@ -1,8 +1,8 @@
 import { circle, ellipse, type DecalPen, type Drawing } from '../../render/blob/blob-decals';
 
 /**
- * The beach's residents and oddities, drawn for puppets (units of 100 painting pixels,
- * y up, the canvas centred on the drawing; each box is its size in painting pixels).
+ * The beach's residents and oddities, drawn for puppets (units of 100 painting pixels, y up, the
+ * canvas centred on the drawing; each box is its size in painting pixels).
  */
 
 const INK = '#1c1b22';
@@ -67,9 +67,7 @@ function stem(
 export const TRILO_BOX = [120, 80] as const;
 
 /**
- * A trilobite, seen from above: a head shield, a ribbed body in three lobes, a little
- * tail plate. Curled up, it rolls into a ball (they really did, to protect their soft
- * underneath).
+ * A trilobite, seen from above: a head shield, a ribbed body in three lobes, a little tail plate.
  */
 export function triloDrawing(curled: boolean): Drawing {
   const base = -TRILO_BOX[1] / 200;
@@ -128,9 +126,8 @@ export function triloDrawing(curled: boolean): Drawing {
 export const PLANTS_BOX = [280, 230] as const;
 
 /**
- * A clump of the very first land plants: leafless green stalks, forking in two again and
- * again, little brown spore cases on the tips. With `millie`, a millipede peeks out of
- * the clump: one of the first animals to live on land.
+ * A clump of the very first land plants: leafless green stalks, forking in two again and again,
+ * little brown spore cases on the tips.
  */
 export function plantsDrawing(millie: boolean): Drawing {
   const base = -PLANTS_BOX[1] / 200;
@@ -248,8 +245,8 @@ export const liliesDrawing: Drawing = (pen) => {
 export const MOULT_BOX = [230, 120] as const;
 
 /**
- * The empty shell a sea scorpion (a eurypterid) moulted out of: a rounded head shield,
- * a segmented body tapering to a spike, two paddles. Pale and papery, nobody home.
+ * The empty shell a sea scorpion (a eurypterid) moulted out of: a rounded head shield, a segmented
+ * body tapering to a spike, two paddles.
  */
 export const moultDrawing: Drawing = (pen) => {
   const base = -MOULT_BOX[1] / 200;
@@ -288,9 +285,8 @@ export const DUNK_SCALE = 1.5;
 export const DUNK_BLOWHOLE: readonly [number, number] = [20, 68];
 
 /**
- * Dunkleosteus, the biggest thing alive, cruising along: a big round blue back, its
- * armour-plated head, and a tail flicked up out of the water. `open`: the snap, its
- * self-sharpening blades of bone showing.
+ * Dunkleosteus, the biggest thing alive, cruising along: a big round blue back, its armour-plated
+ * head, and a tail flicked up out of the water.
  */
 export function dunkDrawing(open: boolean): Drawing {
   const base = -DUNK_BOX[1] / 200;
@@ -329,8 +325,8 @@ export function dunkDrawing(open: boolean): Drawing {
       [-0.2, wl + 0.33],
     ] as const)
       pen.solid(circle(fx, fy, 0.016), DEEP, false);
-    // The face: a big shiny eye, rosy cheek, a tiny smile (or, snapping, a little
-    // open mouth with two tiny bone blades, and the eye squeezed shut).
+    // The face: a big shiny eye, rosy cheek, a tiny smile (or, snapping, a little open mouth with
+    // two tiny bone blades, and the eye squeezed shut).
     const [ex, ey] = [0.56, wl + 0.36];
     if (open) {
       const shut = new Path2D();
@@ -411,8 +407,8 @@ export const spoutDrawing: Drawing = (pen) => {
 export const PILE_BOX = [130, 210] as const;
 
 /**
- * HR's PENDING pile: a tall, teetering stack of paperwork on the desk, each sheet a bit
- * askew, a paperclip, and a tag on top that says PENDING.
+ * HR's PENDING pile: a tall, teetering stack of paperwork on the desk, each sheet a bit askew, a
+ * paperclip, and a tag on top that says PENDING.
  */
 export const pileDrawing: Drawing = (pen) => {
   const base = -PILE_BOX[1] / 200;

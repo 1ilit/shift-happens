@@ -1,9 +1,6 @@
 /**
- * The sponge couch's shape, shared by the break room scene and its close-up: a domed
- * back, a seat cushion, a front panel and two rolled arms, like a cartoon armchair.
- *
- * Drawn in unit space (u across, -1 to 1; v up, 0 at the floor to about 1 at the top of
- * the back), then mapped to wherever it's going (y up or y down, any size).
+ * The sponge couch's shape, shared by the break room scene and its close-up: a domed back, a seat
+ * cushion, a front panel and two rolled arms, like a cartoon armchair.
  */
 
 export type CouchMap = (u: number, v: number) => readonly [number, number];

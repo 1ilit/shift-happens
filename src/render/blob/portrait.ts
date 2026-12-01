@@ -9,8 +9,8 @@ const PX_PER_UNIT = 170;
 const cache = new Map<CellLook, HTMLCanvasElement>();
 
 /**
- * A pencil portrait of a cell for the dialogue box: the whole character seen straight on,
- * drawn by the same renderer as everything else. Made once per look, then reused.
+ * A pencil portrait of a cell for the dialogue box: the whole character seen straight on, drawn by
+ * the same renderer as everything else.
  */
 export function portrait(look: CellLook): HTMLCanvasElement {
   let canvas = cache.get(look);
@@ -81,8 +81,8 @@ function silhouette({ width: w, height: h, flaps }: CellLook): Path2D {
 let anonymous: HTMLCanvasElement | null = null;
 
 /**
- * The anonymous profile picture: the grey head-and-shoulders everyone has before they
- * upload a photo. Pencilled like everything else.
+ * The anonymous profile picture: the grey head-and-shoulders everyone has before they upload a
+ * photo.
  */
 export function anonymousPortrait(): HTMLCanvasElement {
   anonymous ??= decalCanvas(

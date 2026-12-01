@@ -12,12 +12,5 @@ export const clamp = (value: number, min: number, max: number): number =>
 
 export const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 
-/** Moves `current` toward `target` by at most `maxDelta`, never overshooting. */
-export const approach = (current: number, target: number, maxDelta: number): number =>
-  current < target ? Math.min(current + maxDelta, target) : Math.max(current - maxDelta, target);
-
-/**
- * Frame-rate independent smoothing factor for exponential decay.
- * `rate` is how many "e-foldings" happen per second.
- */
+/** Frame-rate independent smoothing factor for exponential decay. */
 export const damp = (rate: number, dt: number): number => 1 - Math.exp(-rate * dt);

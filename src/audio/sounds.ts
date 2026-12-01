@@ -11,8 +11,7 @@ export interface PlayOptions {
 type SoundFn = (ctx: AudioContext, out: AudioNode, t: number, o: Required<PlayOptions>) => void;
 
 /**
- * Every sound effect, synthesized: squishy, soft and a little toy-like, to match the
- * crayon look. Each plays once at time `t` into `out`.
+ * Every sound effect, synthesized: squishy, soft and a little toy-like, to match the crayon look.
  */
 export const SOUNDS = {
   /** A footstep, for a blob: a soft wet squelch. */

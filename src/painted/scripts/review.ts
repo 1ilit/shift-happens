@@ -1,6 +1,6 @@
 /**
- * The final review, shared between the beach and the corner office (where it happens):
- * what you picked. The beach waits for 'dayoff' to play the sunrise once you're back out.
+ * The final review, shared between the beach and the corner office (where it happens): what you
+ * picked.
  */
 let decision: 'none' | 'dayoff' = 'none';
 

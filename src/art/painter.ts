@@ -1,11 +1,6 @@
 import { seeded } from './rng';
 
-/**
- * Stroke-based painting: repaints a flat "layout" image with brush dabs, coarse to fine.
- * Each layer blurs the layout, then places strokes where the painting still differs
- * from it. Strokes take their colour from the layout and curve along its contours,
- * so shapes read as painted with a loaded brush.
- */
+/** Stroke-based painting: repaints a flat "layout" image with brush dabs, coarse to fine. */
 
 export interface BrushLayer {
   /** Brush radius in pixels. */

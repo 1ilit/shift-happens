@@ -14,12 +14,8 @@ import {
 import { distanceOutsideLanes, lane, type Lane, type Vec } from './paths';
 
 /**
- * Scene 6, "The Bloodstream" (Act 3, Wednesday, Security): the leaf fell into the sea, a
- * fish ate it, and now he works inside the fish. A warm pink tunnel: the vessel wall is the back wall,
- * tiled like office partitions, and red couriers stream past behind it. Left: the heart's
- * big valve doors and a branch up to the gills (oxygen pickup). Middle: the time clock and
- * Security's checkpoint. Right: a branch down to Sales (a muscle), the weak bit of wall
- * that tears at night, and the platelets' bunks.
+ * Scene 6, "The Bloodstream" (Act 3, Wednesday, Security): the leaf fell into the sea, a fish ate
+ * it, and now he works inside the fish.
  */
 
 export const BLOOD_SIZE = { width: 4400, height: 1080 } as const;
@@ -40,8 +36,8 @@ const MAIN_LANE = lane(
 );
 
 /**
- * The heart's way in: veins drain down into a heart, so it's down a branch at the front
- * left, a round valved opening in the floor (the gills are up the other way).
+ * The heart's way in: veins drain down into a heart, so it's down a branch at the front left, a
+ * round valved opening in the floor (the gills are up the other way).
  */
 export const HEART: Vec = [440, 975];
 const HEART_LANE = lane(
@@ -200,7 +196,12 @@ export function drawBloodLayout(): Layout {
 function waveLine(art: Art, y: number, amp: number, period: number, phase = 0): [number, number][] {
   const pts: [number, number][] = [];
   for (let x = -40; x <= art.width + 40; x += 24) {
-    pts.push([x, y + Math.sin(x / period + phase) * amp + Math.sin(x / (period * 0.37) + phase * 2) * amp * 0.3]);
+    pts.push([
+      x,
+      y +
+        Math.sin(x / period + phase) * amp +
+        Math.sin(x / (period * 0.37) + phase * 2) * amp * 0.3,
+    ]);
   }
   return pts;
 }
@@ -235,11 +236,11 @@ function spindle(x: number, y: number, len: number, thick: number, tilt: number)
 }
 
 /**
- * The vessel wall's own layers, cut away above the lining, the way a vein really is,
- * outside in: the tunica externa (loose wavy collagen, the odd fibroblast, a tiny vessel
- * of its own feeding the wall and a nerve bundle running along it); the tunica media
- * (smooth muscle, spindle cells in staggered rows with long nuclei, fine elastic fibres
- * between); and the internal elastic lamina, a bright wavy band, just above the lining.
+ * The vessel wall's own layers, cut away above the lining, the way a vein really is, outside in:
+ * the tunica externa (loose wavy collagen, the odd fibroblast, a tiny vessel of its own feeding the
+ * wall and a nerve bundle running along it); the tunica media (smooth muscle, spindle cells in
+ * staggered rows with long nuclei, fine elastic fibres between); and the internal elastic lamina, a
+ * bright wavy band, just above the lining.
  */
 function drawWallLayers(art: Art): void {
   const { rand, fill: ctx } = art;
@@ -264,7 +265,14 @@ function drawWallLayers(art: Art): void {
     ctx.lineWidth = 2 + rand() * 2;
     ctx.beginPath();
     ctx.moveTo(x, y);
-    ctx.bezierCurveTo(x + len * 0.33, y - 12, x + len * 0.66, y + 12, x + len, y + (rand() - 0.5) * 10);
+    ctx.bezierCurveTo(
+      x + len * 0.33,
+      y - 12,
+      x + len * 0.66,
+      y + 12,
+      x + len,
+      y + (rand() - 0.5) * 10,
+    );
     ctx.stroke();
   }
   ctx.restore();
@@ -336,9 +344,7 @@ function polyline(points: readonly [number, number][]): Path2D {
 }
 
 /**
- * The vessel wall: endothelial cells, flat and tiled, like the partitions of an
- * open-plan office. A capillary opening where he squeezes in; a thin, worn patch on the
- * right (it tears at night).
+ * The vessel wall: endothelial cells, flat and tiled, like the partitions of an open-plan office.
  */
 function drawVesselWall(art: Art): void {
   const { rand } = art;
@@ -353,9 +359,8 @@ function drawVesselWall(art: Art): void {
   wall.lineTo(-20, 640);
   wall.closePath();
   art.solid(wall, '#e88684', 3);
-  // The lining (endothelium): flat cells laid like cobbles, stretched along the flow,
-  // each with its nucleus bulging in the middle (lit on top, a shadow under).
-  // Packed tight, nine rows deep, each cell nudged up against the ones round it.
+  // The lining (endothelium): flat cells laid like cobbles, stretched along the flow, each with its
+  // nucleus bulging in the middle (lit on top, a shadow under).
   for (let row = 0; row < 9; row++) {
     const cyRow = 240 + row * 45;
     let x = -60 + (row % 2) * 50 + rand() * 30;
@@ -366,7 +371,8 @@ function drawVesselWall(art: Art): void {
         Math.hypot((cx - CAPILLARY[0]) * 0.8, cy - CAPILLARY[1] - 90) > 70 &&
         Math.hypot(cx - WOUND[0], cy - WOUND[1]) > 100
       ) {
-        const tone = ['#f2a29c', '#ee9a94', '#f4aaa2', '#ec948e'][Math.floor(rand() * 4)] ?? '#f2a29c';
+        const tone =
+          ['#f2a29c', '#ee9a94', '#f4aaa2', '#ec948e'][Math.floor(rand() * 4)] ?? '#f2a29c';
         art.solid(lumpyPath(cx, cy, len / 2 + 2, 27 + rand() * 5, rand, 8), tone, 1.4);
         const nx = cx + (rand() - 0.5) * len * 0.3;
         art.solid(ellipsePath(nx + 2, cy + 5, 18, 9), 'rgba(120, 30, 50, 0.25)', 0);
@@ -378,9 +384,8 @@ function drawVesselWall(art: Art): void {
   }
   // The capillary he squeezes in through.
   art.solid(ellipsePath(CAPILLARY[0], CAPILLARY[1] + 90, 70, 50), '#5a1a2c', 3);
-  // The worn patch: thin and pale, with a real crack through it (where something got
-  // in): a dark jagged split, its edges pulled apart, and a scrap of olive cell wall
-  // snagged on one side.
+  // The worn patch: thin and pale, with a real crack through it (where something got in): a dark
+  // jagged split, its edges pulled apart, and a scrap of olive cell wall snagged on one side.
   const [wx, wy] = WOUND;
   art.solid(lumpyPath(wx, wy, 100, 66, rand, 12), '#fad0c4', 2);
   const zig: [number, number][] = [
@@ -394,7 +399,9 @@ function drawVesselWall(art: Art): void {
     [72, 14],
   ];
   const split = new Path2D();
-  zig.forEach(([dx, dy], k) => (k === 0 ? split.moveTo(wx + dx, wy + dy) : split.lineTo(wx + dx, wy + dy)));
+  zig.forEach(([dx, dy], k) =>
+    k === 0 ? split.moveTo(wx + dx, wy + dy) : split.lineTo(wx + dx, wy + dy),
+  );
   for (let k = zig.length - 1; k >= 0; k--) {
     const [dx, dy] = zig[k] ?? [0, 0];
     const open = 7 * Math.sin((k / (zig.length - 1)) * Math.PI);
@@ -422,9 +429,8 @@ function drawVesselWall(art: Art): void {
 }
 
 /**
- * The way into the heart: a round opening in the floor at the front left, rimmed in
- * thick muscle, its two valve flaps hanging open down into the dark (the heartbeat comes
- * up out of it).
+ * The way into the heart: a round opening in the floor at the front left, rimmed in thick muscle,
+ * its two valve flaps hanging open down into the dark (the heartbeat comes up out of it).
  */
 function drawHeart(art: Art): void {
   const { rand } = art;
@@ -452,9 +458,9 @@ function drawHeart(art: Art): void {
 }
 
 /**
- * The way into the gills: a doorway at the top of its path, about the path's width,
- * rimmed in muscle like the heart's, with the sea showing through it (cool green-blue,
- * light coming down) and a few gill filaments standing in it.
+ * The way into the gills: a doorway at the top of its path, about the path's width, rimmed in
+ * muscle like the heart's, with the sea showing through it (cool green-blue, light coming down) and
+ * a few gill filaments standing in it.
  */
 function drawGills(art: Art): void {
   const { rand, fill: ctx } = art;

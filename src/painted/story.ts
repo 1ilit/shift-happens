@@ -29,10 +29,7 @@ const MAIN: readonly SceneId[] = [
 /** The day of the week each act starts on (0 = Monday); its first scene starts at 9 AM. */
 const STARTS_DAY: Partial<Record<SceneId, number>> = { tidepool: 1, blood: 2, beach: 3 };
 
-/**
- * Side areas reached from a main scene (through a crack, a tunnel...). Leaving one goes
- * back to its parent, which is just as the blob left it; he walks back in from `from` to `to`.
- */
+/** Side areas reached from a main scene (through a crack, a tunnel...). */
 const SIDE_AREAS: Partial<Record<SceneId, { parent: SceneId; from: Px; to: Px }>> = {
   ledge: { parent: 'onboarding', from: [2060, 440], to: [2040, 560] },
   breakroom: { parent: 'office', from: [1960, 480], to: [1955, 600] },
@@ -55,10 +52,7 @@ export interface StoryUi {
   pointer: Pointer;
 }
 
-/**
- * Plays the game from the opening crawl through the scenes, fading to black between
- * them. Main scenes lead on to the next; side areas lead back to where they were entered.
- */
+/** Plays the game from the opening crawl through the scenes, fading to black between them. */
 export class Story {
   private readonly checklist: Checklist;
   private readonly achievements: Achievements;
@@ -98,9 +92,9 @@ export class Story {
   }
 
   /**
-   * Straight into a scene (for development): by its number in the story (1 = the Vent)
-   * or by name (`office`, `breakroom`...), optionally skipping ahead inside it to a
-   * checkpoint (see each scene's script). A side area starts with its parent behind it.
+   * Straight into a scene (for development): by its number in the story (1 = the Vent) or by name
+   * (`office`, `breakroom`...), optionally skipping ahead inside it to a checkpoint (see each
+   * scene's script).
    */
   jumpTo(target: string, checkpoint: string | null = null): void {
     const n = Number(target);

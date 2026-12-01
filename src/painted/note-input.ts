@@ -9,9 +9,8 @@ export interface NoteOptions {
 }
 
 /**
- * A little paper card to write on (a suggestion, say): a text box, and buttons to hand
- * it in or give up. Resolves with what was written (trimmed), or null if nothing was.
- * While it's open, typing doesn't reach the game.
+ * A little paper card to write on (a suggestion, say): a text box, and buttons to hand it in or
+ * give up.
  */
 export function writeNote(overlay: HTMLElement, options: NoteOptions): Promise<string | null> {
   const screen = document.createElement('div');
@@ -44,7 +43,6 @@ export function writeNote(overlay: HTMLElement, options: NoteOptions): Promise<s
   overlay.append(screen);
   audio.play('paper');
   // Keep the game's keys (Space, E, M...) out of it while typing.
-  // Keys pressed with the box out of focus go nowhere (and put the focus back).
   const keep = (e: KeyboardEvent): void => e.stopPropagation();
   screen.addEventListener('keydown', keep);
   screen.addEventListener('keyup', keep);

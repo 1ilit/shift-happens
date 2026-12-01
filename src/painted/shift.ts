@@ -2,9 +2,8 @@
 export type Shift = 'day' | 'night';
 
 /**
- * The working week, which is also the whole history of life: each act is one day of it,
- * and each day is a few hundred million years (or a few billion) after the last. Friday
- * is the day off.
+ * The working week, which is also the whole history of life: each act is one day of it, and each
+ * day is a few hundred million years (or a few billion) after the last.
  */
 export const WEEK = [
   { day: 'Monday', era: '4,000,000,000 BC' },
@@ -21,10 +20,7 @@ export function dayCard(day: number, act: string): [string, string] {
 }
 
 /**
- * The workday clock, shared by every scene: the day of the week, the hour, and which
- * shift is on. Time doesn't tick by itself: it moves forward as the blob gets his work
- * done (see `advance`), and shifts only change when he punches the time clock. A
- * punch-card badge in the corner shows it all once he has clocked in.
+ * The workday clock, shared by every scene: the day of the week, the hour, and which shift is on.
  */
 export class ShiftClock {
   private shift: Shift = 'day';

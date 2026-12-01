@@ -7,12 +7,7 @@ import type { CloseUpSpec } from '../close-up';
 import type { SceneApi } from '../scene-api';
 import { FONT, rect, ring, wonky } from './draw';
 
-/**
- * The ID photo, up close: looking down into the still pool through HR's viewfinder.
- * The water keeps getting disturbed (a bubble, a speck landing) and
- * the blob keeps blinking. Press the shutter when the water's calm and his eye is open.
- * Clicking the water yourself only makes it worse.
- */
+/** The ID photo, up close: looking down into the still pool through HR's viewfinder. */
 
 const SIZE = [2.0, 1.36] as const;
 /** The viewfinder: where his reflection sits. */
@@ -120,8 +115,8 @@ export function idPhotoCloseUp(api: SceneApi): { spec: CloseUpSpec; result: () =
         unrest = Math.max(0, unrest - dt * SETTLE);
         nextBother -= dt;
         if (nextBother <= 0) {
-          // Every time, it settles all the way to green... for about half a second,
-          // then something else lands in it. A speed test: be quick on the shutter.
+          // Every time, it settles all the way to green... for about half a second, then something
+          // else lands in it.
           nextBother = BOTHER_EVERY + Math.random() * 0.15;
           const x = POOL.x + (Math.random() - 0.5) * 1.0;
           const y = POOL.y + (Math.random() - 0.5) * 0.6;
@@ -303,8 +298,8 @@ function drawPool(pen: DecalPen): void {
 }
 
 /**
- * Rocks lying on the rim: all sizes, squashed and turned every which way, bunched in
- * some places and sparse in others. The right side stays clear for the meter and shutter.
+ * Rocks lying on the rim: all sizes, squashed and turned every which way, bunched in some places
+ * and sparse in others.
  */
 function drawRimRocks(pen: DecalPen): void {
   let seed = 7;
@@ -346,8 +341,8 @@ function blobBox(x: number, y: number, rx: number, ry: number, lean: number): Pa
 }
 
 /**
- * The shutter button, drawn into the picture like everything else (crayon and graphite):
- * a lumpy salmon button with a chunky, tilted cartoon camera on it, all in black.
+ * The shutter button, drawn into the picture like everything else (crayon and graphite): a lumpy
+ * salmon button with a chunky, tilted cartoon camera on it, all in black.
  */
 function drawShutterButton(pen: DecalPen): void {
   let seed = 31;

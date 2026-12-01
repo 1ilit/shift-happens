@@ -3,11 +3,6 @@ import { nearestLane, type Lane } from '../art/scenes/paths';
 /** A point in painting pixels (x right, y down), the space the walk code works in. */
 export type Px = [number, number];
 
-/** True if a point is on the painted sand. */
-export function isWalkable(lanes: readonly Lane[], [x, y]: Px): boolean {
-  return nearestLane(lanes, x, y).outside <= 0;
-}
-
 /** The closest walkable point: clicks off the sand still send you as near as you can get. */
 export function clampToWalkable(lanes: readonly Lane[], p: Px): Px {
   const { point, lane, outside } = nearestLane(lanes, p[0], p[1]);
@@ -19,10 +14,7 @@ export function clampToWalkable(lanes: readonly Lane[], p: Px): Px {
   return [point[0] + (dx / len) * r, point[1] + (dy / len) * r];
 }
 
-/**
- * Moves from `from` toward `to` by at most `step`, staying on the sand. If the straight
- * line would leave it, the point slides back onto the nearest walkable spot.
- */
+/** Moves from `from` toward `to` by at most `step`, staying on the sand. */
 export function stepToward(
   lanes: readonly Lane[],
   from: Px,
@@ -37,11 +29,7 @@ export function stepToward(
   return { pos: clampToWalkable(lanes, next), arrived: false };
 }
 
-/**
- * Waypoints from one point to another over the sand. On the same lane it's a straight
- * walk; onto another lane (a branch), it follows the lane's centre to where the two
- * meet, then the other lane's centre, so it never cuts across a bend.
- */
+/** Waypoints from one point to another over the sand. */
 export function route(lanes: readonly Lane[], from: Px, to: Px): Px[] {
   const a = nearestLane(lanes, from[0], from[1]).lane;
   const b = nearestLane(lanes, to[0], to[1]).lane;

@@ -1,7 +1,4 @@
-/**
- * Mouse position and clicks on the game canvas. Clicks are latched between fixed
- * updates like key presses, so a quick click is never missed.
- */
+/** Mouse position and clicks on the game canvas. */
 export class Pointer {
   /** Normalized device coordinates (-1..1, y up). */
   x = 0;

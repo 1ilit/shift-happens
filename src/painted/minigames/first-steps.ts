@@ -4,12 +4,7 @@ import { BLOB_DRAWINGS } from '../../render/blob/drawn-cast';
 import type { CloseUpSpec } from '../close-up';
 import { plate, rect, write } from './draw';
 
-/**
- * One small step: Tik's first crawl up onto land. Tap, tap, tap: every tap heaves him a
- * little way up the beach on his fins. Stop and he slowly slides back down the wet slope.
- * And the waves keep rolling in behind him: if one catches him, the backwash drags him
- * back. Get him up past the wet sand to the dry, to the first little plants. One verb: tap.
- */
+/** One small step. */
 
 const SIZE = [2.0, 1.36] as const;
 const INK = '#241d2c';
@@ -308,8 +303,8 @@ function shore(pen: DecalPen): void {
 }
 
 /**
- * A puffy cloud: a heap of round puffs on a flat bottom, white, a pale lilac shade along
- * its base, and one clean outline round the whole heap (no seams between the puffs).
+ * A puffy cloud: a heap of round puffs on a flat bottom, white, a pale lilac shade along its base,
+ * and one clean outline round the whole heap (no seams between the puffs).
  */
 function cloud(pen: DecalPen, x: number, y: number, s: number): void {
   const puffs: [number, number, number][] = [
@@ -322,8 +317,8 @@ function cloud(pen: DecalPen, x: number, y: number, s: number): void {
   const body = new Path2D();
   for (const [dx, dy, r] of puffs) body.addPath(circlePath(x + dx * s, y + dy * s, r * s));
   body.addPath(flatBottom(x + 0.02 * s, y - 0.02 * s, 0.2 * s, 0.035 * s));
-  // Pencil the outline thick, then fill over it: the fill hides the inside half, and
-  // every seam between the puffs, leaving one line round the outside.
+  // Pencil the outline thick, then fill over it: the fill hides the inside half, and every seam
+  // between the puffs, leaving one line round the outside.
   pen.line(body, 5);
   pen.solid(body, '#ffffff', false);
   pen.solid(ellipse(x + 0.02 * s, y - 0.025 * s, 0.17 * s, 0.022 * s), '#e4e4f6', false);

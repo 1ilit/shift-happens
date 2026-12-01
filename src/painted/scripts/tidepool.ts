@@ -30,16 +30,8 @@ import { hop } from './moves';
 import { addTidepoolExtras } from './tidepool-extras';
 
 /**
- * Scene 4, "Tide Pool Lobby" (Act 2, Tuesday): transferred up to Facilities, into a sunny
- * tide pool. The sun is right up there, a huge blur through the water ("not for
- * Associates"). The company's building, a floating leaf, rides the surface; the leaf
- * shuttle runs at eleven.
- *
- * - Clock in at the time clock (9:00).
- * - Get a badge from Barb at reception, who needs the visitor log signed. Gary has it:
- *   he's wearing it as a sun hat, and swaps it for some shade (a sea-lettuce parasol from
- *   the shallows). Each hand-off takes an hour.
- * - At eleven the leaf shuttle pulls in; hop on and ride up to the leaf.
+ * Scene 4, "Tide Pool Lobby" (Act 2, Tuesday): transferred up to Facilities, into a sunny tide
+ * pool.
  */
 
 const ENERGISED_SPEED = 1.15;
@@ -208,8 +200,8 @@ export async function tidepoolScript(api: SceneApi): Promise<void> {
 }
 
 /**
- * A sea anemone: sways about, and shuts tight when poked (or when someone walks right
- * up to it), then slowly opens again.
+ * A sea anemone: sways about, and shuts tight when poked (or when someone walks right up to it),
+ * then slowly opens again.
  */
 function addAnemone(api: SceneApi, at: Px, index: number): void {
   const puppet = api.addPuppet([anemoneDrawing(true), anemoneDrawing(false)], at, ANEMONE_SIZE);
@@ -249,8 +241,8 @@ function addAnemone(api: SceneApi, at: Px, index: number): void {
 }
 
 /**
- * The time clock, standing by the path like a turnstile: walking past it punches him in
- * for Tuesday. Clicking it afterwards is just for a look.
+ * The time clock, standing by the path like a turnstile: walking past it punches him in for
+ * Tuesday.
  */
 function addTimeClock(api: SceneApi, onPunched: () => void, punched: () => boolean): void {
   api.addProp(timeClock(), TIDEPOOL_CLOCK, TIME_CLOCK_SIZE);
@@ -285,10 +277,7 @@ interface Errand {
   stage: 'start' | 'find-log' | 'want-shade' | 'have-frond' | 'have-log' | 'signed';
 }
 
-/**
- * Barb, reception: a barnacle, glued head-first to her desk since she was a larva. She
- * eats with her legs. She'll do your badge once the visitor log's signed (Gary has it).
- */
+/** Barb, reception: a barnacle, glued head-first to her desk since she was a larva. */
 function addBarb(api: SceneApi, errand: Errand, clocked: () => boolean): void {
   // Feet just in front of the desk's base (so she's drawn over it), lifted onto its top.
   const barb = api.addActor(BARB_LOOK, [RECEPTION[0], RECEPTION[1] + 14], 51);
@@ -380,7 +369,7 @@ function addBarb(api: SceneApi, errand: Errand, clocked: () => boolean): void {
 
 /**
  * Gary, on his break (since the last Snowball Earth), sunbathing in sunglasses, wearing the visitor
- * log as a hat. He'll swap it for some shade.
+ * log as a hat.
  */
 function addGary(api: SceneApi, errand: Errand): void {
   const spot: Px = [SUN_ROCK[0] - 10, SUN_ROCK[1] + 4];
@@ -476,10 +465,7 @@ function addSeaLettuce(api: SceneApi, errand: Errand): void {
   });
 }
 
-/**
- * The leaf shuttle: a by-the-wind sailor. It drifts down to the stop at eleven, and
- * floats back up to the surface with whoever's on board.
- */
+/** The leaf shuttle: a by-the-wind sailor. */
 /** How high the shuttle hovers over the floor at the stop. */
 const HOVER = 45;
 /** How far above the shuttle's feet the blob sits when riding on top of its bell. */

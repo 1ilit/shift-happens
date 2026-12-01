@@ -72,10 +72,7 @@ export interface WonkyShape {
   edge: [number, number][];
 }
 
-/**
- * A wonky blob: a lumpy, uneven outline round (x, y), never a clean oval. Some lumps
- * bulge, some sides go flat, and the whole thing is turned (up to `tilt` radians).
- */
+/** A wonky blob: a lumpy, uneven outline round (x, y), never a clean oval. */
 export function wonkyShape(
   x: number,
   y: number,
@@ -139,9 +136,8 @@ export function wonky(
 }
 
 /**
- * Moss growing over the top of a shape (y up): it follows the shape's own outline across
- * the top, so it sits right on it, and its lower edge is soft and lumpy, with the odd
- * strand hanging down. `cover` is how far down it reaches, as a fraction of the height.
+ * Moss growing over the top of a shape (y up): it follows the shape's own outline across the top,
+ * so it sits right on it, and its lower edge is soft and lumpy, with the odd strand hanging down.
  */
 export function mossCap(
   edge: readonly [number, number][],
@@ -180,8 +176,8 @@ export function mossCap(
 }
 
 /**
- * How hydrated someone is: a small paper plate in the top-left corner, like the rest of
- * the UI (cream, a pencil edge): "Hydration: 2/7" and a drop. Gary's drip and the couch.
+ * How hydrated someone is: a small paper plate in the top-left corner, like the rest of the UI
+ * (cream, a pencil edge).
  */
 export function drawMeter(ctx: CanvasRenderingContext2D, caught: number, needed: number): void {
   const INK = '#241d2c';

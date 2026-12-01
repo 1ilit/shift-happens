@@ -29,7 +29,7 @@ import {
   STEVE_LOOK,
   type CellLook,
 } from '../render/blob/cell-look';
-import type { Mood } from '../story/cutscene';
+import type { Mood } from '../render/blob/mood';
 import { decalCanvas, type Drawing } from '../render/blob/blob-decals';
 import {
   cucumberDrawing,
@@ -132,10 +132,7 @@ export const SPEAKERS: Record<SpeakerId, Speaker> = {
   narrator: { name: null, look: null, color: '#b9ab98' },
 };
 
-/**
- * The blob's ID photo, once taken: a good one, mid-blink, or "soup" (taken through
- * ripples). Until then his own lines show the anonymous profile picture.
- */
+/** The blob's ID photo, once taken: a good one, mid-blink, or "soup" (taken through ripples). */
 export type IdPhoto = 'good' | 'blink' | 'soup';
 let idPhoto: IdPhoto | null = null;
 let soupPortrait: HTMLCanvasElement | null = null;
@@ -199,8 +196,8 @@ export interface Line {
 }
 
 /**
- * Draws every speaker's portrait ahead of time, one per idle moment, so nobody's first
- * line stalls the game while their picture is pencilled.
+ * Draws every speaker's portrait ahead of time, one per idle moment, so nobody's first line stalls
+ * the game while their picture is pencilled.
  */
 export function warmPortraits(): void {
   const queue = (Object.keys(SPEAKERS) as SpeakerId[]).filter((who) => SPEAKERS[who].look);

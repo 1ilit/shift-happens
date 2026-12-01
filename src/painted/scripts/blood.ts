@@ -19,23 +19,8 @@ import { hop } from './moves';
 import { CLUES, OUTBREAK_TASKS, outbreak } from './outbreak';
 
 /**
- * Scene 6, "The Bloodstream" (Act 3, Wednesday, Security): the leaf fell into the sea, a
- * fish ate it, and he's been "acquired" along with it. It's the Cambrian Explosion: everyone's hiring,
- * and animals have blood now. He's in Security: the immune system.
- *
- * Day: "The Outbreak". Report to Mac (Head of Security, a macrophage): it's quiet;
- * Wednesdays are always quiet. Then the alarm: something got in through a cut.
- * - Follow the trail through the vein: the cut it came in by, the business card it
- *   dropped, and Ruby, who saw it go by. Everything in the fish goes to the heart.
- * - In the heart (side area): it's dug in on the ventricle floor, an infected spot.
- *   Pop every copy of it before it scales (the minigame).
- * Five o'clock: Security does overtime.
- * Night:
- * - The thin bit of wall tears. Platelets are day crew, fast asleep in their bunks; Mito
- *   zaps them awake with a jolt of ATP and they stick together over the hole.
- * - Something got in before it closed: a virus, a "consultant", working remote from
- *   inside Sales and copying itself ("scaling"). Call Security. Mac engulfs the lot.
- * 5 AM. The request comes back ESCALATED: the Founder wants to see him.
+ * Scene 6, "The Bloodstream" (Act 3, Wednesday, Security): the leaf fell into the sea, a fish ate
+ * it, and he's been "acquired" along with it.
  */
 
 const ENERGISED_SPEED = 1.15;
@@ -261,8 +246,8 @@ export async function bloodScript(api: SceneApi): Promise<void> {
 }
 
 /**
- * A scrap of the leaf the fish ate, drifting along the vein: a corner of Green Energy's
- * cubicle row. Chlo (inside you) recognises it.
+ * A scrap of the leaf the fish ate, drifting along the vein: a corner of Green Energy's cubicle
+ * row.
  */
 function addLeafScrap(api: SceneApi): void {
   const at: Px = [1960, 1005];
@@ -324,8 +309,8 @@ function leafScrap(): Drawing {
 }
 
 /**
- * A nerve, poking through the vessel wall: press your ear to it and you can hear what the
- * fish is thinking. (Mostly food.) Hear every thought for an achievement.
+ * A nerve, poking through the vessel wall: press your ear to it and you can hear what the fish is
+ * thinking.
  */
 function addNerve(api: SceneApi): void {
   const at: Px = [2700, 640];
@@ -396,11 +381,7 @@ function addMac(api: SceneApi): Actor {
   return mac;
 }
 
-/**
- * The Outbreak, in the vein: Mac and the alarm, then the trail. Three clues (the cut it
- * came in by, the business card it dropped, and Ruby, who saw it go by) point to the
- * heart. Everything in the fish goes to the heart, sooner or later.
- */
+/** The Outbreak, in the vein. */
 function addHunt(api: SceneApi, mac: Actor): void {
   const { player } = api;
   const say = (...lines: string[]): Promise<void> =>
@@ -619,8 +600,8 @@ function addGills(api: SceneApi): void {
 }
 
 /**
- * Sales, a muscle cell, down the branch at the front: tired in the day (oxygen,
- * please); at night, a virus is working remote from inside it, copying itself.
+ * Sales, a muscle cell, down the branch at the front: tired in the day (oxygen, please); at night,
+ * a virus is working remote from inside it, copying itself.
  */
 function addSales(api: SceneApi, mac: Actor, phase: () => Phase): { done(): void } {
   const { player } = api;
@@ -683,8 +664,7 @@ function addSales(api: SceneApi, mac: Actor, phase: () => Phase): { done(): void
     await api.say([
       { who: 'narrator', text: 'You hit the panic button. It is shaped like a lymph node.' },
     ]);
-    // Mac arrives, and engulfs the lot. You step back out of the way first, and Mac
-    // works a little in front of everyone, so it covers whoever it swallows (and you).
+    // Mac arrives, and engulfs the lot.
     await player.walkTo([SALES[0] + 170, SALES[1] + 24]);
     player.lookAt = () => [SALES_SPOT[0], SALES_SPOT[1] - 60];
     mac.hide();
@@ -774,10 +754,7 @@ function addSales(api: SceneApi, mac: Actor, phase: () => Phase): { done(): void
   return { done };
 }
 
-/**
- * The platelets (the day crew, for leaks), asleep in their bunks at night. The wall tears
- * at nightfall; they won't wake up until Mito gives them a jolt of ATP.
- */
+/** The platelets (the day crew, for leaks), asleep in their bunks at night. */
 function addPlatelets(api: SceneApi, phase: () => Phase): { sleep(): void; patch(): void } {
   const plates = BUNK_SPOTS.map((spot, k) => {
     const p = api.addActor(PLATELET_LOOK, spot, 81 + k);

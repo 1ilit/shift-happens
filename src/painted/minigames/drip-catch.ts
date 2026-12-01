@@ -6,9 +6,8 @@ import type { CloseUpSpec } from '../close-up';
 import { drawMeter, mossCap, place, rect, ring, wonky, wonkyShape, write } from './draw';
 
 /**
- * Reviving Gary, up close: the seep drips from three points on the rock, and Gary (a
- * dried-up crumb) has to be under each drop when it lands. Slide him left and right.
- * Every drop he soaks up, he puffs up a little more; seven and he's back.
+ * Reviving Gary, up close: the seep drips from three points on the rock, and Gary (a dried-up
+ * crumb) has to be under each drop when it lands.
  */
 
 const SIZE = [2.0, 1.36] as const;
@@ -190,9 +189,9 @@ function drawDrop(
 }
 
 /**
- * The seep's rock face across the top, a fringe of moss growing over its lip with
- * three wet tips poking through, and the puddle below, ringed with wonky stones in the
- * cave's own purples, the bigger ones capped in moss that hugs their tops.
+ * The seep's rock face across the top, a fringe of moss growing over its lip with three wet tips
+ * poking through, and the puddle below, ringed with wonky stones in the cave's own purples, the
+ * bigger ones capped in moss that hugs their tops.
  */
 function drawSeep(pen: DecalPen): void {
   let seed = 913;
@@ -219,8 +218,8 @@ function drawSeep(pen: DecalPen): void {
   rock.closePath();
   pen.solid(rock, '#5d4c5c');
 
-  // Moss growing over the lip between the tips: a band hugging the edge, lumpy along
-  // its bottom, with strands hanging off it here and there.
+  // Moss growing over the lip between the tips: a band hugging the edge, lumpy along its bottom,
+  // with strands hanging off it here and there.
   const gaps = [-1.0, ...TIPS, 1.0];
   for (let g = 0; g < gaps.length - 1; g++) {
     const x0 = (gaps[g] ?? 0) + (g === 0 ? 0 : 0.07);

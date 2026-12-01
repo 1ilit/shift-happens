@@ -87,9 +87,9 @@ import {
 } from './scenes/realty';
 
 /**
- * A map of every scene (`?map`): each scene's finished drawing, stacked in story order
- * (side areas right after the scene they branch off), with the walkable sand traced and the important spots labelled. Spots marked
- * "planned" aren't in the game yet.
+ * A map of every scene (`?map`): each scene's finished drawing, stacked in story order (side areas
+ * right after the scene they branch off), with the walkable sand traced and the important spots
+ * labelled.
  */
 
 interface Marker {

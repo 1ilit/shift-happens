@@ -36,21 +36,7 @@ import { reviewDecision } from './review';
 import { hop } from './moves';
 import { tween } from './puppetry';
 
-/**
- * Scene 7, "The Corner Office" (Act 4, Thursday): the very top. He comes up out of the
- * water and there is sky: blue, but the sun is stuck behind one big cloud. Final
- * review with the Founder at five.
- *
- * - Clock in.
- * - Find his time-off request: escalated, then lost in the mail. Everything washes up
- *   on the wrack line eventually.
- * - Tik, Head of Expansion (a lobe-finned fish), is meant to walk onto land, but HR has
- *   legs "under advisement". Get them signed off at HR's temporary desk.
- * - Five o'clock: the Founder, a cyanobacterium on top of a stromatolite it built itself,
- *   makes the offer. The corner office (the window is painted on), or the day off.
- * The day off: Friday, the first sunny day. The sun comes up over the beach, and whoever
- * he helped on the way up comes to watch it with him.
- */
+/** Scene 7, "The Corner Office" (Act 4, Thursday): the very top. */
 
 const ENERGISED_SPEED = 1.15;
 const HR_SPOT: Px = [1450, 830];
@@ -226,8 +212,7 @@ export async function beachScript(api: SceneApi): Promise<void> {
     await hr.pop(false);
   });
 
-  // The review happens inside (the corner office). Back out of its door with the day off
-  // approved: Friday, and the sun.
+  // The review happens inside (the corner office).
   await api.until(() => reviewDecision() === 'dayoff' && !api.isBusy());
   await api.cutscene(() => dayOff(api));
 }
@@ -284,10 +269,7 @@ function addWrack(api: SceneApi, clocked: () => boolean): void {
   });
 }
 
-/**
- * Tik, Head of Expansion: a lobe-finned fish, at the water's edge. The plan is to walk
- * onto land. He has the fins for it (nearly legs). What he doesn't have is sign-off.
- */
+/** Tik, Head of Expansion: a lobe-finned fish, at the water's edge. */
 function addTik(api: SceneApi, clocked: () => boolean): void {
   const { player } = api;
   const tik = api.addActor(TIK_LOOK, TIK_SPOT, 92);
@@ -663,9 +645,9 @@ function addTakeANumber(api: SceneApi): void {
 }
 
 /**
- * Tik, waiting at the water's edge, can't keep still: every so often he does a few fin
- * push-ups (lobe-finned fish really could prop themselves up), or works up the nerve to
- * shuffle up the sand, looks at all that dry land, and scoots straight back.
+ * Tik, waiting at the water's edge, can't keep still: every so often he does a few fin push-ups
+ * (lobe-finned fish really could prop themselves up), or works up the nerve to shuffle up the sand,
+ * looks at all that dry land, and scoots straight back.
  */
 function addTikFidgets(api: SceneApi, tik: Actor, ashore: () => boolean): void {
   const home: Px = [...TIK_SPOT];

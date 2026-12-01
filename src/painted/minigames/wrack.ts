@@ -3,12 +3,7 @@ import { circle, decalCanvas, ellipse, type DecalPen } from '../../render/blob/b
 import type { CloseUpSpec } from '../close-up';
 import { plate, rect, write } from './draw';
 
-/**
- * The wrack line: catch your time-off request in the surf. Waves wash in, leave things
- * on the wet sand, and the backwash drags them out again. Somewhere in all the lost mail
- * are the three pages of your request. Tap them before the sea takes them back. One verb:
- * tap. Tapping anything else just gets a look at someone else's lost mail.
- */
+/** The wrack line: catch your time-off request in the surf. */
 
 const SIZE = [2.0, 1.36] as const;
 const INK = '#241d2c';
@@ -403,9 +398,9 @@ function drawThingAt(ctx: CanvasRenderingContext2D, th: Thing, time: number): vo
 }
 
 /**
- * The sea, up to `edge`: deep teal out at the bottom, clear and pale as it thins over the
- * sand, a thin glassy swash running ahead of it, a lace of foam bubbles along the edge,
- * and glints of light.
+ * The sea, up to `edge`: deep teal out at the bottom, clear and pale as it thins over the sand, a
+ * thin glassy swash running ahead of it, a lace of foam bubbles along the edge, and glints of
+ * light.
  */
 function drawWater(ctx: CanvasRenderingContext2D, edge: number, time: number): void {
   const left = -SIZE[0] / 2;
@@ -567,9 +562,8 @@ function smooth(points: readonly (readonly [number, number])[]): Path2D {
 }
 
 /**
- * A shell, drawn like Barb: a plump dome of plates fanning out from the hinge, its top
- * edge in soft lobes, little wings at the hinge, a deep groove between each plate and a
- * glossy shine on each. Small, and each one a bit different.
+ * A shell, drawn like Barb: a plump dome of plates fanning out from the hinge, its top edge in soft
+ * lobes, little wings at the hinge, a deep groove between each plate and a glossy shine on each.
  */
 function drawClam(pen: DecalPen, variant: number): void {
   const [body, deep, lit] = SHELL_COLORS[variant % SHELL_COLORS.length] ?? [
@@ -650,8 +644,8 @@ function drawClam(pen: DecalPen, variant: number): void {
 }
 
 /**
- * The beach, close up: dry golden sand at the top with the wrack line along it (driftwood,
- * ribbons of weed, a starfish), the wet sand below darker and glossy where the waves reach.
+ * The beach, close up: dry golden sand at the top with the wrack line along it (driftwood, ribbons
+ * of weed, a starfish), the wet sand below darker and glossy where the waves reach.
  */
 function beach(pen: DecalPen): void {
   const [w, h] = SIZE;

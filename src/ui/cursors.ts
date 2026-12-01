@@ -1,9 +1,9 @@
 import { circle, decalCanvas, ellipse, type Drawing } from '../render/blob/blob-decals';
 
 /**
- * Hand-drawn cursors in the game's crayon style, one for each thing a click can do:
- * walk somewhere, look at / use something, talk to someone, go through an exit, or aim
- * at something down the microscope.
+ * Hand-drawn cursors in the game's crayon style, one for each thing a click can do: walk somewhere,
+ * look at / use something, talk to someone, go through an exit, or aim at something down the
+ * microscope.
  */
 export type CursorKind = 'walk' | 'use' | 'talk' | 'go' | 'aim';
 
@@ -127,7 +127,7 @@ const CURSORS: Record<CursorKind, CursorArt> = {
 
 /**
  * Draws every cursor and publishes them as CSS variables (`--cursor-walk` and so on), so
- * stylesheets and scripts can both use them. Call once at startup.
+ * stylesheets and scripts can both use them.
  */
 export function installCursors(): void {
   const root = document.documentElement;

@@ -22,17 +22,7 @@ import type { SceneApi } from '../scene-api';
 import type { Px } from '../walk';
 import { bouncy, narrate } from './puppetry';
 
-/**
- * Things to find on the beach, off the main path. None of it is needed to finish the act;
- * each is a real Devonian thing dressed up as office life.
- *
- * - Trilo, a trilobite in the rock pool (rolls into a ball when poked).
- * - The first land plants up on the dune, and Millie, a millipede: the first remote worker.
- * - Footprints coming out of the sea, older than Tik's walk: somebody launched first.
- * - Sea lilies: animals that look like flowers (a rebrand).
- * - A sea scorpion's empty moult (new quarter, new me).
- * - Dunkleosteus, out at sea: Mergers and Acquisitions.
- */
+/** Things to find on the beach, off the main path. */
 export function addBeachExtras(api: SceneApi, tikAshore: () => boolean): void {
   addTrilo(api);
   addPlants(api);
@@ -231,8 +221,8 @@ function addMoult(api: SceneApi): void {
 }
 
 /**
- * Dunkleosteus cruising along out past the sandbar: surfaces for a while, spouting now
- * and then, sinks, comes up somewhere else. Poke it and it snaps.
+ * Dunkleosteus cruising along out past the sandbar: surfaces for a while, spouting now and then,
+ * sinks, comes up somewhere else.
  */
 function addDunk(api: SceneApi): void {
   const Y = 470;

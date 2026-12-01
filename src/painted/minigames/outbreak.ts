@@ -4,12 +4,7 @@ import { BLOB_DRAWINGS } from '../../render/blob/drawn-cast';
 import type { CloseUpSpec } from '../close-up';
 import { plate, rect, write } from './draw';
 
-/**
- * Scaling down, in the infected spot in the heart wall. The consultant does what
- * bacteria do: binary fission. Every few seconds each one stretches, pinches in the
- * middle and splits into two. Tap them before they scale. One verb: tap. Clear them all
- * and he's gone; let them get to a crowd and he's "scaled" (start again).
- */
+/** Scaling down, in the infected spot in the heart wall. */
 
 const SIZE = [2.0, 1.36] as const;
 const INK = '#241d2c';
@@ -126,7 +121,11 @@ export function outbreakCloseUp(): { spec: CloseUpSpec; done: () => boolean } {
     best.hit = 0;
     audio.play('squelch', { pitch: 1.2 + Math.random() * 0.3, volume: 0.8 });
     audio.play('pop', { pitch: 1.4, volume: 0.5 });
-    pop(['POP!', 'let go!', 'downsized!', 'POP!'][Math.floor(Math.random() * 4)] ?? 'POP!', best.x, best.y + 0.16);
+    pop(
+      ['POP!', 'let go!', 'downsized!', 'POP!'][Math.floor(Math.random() * 4)] ?? 'POP!',
+      best.x,
+      best.y + 0.16,
+    );
   };
 
   const step = (dt: number, time: number): void => {

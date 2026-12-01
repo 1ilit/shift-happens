@@ -4,10 +4,7 @@ export interface ChecklistItem {
   label: string;
 }
 
-/**
- * A paper note pinned in the corner: HR's onboarding checklist. Items get a pencil tick
- * (with a little stamp) as they're done.
- */
+/** A paper note pinned in the corner. */
 export class Checklist {
   private readonly element: HTMLElement;
   private readonly list: HTMLElement;

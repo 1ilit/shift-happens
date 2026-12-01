@@ -1,7 +1,6 @@
 /**
- * Tiny building blocks for synthesized sound: a tone with an envelope (and an optional
- * pitch slide), and a burst of filtered noise. Every sound and instrument in the game is
- * made from these, so there are no audio files to load.
+ * Tiny building blocks for synthesized sound: a tone with an envelope (and an optional pitch
+ * slide), and a burst of filtered noise.
  */
 
 export interface ToneOptions {

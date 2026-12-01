@@ -6,8 +6,8 @@ import type { DripSpec, WaterSpec } from './water';
 import type { Px } from './walk';
 
 /**
- * Everything that makes one painted scene what it is: the drawing, where you can walk,
- * how you arrive and leave, and its light and atmosphere. `PaintedScene` plays any of them.
+ * Everything that makes one painted scene what it is: the drawing, where you can walk, how you
+ * arrive and leave, and its light and atmosphere.
  */
 export interface PaintedSceneSpec {
   size: Size;
@@ -15,30 +15,24 @@ export interface PaintedSceneSpec {
   drawLayout(): Layout;
   lanes: readonly Lane[];
   /**
-   * How the blob arrives: born on the spot (scene 1), or walking in from off-screen
-   * to a point (every scene after).
+   * How the blob arrives: born on the spot (scene 1), or walking in from off-screen to a point
+   * (every scene after).
    */
   arrival: { born: Px } | { from: Px; to: Px };
   /** Walking past this x (painting pixels) leaves the scene: to the right, unless `exitSide` says left. */
   exitX: number;
   exitSide?: 'left' | 'right';
-  /**
-   * In scenes taller than the view: how far down the view the blob sits (0 top, 1 bottom).
-   * Higher keeps more of the top in view while he's on the upper paths.
-   */
+  /** In scenes taller than the view: how far down the view the blob sits (0 top, 1 bottom). */
   cameraAnchor?: number;
   /** Depth cue: the blob is smaller at `backY` and full size at `frontY`. */
   depth: { backY: number; frontY: number };
   /** Hemisphere light colours on the blob, sky above and ground below. */
   ambient: { sky: number; ground: number };
-  /**
-   * Soft pulsing glows (lit spots), each with an optional light on the blob. They draw
-   * over everything, so keep them where the blob can't walk.
-   */
+  /** Soft pulsing glows (lit spots), each with an optional light on the blob. */
   glows: readonly Glow[];
   /**
-   * The night shift's look: what the drawing is multiplied by, and the characters' sky
-   * and ground light. Defaults to a deep blue night.
+   * The night shift's look: what the drawing is multiplied by, and the characters' sky and ground
+   * light.
    */
   night?: { tint: number; sky: number; ground: number };
   /** The background music while here. */

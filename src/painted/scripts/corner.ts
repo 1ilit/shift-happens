@@ -12,13 +12,7 @@ import type { EndingSpec } from '../ending';
 import type { SceneApi } from '../scene-api';
 import { setReviewDecision } from './review';
 
-/**
- * Inside the corner office, at five o'clock: the final review. The Founder sits up on its
- * tall chair behind the desk, HR at its side. The offer: the corner office (this one, with
- * its window), or one day off. The office: you go to the window, and it's painted on (the
- * Corner Office ending). The day off: APPROVED, and back out of the door to the beach,
- * where the sun comes up (the beach plays that).
- */
+/** Inside the corner office, at five o'clock: the final review. */
 
 /** How high the Founder sits, on its chair, above the floor behind the desk. */
 const SEAT_LIFT = 262;
@@ -144,8 +138,7 @@ export async function cornerScript(api: SceneApi): Promise<void> {
     ]);
     setReviewDecision('dayoff');
   });
-  // Out of the door, back to the beach (where the sun comes up). The review is one long
-  // cutscene from the moment you walk in, so there's no wandering out before this.
+  // Out of the door, back to the beach (where the sun comes up).
   player.lookAt = () => null;
   await player.walkTo([DOOR[0], DOOR[1] + 20], false);
   await player.walkTo([-80, DOOR[1] + 20], false);

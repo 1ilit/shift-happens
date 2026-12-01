@@ -1,8 +1,6 @@
 import { audio } from '../audio/audio';
 /**
- * What the blob is carrying (one thing at a time), shown as a little paper tag under the
- * checklist. It carries over between scenes, so a lost thing found in one room can be
- * returned in another.
+ * What the blob is carrying (one thing at a time), shown as a little paper tag under the checklist.
  */
 export class Holding {
   private readonly element: HTMLElement;

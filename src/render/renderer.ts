@@ -8,11 +8,7 @@ import {
 } from 'three';
 import type { PostStack } from './post';
 
-/**
- * The sharpest the canvas is drawn, in device pixels per CSS pixel. The painted backdrops
- * hold about one texel per CSS pixel, so going higher (retina's 2x) mostly costs GPU time
- * (a quarter more pixels again than 1.5x) for little visible gain.
- */
+/** The sharpest the canvas is drawn, in device pixels per CSS pixel. */
 const MAX_PIXEL_RATIO = 1.5;
 
 /** Owns the WebGL context, the Three.js scene graph and the camera. Scenes add their own lights. */

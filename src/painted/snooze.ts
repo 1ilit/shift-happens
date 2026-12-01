@@ -22,8 +22,8 @@ const SIZE = 70;
 const EARSHOT = 1100;
 
 /**
- * Someone asleep: crayon z's drifting up from just above their head, one after another,
- * growing and fading as they go, and a snore (louder the closer the blob is).
+ * Someone asleep: crayon z's drifting up from just above their head, one after another, growing and
+ * fading as they go, and a snore (louder the closer the blob is).
  */
 export class Snooze {
   private readonly geometry = new PlaneGeometry(1, 1);

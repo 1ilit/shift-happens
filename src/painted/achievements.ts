@@ -9,8 +9,8 @@ export interface AchievementDef {
   /** Secret ones show as ??? until found. */
   hidden?: boolean;
   /**
-   * Just part of the story (a task done, an act finished, an ending): still recorded, but
-   * quietly, and not listed. The list is for things found by poking around.
+   * Just part of the story (a task done, an act finished, an ending): still recorded, but quietly,
+   * and not listed.
    */
   task?: boolean;
 }
@@ -162,10 +162,8 @@ export interface AchievementEntry {
 }
 
 /**
- * Achievements: unlocking one shows a little paper badge sliding in, and they're
- * remembered between visits (in this browser). Only the ones found by poking around are
- * listed (in Settings), secret ones as ??? until found; the ones that are just the story
- * going along are recorded quietly.
+ * Achievements: unlocking one shows a little paper badge sliding in, and they're remembered between
+ * visits (in this browser).
  */
 export class Achievements {
   private readonly unlocked = new Set<AchievementId>();

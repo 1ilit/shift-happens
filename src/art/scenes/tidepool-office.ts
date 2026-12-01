@@ -4,9 +4,8 @@ import { giantAnemone, seaStar } from './tidepool-env';
 import type { Vec } from './paths';
 
 /**
- * The office, built out of the tide pool: floor tape down the corridor, a lobby
- * directory, potted anemones, a water cooler, posters on the wall, filing drawers in the
- * sediment. All in one house style: cream paper, graphite lettering, brass-brown posts.
+ * The office, built out of the tide pool: floor tape down the corridor, a lobby directory, potted
+ * anemones, a water cooler, posters on the wall, filing drawers in the sediment.
  */
 
 const PAPER = '#f4ead2';
@@ -144,10 +143,7 @@ export function hangInThere(art: Art, at: Vec): void {
   });
 }
 
-/**
- * Employee of the Month: Barb, again. Her portrait (the same drawing as in the game) on
- * a sunny backdrop, a winner's rosette, and a gold star sticker.
- */
+/** Employee of the Month. */
 export function employeeOfTheMonth(art: Art, at: Vec): void {
   const [x, y] = at;
   poster(art, at, 150, 160, 'EMPLOYEE OF THE MONTH', () => {

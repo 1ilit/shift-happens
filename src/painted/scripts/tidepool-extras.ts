@@ -43,13 +43,8 @@ import type { Px } from '../walk';
 import { bouncy, narrate } from './puppetry';
 
 /**
- * The tide pool's residents and oddities: things to find off the main path, each a real
- * tide-pool habit dressed up as office life. None of it is needed to finish the act.
- *
- * - Shell Realty: hermit crabs queued by size for a bigger shell (a vacancy chain).
- * - The open-plan mussel bed, and Stella the sea star, its middle manager.
- * - The intern (a sea cucumber), the pistol shrimp, the limpet's reserved spot.
- * - The notice board, the clam suggestion box, the wet-floor sign, kelp, urchins, snails.
+ * The tide pool's residents and oddities: things to find off the main path, each a real tide-pool
+ * habit dressed up as office life.
  */
 export function addTidepoolExtras(api: SceneApi): void {
   addMussels(api);

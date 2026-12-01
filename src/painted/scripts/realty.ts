@@ -11,10 +11,7 @@ import type { SceneApi } from '../scene-api';
 import type { Px } from '../walk';
 import { bouncy, narrate, tween } from './puppetry';
 
-/**
- * Shell Realty, behind the sea lettuce: Shelly the realtor, the listings, the shells on
- * show, and the queue of hermit crabs waiting for the corner unit (a vacancy chain).
- */
+/** Shell Realty, behind the sea lettuce. */
 // ---- Shell Realty: the vacancy chain ----
 
 function addQueue(api: SceneApi): void {

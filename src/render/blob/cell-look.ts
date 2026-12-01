@@ -30,8 +30,8 @@ import {
 import { DRAWN, type Drawn } from './drawn-cast';
 
 /**
- * What a cell character looks like: body size and colour, its hem, its eyes and any
- * flat pieces it wears. The player and every other cell are built from one of these.
+ * What a cell character looks like: body size and colour, its hem, its eyes and any flat pieces it
+ * wears.
  */
 export interface CellLook {
   /** Crayon colours for the body: lit and shaded. */
@@ -49,10 +49,7 @@ export interface CellLook {
   antenna: string | null;
   /** Flat pieces drawn on the front (glasses, a tie, a clipboard...). */
   extras: readonly Extra[];
-  /**
-   * A pencil drawing of the whole character (see drawn-cast). If it has one, that's what
-   * stands in the scene and in its portrait, and the fields above are only a fallback.
-   */
+  /** A pencil drawing of the whole character (see drawn-cast). */
   drawn?: Drawn;
 }
 
@@ -100,8 +97,8 @@ export const PLAYER_LOOK: CellLook = {
 };
 
 /**
- * HR: a tall, prim, rosy cell with two bead eyes behind round glasses, a small tie,
- * and a clipboard always at the ready.
+ * HR: a tall, prim, rosy cell with two bead eyes behind round glasses, a small tie, and a clipboard
+ * always at the ready.
  */
 export const HR_LOOK: CellLook = {
   light: 0xf0c3d2,
@@ -131,8 +128,8 @@ export const HR_LOOK: CellLook = {
 };
 
 /**
- * Gary, the tardigrade: a plump, tan, low-slung water bear with stubby legs (his hem
- * flaps), tiny close-set eyes and a round little snout. Deeply unbothered.
+ * Gary, the tardigrade: a plump, tan, low-slung water bear with stubby legs (his hem flaps), tiny
+ * close-set eyes and a round little snout.
  */
 export const GARY_LOOK: CellLook = {
   light: 0xe6cfa4,
@@ -160,10 +157,7 @@ export const GARY_LOOK: CellLook = {
   drawn: DRAWN.gary,
 };
 
-/**
- * Gary dried up into a "tun": what tardigrades do to wait out bad times. Small, shrivelled,
- * brown and fast asleep.
- */
+/** Gary dried up into a "tun": what tardigrades do to wait out bad times. */
 export const GARY_DRY_LOOK: CellLook = {
   light: 0xa88a64,
   shade: 0x6f5a42,
@@ -213,8 +207,8 @@ function beads(radius: number, spacing: number, y = 0.98): CellLook['eyes'] {
 }
 
 /**
- * The Recruiter, from Talent Acquisition: a giant, glossy, lilac-blue amoeba with a huge
- * eager smile and a name badge. It "acquires" new hires by swallowing them whole.
+ * The Recruiter, from Talent Acquisition: a giant, glossy, lilac-blue amoeba with a huge eager
+ * smile and a name badge.
  */
 export const RECRUITER_LOOK: CellLook = {
   light: 0xb7c4f0,
@@ -232,13 +226,7 @@ export const RECRUITER_LOOK: CellLook = {
   drawn: DRAWN.recruiter,
 };
 
-/** The Recruiter once it has hiccupped Mito out: the same, minus one hire. */
-export const RECRUITER_EMPTY_LOOK: CellLook = { ...RECRUITER_LOOK, drawn: DRAWN.recruiterEmpty };
-
-/**
- * Mito: a small, grumpy orange bean with wavy folds inside. The powerhouse of the cell,
- * and very much not interested in being anyone's anything.
- */
+/** Mito: a small, grumpy orange bean with wavy folds inside. */
 export const MITO_LOOK: CellLook = {
   light: 0xffb27a,
   shade: 0xe07a48,
@@ -281,8 +269,8 @@ export const DENNIS_LOOK: CellLook = {
 };
 
 /**
- * The office printer: a beige cell that has been trying to divide into two for three
- * days, straining, stuck at the waist. Drawn as two halves pressed together.
+ * The office printer: a beige cell that has been trying to divide into two for three days,
+ * straining, stuck at the waist.
  */
 export const PRINTER_LOOK: CellLook = {
   light: 0xe0d4be,
@@ -297,10 +285,7 @@ export const PRINTER_LOOK: CellLook = {
   drawn: DRAWN.printer,
 };
 
-/**
- * Steve: acquired by the Recruiter, then spat back out. Pale, a little crumpled, with a
- * plaster on. He has been on his break for a week.
- */
+/** Steve: acquired by the Recruiter, then spat back out. */
 export const STEVE_LOOK: CellLook = {
   light: 0xc9d4b6,
   shade: 0x95a383,
@@ -334,10 +319,7 @@ export function blushDrawing(look: CellLook): Drawing | null {
   return look.blush ? blush(look.blush) : null;
 }
 
-/**
- * Lyso, the night janitor: a lysosome. In a cell, lysosomes break down waste; here, it
- * mops. Lilac, round, unbothered, holding a mop it does not strictly need.
- */
+/** Lyso, the night janitor: a lysosome. */
 export const LYSO_LOOK: CellLook = {
   light: 0xdcb0dc,
   shade: 0xa878ac,
@@ -351,10 +333,7 @@ export const LYSO_LOOK: CellLook = {
   drawn: DRAWN.lyso,
 };
 
-/**
- * Lumi, night security: a dinoflagellate, so she glows in the dark. She is her own
- * flashlight. Pale teal, with a badge and a little lantern antenna.
- */
+/** Lumi, night security: a dinoflagellate, so she glows in the dark. */
 export const LUMI_LOOK: CellLook = {
   light: 0xb6f0e4,
   shade: 0x6ec4bc,
@@ -382,11 +361,7 @@ export const GARY_HAT_LOOK: CellLook = {
   drawn: DRAWN.garyHat,
 };
 
-/**
- * Barb, reception: a barnacle. Glued head-first to her desk since she was a larva, she
- * eats by kicking food into her mouth with her legs. A pale ridged cone with feathery
- * legs waving out of the top, and reading glasses.
- */
+/** Barb, reception: a barnacle. */
 export const BARB_LOOK: CellLook = {
   light: 0xf0e6d4,
   shade: 0xb8a68e,
@@ -405,8 +380,8 @@ export const BARB_LOOK: CellLook = {
 };
 
 /**
- * The leaf shuttle: a by-the-wind sailor (Velella), a deep-blue float with a stiff clear
- * sail on top. Goes wherever the wind goes. Today, to the leaf.
+ * The leaf shuttle: a by-the-wind sailor (Velella), a deep-blue float with a stiff clear sail on
+ * top.
  */
 export const VELELLA_LOOK: CellLook = {
   light: 0x6aa6e8,
@@ -422,9 +397,8 @@ export const VELELLA_LOOK: CellLook = {
 };
 
 /**
- * A guard cell: one of the pair of kidney-shaped cells either side of a stoma, which
- * swell to open it and slump to shut it. Here, they're security. Leafy green, a little
- * stern, badges on.
+ * A guard cell: one of the pair of kidney-shaped cells either side of a stoma, which swell to open
+ * it and slump to shut it.
  */
 export const GUARD_LOOK: CellLook = {
   light: 0x9fd27a,
@@ -448,11 +422,7 @@ export const GUARD_NIGHT_LOOK: CellLook = {
   drawn: DRAWN.guardNight,
 };
 
-/**
- * Chlo, team lead of Green Energy: a chloroplast. In a cell, chloroplasts turn sunlight
- * into sugar; one was once swallowed whole and stayed (like Mito). Lens-shaped, deep
- * green, stacks of grana showing, headset on. Very busy. Very sunny.
- */
+/** Chlo, team lead of Green Energy: a chloroplast. */
 export const CHLO_LOOK: CellLook = {
   light: 0x7cc45a,
   shade: 0x3f8a34,
@@ -479,9 +449,8 @@ export const CHLORO_LOOK: CellLook = {
 };
 
 /**
- * Euglena: green like a plant (it photosynthesises), but it swims and eats like an animal,
- * so nobody can decide which department it belongs in. Slender, green, a red eyespot,
- * and a long flagellum.
+ * Euglena: green like a plant (it photosynthesises), but it swims and eats like an animal, so
+ * nobody can decide which department it belongs in.
  */
 export const EUGLENA_LOOK: CellLook = {
   light: 0x9fdc7a,
@@ -499,10 +468,7 @@ export const EUGLENA_LOOK: CellLook = {
   drawn: DRAWN.euglena,
 };
 
-/**
- * Mac, Head of Security: a macrophage. Huge, pale lilac, lumpy, built like a bouncer,
- * sunglasses on indoors. He doesn't fire people. He engulfs them.
- */
+/** Mac, Head of Security: a macrophage. */
 export const MAC_LOOK: CellLook = {
   light: 0xd8c8ec,
   shade: 0x9a86c0,
@@ -520,10 +486,7 @@ export const MAC_LOOK: CellLook = {
   drawn: DRAWN.mac,
 };
 
-/**
- * Ruby, courier: a fish's red blood cell. A plump red oval with a nucleus in the middle
- * (fish keep theirs), a courier bag across her front. Four hundred laps a day.
- */
+/** Ruby, courier: a fish's red blood cell. */
 export const RUBY_LOOK: CellLook = {
   light: 0xf0707a,
   shade: 0xc0404e,
@@ -558,8 +521,7 @@ export const PLATELET_LOOK: CellLook = {
 };
 
 /**
- * The consultant in the line-up: a bacterium in a tie, with a hand-written badge that
- * says SELF. Rod-shaped, a bit too keen.
+ * The consultant in the line-up: a bacterium in a tie, with a hand-written badge that says SELF.
  */
 export const BACTERIUM_LOOK: CellLook = {
   light: 0xd8e08a,
@@ -577,10 +539,7 @@ export const BACTERIUM_LOOK: CellLook = {
   drawn: DRAWN.bacterium,
 };
 
-/**
- * The night intruder: a virus, here to "help you scale". Purple, shady, sunglasses, a
- * tie, a clipboard. It works remote (from inside your cells).
- */
+/** The night intruder: a virus, here to "help you scale". */
 export const VIRUS_LOOK: CellLook = {
   light: 0xc49ae0,
   shade: 0x8a5ab0,
@@ -614,10 +573,7 @@ export const SALES_LOOK: CellLook = {
   drawn: DRAWN.sales,
 };
 
-/**
- * Tik, Head of Expansion: a lobe-finned fish. Olive green, wide, low, with four stubby
- * fins that are very nearly legs. Wants to go on land. Terrified of land.
- */
+/** Tik, Head of Expansion: a lobe-finned fish. */
 export const TIK_LOOK: CellLook = {
   light: 0xb8c47a,
   shade: 0x7a8a48,
@@ -631,11 +587,7 @@ export const TIK_LOOK: CellLook = {
   drawn: DRAWN.tik,
 };
 
-/**
- * The CEO, the Founder: a cyanobacterium. Small, blue-green, very, very old. Invented
- * oxygen. Has run the place for three and a half billion years from on top of a
- * stromatolite it built itself, one layer at a time.
- */
+/** The CEO, the Founder: a cyanobacterium. */
 export const CEO_LOOK: CellLook = {
   light: 0x7cc8b8,
   shade: 0x3a8a80,
@@ -653,8 +605,8 @@ export const CEO_LOOK: CellLook = {
 };
 
 /**
- * The sun, at last: a big round gold face, eyes shut, smiling, coming up over the edge of
- * the world on Friday morning. (Lit warm all over; it doesn't need a light.)
+ * The sun, at last: a big round gold face, eyes shut, smiling, coming up over the edge of the world
+ * on Friday morning.
  */
 export const SUN_LOOK: CellLook = {
   light: 0xffe27a,

@@ -27,12 +27,7 @@ interface Squirt {
   t: number;
 }
 
-/**
- * Refilling the ATP brewer: Mito (inside you) makes it, you pump it. Push the handle all
- * the way down and back up for each squirt; each one takes a moment to come down the pipe,
- * and they're not all the same size, so stop before the line, not at it. Over the top and
- * it all slops out, and you start again with a fresh pot.
- */
+/** Refilling the ATP brewer. */
 export function brewerCloseUp(): { spec: CloseUpSpec; filled: () => boolean } {
   let level = 0;
   let grip: number = PUMP.top;
@@ -158,8 +153,8 @@ const FEED_Y = 0.26;
 const GAUGE = { x: -0.5, y: 0.5, r: 0.07 } as const;
 
 /**
- * The brewer, pencilled: a copper espresso-ish machine with brass trim and rivets, a
- * glass window onto its pipe, a spout over the pot, and the pump's brass post.
+ * The brewer, pencilled: a copper espresso-ish machine with brass trim and rivets, a glass window
+ * onto its pipe, a spout over the pot, and the pump's brass post.
  */
 function drawBrewer(pen: DecalPen): void {
   pen.solid(rect(0, 0, SIZE[0], SIZE[1]), '#eadcc4', false);
@@ -218,7 +213,10 @@ function drawBrewer(pen: DecalPen): void {
   );
   // The pump's post: brass, on a round copper base.
   pen.solid(ellipseOf(PUMP.x, PUMP.bottom - 0.2, 0.12, 0.035), COPPER_DARK);
-  pen.solid(rect(PUMP.x, (PUMP.top + PUMP.bottom) / 2 - 0.1, 0.05, PUMP.top - PUMP.bottom + 0.2), BRASS);
+  pen.solid(
+    rect(PUMP.x, (PUMP.top + PUMP.bottom) / 2 - 0.1, 0.05, PUMP.top - PUMP.bottom + 0.2),
+    BRASS,
+  );
   // The brass plaque.
   const tag = new Path2D();
   tag.roundRect(0.7, -0.46, 0.26, 0.18, 0.03);
@@ -509,11 +507,7 @@ const CHORDS: readonly number[] = [
   0, 0, -7, 0,  -7, 0, -5, 0,
 ];
 
-/**
- * The drops: the tune, getting harder as it goes. First plain (with a pickup into each
- * phrase), then with syncopated doubles, then doubled all through, every phrase ending
- * with a little run into the next.
- */
+/** The drops: the tune, getting harder as it goes. */
 function chart(): (readonly [number, number])[] {
   const out: [number, number][] = [];
   TUNE.forEach((phrase, p) => {
@@ -557,10 +551,8 @@ interface Popup {
 }
 
 /**
- * Watering the couch, a rhythm game: the couch is a sponge, and sponges drink in rhythm,
- * pumping water in through their pores with every beat of their little flagella. She
- * hums a groove; drops fall from the cup, and you click (or press space) as each one
- * reaches her mouth. Gulp enough of the song and she's watered; otherwise, from the top.
+ * Watering the couch, a rhythm game: the couch is a sponge, and sponges drink in rhythm, pumping
+ * water in through their pores with every beat of their little flagella.
  */
 export function spongeCloseUp(): { spec: CloseUpSpec; watered: () => boolean } {
   let drops: Drop[] = [];

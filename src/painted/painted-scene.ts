@@ -77,12 +77,7 @@ export interface PaintedSceneOptions {
   travel?: (to: string) => void;
 }
 
-/**
- * A painted scene: a pencilled backdrop with 3D cells standing on it. Point and click to
- * walk, or click something to go and use it; the camera follows sideways. Coordinates are
- * painting pixels (y down), mapped to world space as (x, -y) under an orthographic camera.
- * What's in it comes from the spec, and what happens from the spec's script.
- */
+/** A painted scene: a pencilled backdrop with 3D cells standing on it. */
 export class PaintedScene implements Scene {
   private readonly world = new ThreeScene();
   // Deep enough for characters, who stand nearer the camera the further forward they are.
@@ -201,8 +196,8 @@ export class PaintedScene implements Scene {
   }
 
   /**
-   * Sends every texture and shader to the GPU now, while the screen is still faded out,
-   * so the first frames don't stall uploading them one by one.
+   * Sends every texture and shader to the GPU now, while the screen is still faded out, so the
+   * first frames don't stall uploading them one by one.
    */
   private warmUp(): void {
     const { webgl } = this.ctx.renderer;
@@ -224,8 +219,8 @@ export class PaintedScene implements Scene {
   }
 
   /**
-   * Coming back from a side area: the blob walks in from `from` to `to` (both painting
-   * pixels), and everything else is as he left it.
+   * Coming back from a side area: the blob walks in from `from` to `to` (both painting pixels), and
+   * everything else is as he left it.
    */
   returnAt(from: Px, to: Px): void {
     this.exited = false;
@@ -298,8 +293,8 @@ export class PaintedScene implements Scene {
     const canvas = webgl.domElement;
     const aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight);
 
-    // Orthographic view, a fixed height of the painting tall; it follows the blob sideways,
-    // and up and down too in scenes taller than the view.
+    // Orthographic view, a fixed height of the painting tall; it follows the blob sideways, and up
+    // and down too in scenes taller than the view.
     const viewH = VIEW_HEIGHT;
     const viewW = viewH * aspect;
     // Glide after the blob; on the first frame (or after a jump), start in the right place.
@@ -450,8 +445,8 @@ export class PaintedScene implements Scene {
   }
 
   /**
-   * The crews change over (at the time clock): the light shifts, a stamp goes across the
-   * top, and a bell or a chime. Resolves once the light has settled.
+   * The crews change over (at the time clock): the light shifts, a stamp goes across the top, and a
+   * bell or a chime.
    */
   private changeShift(shift: Shift, hour: number): Promise<void> {
     return this.cutscene(async () => {
@@ -574,8 +569,8 @@ export class PaintedScene implements Scene {
       },
       sink: (fraction) => {
         sunk = Math.min(1, Math.max(0, fraction));
-        // Only the top of the drawing shows, on a plane that much shorter: it slides down
-        // behind the base line rather than getting squashed.
+        // Only the top of the drawing shows, on a plane that much shorter: it slides down behind
+        // the base line rather than getting squashed.
         for (const t of textures) {
           t.repeat.set(1, 1 - sunk);
           t.offset.set(0, sunk);

@@ -6,8 +6,8 @@ import type { SceneApi } from '../scene-api';
 import { WEEK } from '../shift';
 
 /**
- * The blob's desk, seen from above: a stone top with the dent he sits in, and the stuff
- * the last occupant left behind. Each thing is good for a line or two.
+ * The blob's desk, seen from above: a stone top with the dent he sits in, and the stuff the last
+ * occupant left behind.
  */
 export function deskCloseUp(api: SceneApi): CloseUpSpec {
   let squeaks = 0;

@@ -33,11 +33,7 @@ import {
 } from './tidepool-office';
 
 /**
- * Scene 4, "Tide Pool Lobby" (Act 2, Tuesday): up from the deep, into a shallow, sunny
- * tide pool. Bright sand, pink-crusted rocks, and overhead, through the water, a huge
- * soft blur of gold: the sun. Facilities' building, a floating leaf, rides the surface
- * up to the right. Along the path: the time clock, Barb's reception rock, Gary's
- * sunbathing rock, a branch up to the shallows (sea lettuce), and the leaf shuttle stop.
+ * Scene 4, "Tide Pool Lobby" (Act 2, Tuesday): up from the deep, into a shallow, sunny tide pool.
  */
 
 export const TIDEPOOL_SIZE = { width: 3600, height: 1700 } as const;
@@ -317,9 +313,8 @@ function wallTop(x: number): number {
 }
 
 /**
- * A colony: a heap of anemones (big in the middle, small at the edges) on an irregular
- * skirt of coralline, a sea star draped across the front, barnacles and a pink sprig at
- * the rim. Everything is drawn back to front so it piles up.
+ * A colony: a heap of anemones (big in the middle, small at the edges) on an irregular skirt of
+ * coralline, a sea star draped across the front, barnacles and a pink sprig at the rim.
  */
 function clusterOfLife(art: Art, x: number, y: number, rx: number, ry: number, size: number): void {
   const { rand } = art;
@@ -355,10 +350,8 @@ function clusterOfLife(art: Art, x: number, y: number, rx: number, ry: number, s
 }
 
 /**
- * The back wall: big rounded boulders shoulder to shoulder, slate-violet, hazed by the
- * water in front of them. Life gathers in a few colonies (a coralline skirt, a huddle of
- * anemones, a sea star or two, barnacles), with plain rock between; a dark band of
- * mussels runs along the foot of it all.
+ * The back wall: big rounded boulders shoulder to shoulder, slate-violet, hazed by the water in
+ * front of them.
  */
 function drawBackWall(art: Art): void {
   const { rand } = art;
@@ -371,9 +364,9 @@ function drawBackWall(art: Art): void {
   far.lineTo(w + 20, 520);
   far.closePath();
   art.solid(far, '#5b6fa0', 0);
-  // The boulders, overlapping left to right: rounded tops, no outlines of their own
-  // (just a change of tone and a lit crown), and one continuous line along the top of
-  // the whole wall, so every edge joins up.
+  // The boulders, overlapping left to right: rounded tops, no outlines of their own (just a change
+  // of tone and a lit crown), and one continuous line along the top of the whole wall, so every
+  // edge joins up.
   const boulders: { x: number; r: number; top: number; phase: number; tone: string }[] = [];
   for (let x = -60; x < w + 80; x += 150 + rand() * 90) {
     boulders.push({
@@ -435,8 +428,8 @@ function drawBackWall(art: Art): void {
   art.outline(skyline, 2.4);
   // Mussels along the foot.
   for (let x = 0; x < w; x += 70) mussels(art, x, 500 + Math.sin(x / 90) * 8, 110, 30, 10);
-  // The colonies: a pile of anemones of all sizes on a skirt of coralline, a star draped
-  // over the edge, barnacles and a sprig around the rim.
+  // The colonies: a pile of anemones of all sizes on a skirt of coralline, a star draped over the
+  // edge, barnacles and a sprig around the rim.
   for (const { x, size } of WALL_COLONIES) {
     const top = wallTop(x);
     const y = top + (500 - top) * 0.6;
@@ -503,9 +496,9 @@ function drawFloorBed(art: Art): void {
 }
 
 /**
- * Life on the floor, in deliberate little scenes rather than a sprinkle: every so often
- * along the path (where there's room), a boulder with its own colony on it, and a few
- * plain cobbles around it. Quiet gravel in between.
+ * Life on the floor, in deliberate little scenes rather than a sprinkle: every so often along the
+ * path (where there's room), a boulder with its own colony on it, and a few plain cobbles around
+ * it.
  */
 function floorLife(art: Art): { y: number; draw: () => void }[] {
   const { rand } = art;
@@ -560,9 +553,8 @@ function floorLife(art: Art): { y: number; draw: () => void }[] {
 }
 
 /**
- * The corner unit: a dark arched hollow in the back wall, tucked behind the sea lettuce,
- * with a garden of shells at its mouth and a plaque over the door. (The big empty shell
- * inside it is alive: see the script.)
+ * The corner unit: a dark arched hollow in the back wall, tucked behind the sea lettuce, with a
+ * garden of shells at its mouth and a plaque over the door.
  */
 function drawDen(art: Art): void {
   const { rand } = art;
@@ -595,9 +587,9 @@ function drawDen(art: Art): void {
 }
 
 /**
- * The drop-off at the front of the upper floor: a cliff of layered sediment (every layer
- * a year, with old shells pressed in), cut by the crevice path, and below it the Deep End,
- * darker and quieter.
+ * The drop-off at the front of the upper floor: a cliff of layered sediment (every layer a year,
+ * with old shells pressed in), cut by the crevice path, and below it the Deep End, darker and
+ * quieter.
  */
 function drawCliffAndDeep(art: Art): void {
   const { fill: ctx, rand } = art;
@@ -870,8 +862,8 @@ function drawShuttleSign(art: Art): void {
 function drawSeaLettuce(art: Art): void {
   const { rand } = art;
   const [x, y] = SHALLOWS;
-  // A dense clump of sheets, just a few slivers apart, so the door behind only peeks
-  // through here and there.
+  // A dense clump of sheets, just a few slivers apart, so the door behind only peeks through here
+  // and there.
   for (let k = 0; k < 11; k++) {
     const bx = x - 150 + k * 30 + (rand() - 0.5) * 8;
     const by = y - 6 + (k % 2) * 10 + (rand() - 0.5) * 8;
@@ -899,8 +891,8 @@ function drawSeaLettuce(art: Art): void {
 }
 
 /**
- * A sea anemone, as a puppet drawing (units of 100 painting pixels, base at the bottom):
- * a squat pink column with a crown of fat little tentacles, or shut tight into a bud.
+ * A sea anemone, as a puppet drawing (units of 100 painting pixels, base at the bottom): a squat
+ * pink column with a crown of fat little tentacles, or shut tight into a bud.
  */
 export function anemoneDrawing(open: boolean): Drawing {
   const base = -ANEMONE_SIZE[1] / 200;

@@ -138,10 +138,8 @@ const tileAt = (x: number, y: number): number | null => {
 };
 
 /**
- * Plumbing the xylem through to Green Energy: a grid of pipe pieces (the xylem's vessel
- * elements, stacked end to end) between the xylem on the left and Green Energy's tank on
- * the right. Click a piece to turn it a quarter; the water runs as far as the pipes join
- * up, and once there's a way all through, Green Energy's tank fills.
+ * Plumbing the xylem through to Green Energy: a grid of pipe pieces (the xylem's vessel elements,
+ * stacked end to end) between the xylem on the left and Green Energy's tank on the right.
  */
 export function xylemTapCloseUp(): { spec: CloseUpSpec; opened: () => boolean } {
   const { grid, route } = layPipes();
@@ -273,8 +271,8 @@ function pipeShape(mask: number): Path2D {
 }
 
 /**
- * One pipe piece on its tile: a little rounded paper tile, a brass pipe with couplings at
- * its ends, and water running through it (bubbles and all) once it's connected.
+ * One pipe piece on its tile: a little rounded paper tile, a brass pipe with couplings at its ends,
+ * and water running through it (bubbles and all) once it's connected.
  */
 function drawPipe(
   ctx: CanvasRenderingContext2D,
@@ -484,10 +482,10 @@ const NEEDED = 10;
 const TIME_LIMIT = 15;
 
 /**
- * What's in the air pocket, roughly as it is in real air: mostly nitrogen (78% of the
- * air, and no use to a leaf at all), the O₂ the leaf breathes out, water vapour it
- * sweats out, a little argon, and the CO₂ it's actually after (boosted a bit, or this
- * would take all day: real air is 0.04% CO₂).
+ * What's in the air pocket, roughly as it is in real air: mostly nitrogen (78% of the air, and no
+ * use to a leaf at all), the O₂ the leaf breathes out, water vapour it sweats out, a little argon,
+ * and the CO₂ it's actually after (boosted a bit, or this would take all day: real air is 0.04%
+ * CO₂).
  */
 const GASES = {
   co2: {
@@ -558,9 +556,8 @@ interface Bubble {
 }
 
 /**
- * Catching CO₂ in the air pocket: bubbles of gas drift up through it, and you click the
- * CO₂ ones to scoop them into the jar. The rest is the rest of the air (see GASES):
- * scoop one of those and it pushes CO₂ back out (two for O₂, the leaf's own exhaust).
+ * Catching CO₂ in the air pocket: bubbles of gas drift up through it, and you click the CO₂ ones to
+ * scoop them into the jar.
  */
 export function co2CloseUp(api: SceneApi): { spec: CloseUpSpec; caught: () => boolean } {
   let jar = 0;
@@ -795,8 +792,8 @@ function drawAlarm(
 }
 
 /**
- * A warning card, popping up over the middle: a red-edged paper card with a title and
- * a line under it. `pop` (0 to 1) bounces it in; `fade` (1 to 0) fades it out.
+ * A warning card, popping up over the middle: a red-edged paper card with a title and a line under
+ * it.
  */
 function drawWarning(
   ctx: CanvasRenderingContext2D,

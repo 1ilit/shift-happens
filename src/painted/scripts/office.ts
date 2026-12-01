@@ -41,15 +41,7 @@ import { dayOffCloseUp } from './day-off';
 import { pamDeskCloseUp } from '../minigames/office';
 import { rect } from '../minigames/draw';
 
-/**
- * Scene 3, "First Shift": HR shows the blob his desk and his first target (energy), but
- * he has no energy department, so he's slow and droopy. Out past the vents in the plaza,
- * a grumpy little orange bean is freelancing: Mito. Pitch him the job (no red flags)
- * and he moves in, the powerhouse filling the empty spot inside him. Energy target met; hired, intern tasks, a night shift; promoted.
- *
- * Two shifts: by day, Pam's on and the vents erupt in turn. At night, Dennis and Lyso the
- * janitor are on, and the vents are off until nine sharp, when they all go at once.
- */
+/** Scene 3, "First Shift". */
 
 /** How the vents cycle: each rumbles, erupts, then rests; they take turns left to right. */
 const VENT_CYCLE = 5;
@@ -407,7 +399,10 @@ export async function officeScript(api: SceneApi): Promise<void> {
         { who: 'hr', text: 'Intern of the month. Which means... the night shift!' },
         { who: 'you', text: '...?!', mood: 'surprised' },
         { who: 'hr', text: 'Interns cover both. Clause 2. "Hours: now until extinction."' },
-        { who: 'pam', text: '(from her desk) Night shift? Ooh. Say hi to Dennis. We share a desk.' },
+        {
+          who: 'pam',
+          text: '(from her desk) Night shift? Ooh. Say hi to Dennis. We share a desk.',
+        },
         { who: 'pam', text: 'Never met him. He is very tidy. Suspiciously tidy.' },
       ]);
       await hr.pop(false);
@@ -432,7 +427,6 @@ export async function officeScript(api: SceneApi): Promise<void> {
     await morning();
   });
 }
-
 
 /** How many hours each finished task takes off the clock. */
 const TASK_HOURS: Partial<Record<string, number>> = {
@@ -459,10 +453,7 @@ const INTERN_TASKS = [
   { id: 'sponge', label: 'Water the couch' },
 ] as const;
 
-/**
- * Steve's lost flagellum: a long wiggly whip lying out in the plaza, past the vents. Once
- * it's on the task list, it can be picked up (and returned to Steve in the break room).
- */
+/** Steve's lost flagellum: a long wiggly whip lying out in the plaza, past the vents. */
 function addFlagellum(api: SceneApi): void {
   const at = FLAGELLUM;
   let taken = false;
@@ -641,8 +632,8 @@ function addCoworkers(api: SceneApi): void {
 }
 
 /**
- * The printer: a cell stuck halfway through dividing for three days, its two halves
- * straining against each other. A helpful nudge finishes the job: two printers, now.
+ * The printer: a cell stuck halfway through dividing for three days, its two halves straining
+ * against each other.
  */
 function addPrinter(api: SceneApi, energised: () => boolean): { isFixed: () => boolean } {
   const { player } = api;
@@ -680,7 +671,10 @@ function addPrinter(api: SceneApi, energised: () => boolean): { isFixed: () => b
         await api.say([
           { who: 'narrator', text: 'In the quiet, with nobody watching, the printer... prints.' },
           { who: 'printer', text: 'Job #4,000,001. Nnnngh... PING.' },
-          { who: 'narrator', text: 'Out slides a picture. A big yellow circle, with lines coming off it.' },
+          {
+            who: 'narrator',
+            text: 'Out slides a picture. A big yellow circle, with lines coming off it.',
+          },
         ]);
         api.holding.take('printout', "Dennis's printout");
         return;
@@ -745,9 +739,8 @@ function addPrinter(api: SceneApi, energised: () => boolean): { isFixed: () => b
 }
 
 /**
- * The plaza's hot vents: off until he clocks in (then all at once, at nine sharp), then
- * taking turns left to right, and off at night. Stand on one as it goes and you get a hot
- * little hop aside.
+ * The plaza's hot vents: off until he clocks in (then all at once, at nine sharp), then taking
+ * turns left to right, and off at night.
  */
 function addVents(api: SceneApi): { nineOClock: () => void } {
   const { player } = api;
@@ -768,7 +761,10 @@ function addVents(api: SceneApi): { nineOClock: () => void } {
       standAt: [v[0] - 160, v[1]],
       use: () =>
         api.say([
-          { who: 'narrator', text: 'A hot desk. It rumbles. Best not to be sitting at it when it goes.' },
+          {
+            who: 'narrator',
+            text: 'A hot desk. It rumbles. Best not to be sitting at it when it goes.',
+          },
         ]),
     }),
   );
@@ -840,11 +836,7 @@ const PITCHES: readonly (readonly [string, string | null])[] = [
   ["You'll be fully digest... onboarded!", 'I KNEW it.'],
 ];
 
-/**
- * Mito: rude, small, orange, and exactly the shape of the empty spot. A freelancer, no
- * fixed address. Pitch him the job and he moves in (which is how mitochondria began: a
- * bacterium that got a deal, shelter and food for energy, and kept its own DNA).
- */
+/** Mito: rude, small, orange, and exactly the shape of the empty spot. */
 function addMito(api: SceneApi, mito: Actor, onFound: () => void): { swallowed(): void } {
   const { player } = api;
   let swallowed = false;
@@ -870,8 +862,8 @@ function addMito(api: SceneApi, mito: Actor, onFound: () => void): { swallowed()
         { who: 'you', text: '...!', mood: 'determined' },
         { who: 'mito', text: 'Last time somebody "hired" me, they tried to eat me.' },
       ]);
-      // The pitch: red flags get a no; the real deal (shelter and food, and he keeps his
-      // own DNA, which is how endosymbiosis went) gets a yes.
+      // The pitch: red flags get a no; the real deal (shelter and food, and he keeps his own DNA,
+      // which is how endosymbiosis went) gets a yes.
       let tries = 0;
       for (;;) {
         tries++;
@@ -928,11 +920,7 @@ function addMito(api: SceneApi, mito: Actor, onFound: () => void): { swallowed()
   };
 }
 
-/**
- * Lyso, the night janitor: a lysosome, which in a cell is the waste-disposal crew. Bring
- * him the junk the day crew left lying about and he breaks it all down for parts:
- * autophagy, which cells really do most while they rest.
- */
+/** Lyso, the night janitor: a lysosome, which in a cell is the waste-disposal crew. */
 function addLyso(api: SceneApi, night: { junk: number }): void {
   const lyso = api.addActor(LYSO_LOOK, LYSO_SPOT, 34);
   lyso.shift = 'night';
@@ -1144,7 +1132,7 @@ function addLumi(api: SceneApi): void {
             who: 'lumi',
             text:
               idPhotoKind() === 'good'
-                ? "Nice photo. Suspiciously nice. ...Approved."
+                ? 'Nice photo. Suspiciously nice. ...Approved.'
                 : idPhotoKind() === 'soup'
                   ? "That's a photo of soup. ...Fine. It's very you. Approved."
                   : "That's a photo of a blink. ...Fine. It's very you. Approved.",

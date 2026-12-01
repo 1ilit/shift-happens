@@ -2,10 +2,8 @@ import { regionId } from './regions';
 import type { Layout } from './scenes/kit';
 
 /**
- * Coloured-pencil (crayon) rendering, like a drawing where the artist outlines every shape
- * firmly and then fills it in with lighter, grainy strokes. Each object is coloured on
- * its own, with its own stroke direction. Darker colours are "pressed harder" so they stay
- * rich; lighter ones let more paper sparkle through. The outline layer goes on top as graphite.
+ * Coloured-pencil (crayon) rendering, like a drawing where the artist outlines every shape firmly
+ * and then fills it in with lighter, grainy strokes.
  */
 
 export interface PencilOptions {
@@ -15,9 +13,9 @@ export interface PencilOptions {
   strokeAngle: number;
   seed: number;
   /**
-   * What stays opaque: the whole canvas (a full painting), the filled shapes (a piece
-   * drawn onto something else, like the blob's eye), or only the crayon strokes, with the
-   * gaps between them see-through (a light touch of colour, like the blob's blush).
+   * What stays opaque: the whole canvas (a full painting), the filled shapes (a piece drawn onto
+   * something else, like the blob's eye), or only the crayon strokes, with the gaps between them
+   * see-through (a light touch of colour, like the blob's blush).
    */
   opacity: 'canvas' | 'shapes' | 'strokes';
 }
@@ -30,8 +28,8 @@ export const DEFAULT_PENCIL: PencilOptions = {
 };
 
 /**
- * Crayon stroke layout, shared with the blob's shader so both are drawn by the same hand:
- * band width across a stroke, stroke lengths along it, and how much paper shows in gaps.
+ * Crayon stroke layout, shared with the blob's shader so both are drawn by the same hand: band
+ * width across a stroke, stroke lengths along it, and how much paper shows in gaps.
  */
 export const STROKE = {
   band: 18,
@@ -72,9 +70,8 @@ function valueNoise(u: number, v: number, seed: number): number {
 }
 
 /**
- * How firmly crayon covers this pixel in one layer of strokes (0..1+), and a tone
- * variation for the stroke it belongs to. Strokes are parallel bands of staggered
- * length; each is lighter and flakier toward its edges and ends, with fibrous grain.
+ * How firmly crayon covers this pixel in one layer of strokes (0..1+), and a tone variation for the
+ * stroke it belongs to.
  */
 function crayonLayer(
   along: number,
@@ -179,7 +176,6 @@ export function pencilDraw(
       let alpha = fa;
       if (cover > 0) {
         // Waxy pigment: thinner where it barely caught, heavier where pressed in.
-        // Streaks of heavier and lighter wax along each stroke.
         const v = 0.74 + Math.min(1, cover * 2.5) * 0.38 + best.tone - (0.5 - t) * 0.14;
         cr = r * v;
         cg = g * v;

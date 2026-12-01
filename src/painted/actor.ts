@@ -4,7 +4,7 @@ import type { Lane } from '../art/scenes/paths';
 import { CellCharacter } from '../render/blob/cell-character';
 import { SpriteCharacter } from '../render/blob/sprite-character';
 import type { CellLook } from '../render/blob/cell-look';
-import type { Mood } from '../story/cutscene';
+import type { Mood } from '../render/blob/mood';
 import type { Shift } from './shift';
 import { route, stepToward, type Px } from './walk';
 
@@ -13,8 +13,8 @@ const WALK_SPEED = 380;
 /** How far the 3D characters tip toward the camera, to match the painting's high angle. */
 const VIEW_TILT = 0.3;
 /**
- * Depth per painting pixel of feet position: characters further forward (lower on
- * screen) sit nearer the camera, so where two overlap, the one in front wins.
+ * Depth per painting pixel of feet position: characters further forward (lower on screen) sit
+ * nearer the camera, so where two overlap, the one in front wins.
  */
 export const FEET_DEPTH = 10;
 /** Seconds to pop in or out of existence. */
@@ -28,9 +28,8 @@ const SNAP_DISTANCE = 60;
 export type DepthScale = (y: number) => number;
 
 /**
- * Someone standing in a painted scene (the player too): a cell character placed in
- * painting pixels, walking on the scene's sand or straight across it, popping in and
- * out, and looking at something.
+ * Someone standing in a painted scene (the player too): a cell character placed in painting pixels,
+ * walking on the scene's sand or straight across it, popping in and out, and looking at something.
  */
 export class Actor {
   /** A squishy 3D blob, or (for looks that have one) a pencil drawing standing up. */
@@ -88,10 +87,7 @@ export class Actor {
     return this.target !== null;
   }
 
-  /**
-   * Walks to a point and resolves true on arrival, or false if sent somewhere else
-   * first. `onSand: false` walks straight there (to walk in from off-screen).
-   */
+  /** Walks to a point and resolves true on arrival, or false if sent somewhere else first. */
   walkTo(to: Px, onSand = true): Promise<boolean> {
     this.arrive?.(false);
     const stops = onSand ? route(this.lanes, this.pos, to) : [to];
@@ -161,9 +157,8 @@ export class Actor {
   }
 
   /**
-   * Where to draw it: part way between the last two fixed steps (`alpha` 0..1), so it
-   * glides smoothly on screens faster than the simulation. A jump (being moved by a
-   * script) isn't smoothed.
+   * Where to draw it: part way between the last two fixed steps (`alpha` 0..1), so it glides
+   * smoothly on screens faster than the simulation.
    */
   drawPos(alpha: number): Px {
     const [px, py] = this.prevPos;
@@ -193,9 +188,8 @@ export class Actor {
   }
 
   /**
-   * Draw order by where the feet are, like the scene's standing objects, so whoever is
-   * further forward covers whatever is behind. Each part keeps its order within the
-   * character (body, then face pieces on top).
+   * Draw order by where the feet are, like the scene's standing objects, so whoever is further
+   * forward covers whatever is behind.
    */
   private sortByFeet(feet: number): void {
     if (!this.meshes) {
@@ -220,8 +214,7 @@ export class Actor {
       this.duty = target;
       return;
     }
-    // Already there: stay put. (Without this, at exactly 1 it took a step down and back up
-    // every other frame, and everyone standing still shimmered in and out of size.)
+    // Already there: stay put.
     if (this.duty === target) return;
     const step = dt / DUTY_FADE;
     this.duty = target > this.duty ? Math.min(1, this.duty + step) : Math.max(0, this.duty - step);
@@ -241,8 +234,8 @@ export class Actor {
   }
 
   /**
-   * Which way to look (-1..1 each way, y up): leaning further the further away the
-   * point is, easing off so it never stares sideways.
+   * Which way to look (-1..1 each way, y up): leaning further the further away the point is, easing
+   * off so it never stares sideways.
    */
   private lookDirection(scale: number): [number, number] | null {
     const point = this.lookAt();

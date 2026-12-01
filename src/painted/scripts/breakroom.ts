@@ -6,12 +6,7 @@ import { brewerCloseUp, spongeCloseUp } from '../minigames/breakroom';
 import type { CloseUpSpec } from '../close-up';
 import type { SceneApi, Spot } from '../scene-api';
 
-/**
- * The break room: everything you'd expect, just early. A glucose-only vending machine, a
- * fridge with everyone's labelled lunches, an ATP brewer that's always empty, a microwave
- * with a warning about fish, a birthday cake for Kevin and Kevin, the water cooler (the
- * ocean, in a jug), a notice board, a sponge couch, a lamp of glowing bacteria, and Steve.
- */
+/** The break room: everything you'd expect, just early. */
 export function breakroomScript(api: SceneApi): void {
   const narrate = (...lines: string[]): Promise<void> =>
     api.say(lines.map((text) => ({ who: 'narrator' as const, text })));

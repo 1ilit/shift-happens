@@ -1,6 +1,6 @@
 /**
- * Fixed-timestep game loop: the simulation always advances in equal steps, so physics
- * behaves the same on 60 Hz and 144 Hz screens. Rendering interpolates between steps.
+ * Fixed-timestep game loop: the simulation always advances in equal steps, so physics behaves the
+ * same on 60 Hz and 144 Hz screens.
  */
 
 export interface StepPlan {
@@ -12,10 +12,7 @@ export interface StepPlan {
   accumulator: number;
 }
 
-/**
- * Pure accumulator math, split out so it can be unit-tested without timers.
- * `maxSteps` stops a "spiral of death" after a long pause (tab switch, breakpoint).
- */
+/** Pure accumulator math, split out so it can be unit-tested without timers. */
 export function planSteps(
   accumulator: number,
   elapsed: number,

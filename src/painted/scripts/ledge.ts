@@ -12,10 +12,7 @@ const HR_SPOT: Px = [760, 885];
 const STAGE_SPOT: Px = [MICROSCOPE.stage[0] + 30, STAGE_FOOT[1]];
 const STAGE_HEIGHT = STAGE_FOOT[1] - MICROSCOPE.stage[1] + 10;
 
-/**
- * The Microscope Ledge: HR's "quick medical". The blob hops onto the stage and sees his
- * own insides through the lens, while HR fills in the form. Ticks "Medical check".
- */
+/** The Microscope Ledge. */
 export async function ledgeScript(api: SceneApi): Promise<void> {
   const lens = new LensView(api.overlay);
   api.onDispose(() => lens.dispose());

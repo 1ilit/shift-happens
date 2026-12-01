@@ -4,9 +4,8 @@ import type { CloseUpSpec } from '../close-up';
 import type { SceneApi } from '../scene-api';
 
 /**
- * The knots: a 3 × 3 grid of chromosomes, each tied to its neighbours (across, down, and
- * one diagonal per square). That can always be laid out with no strands crossing, but the
- * knots start scrambled round a circle, so everything's tangled.
+ * The knots: a 3 × 3 grid of chromosomes, each tied to its neighbours (across, down, and one
+ * diagonal per square).
  */
 const GRID = 3;
 const EDGES: readonly (readonly [number, number])[] = (() => {
@@ -53,10 +52,8 @@ interface Knot {
 }
 
 /**
- * The paper jam, up close: the printer is a cell stuck halfway through dividing, and the
- * "paper" is its chromosomes, knotted together by stretchy strands. Drag the knots around
- * until no two strands cross; then the tangle goes slack and the jam pops loose. Crossed
- * strands show red and wobble. (There's also a power button, for tradition.)
+ * The paper jam, up close: the printer is a cell stuck halfway through dividing, and the "paper" is
+ * its chromosomes, knotted together by stretchy strands.
  */
 export function printerJamCloseUp(api: SceneApi): { spec: CloseUpSpec; isFixed: () => boolean } {
   const narrate = (...lines: readonly string[]): Promise<void> =>

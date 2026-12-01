@@ -15,9 +15,8 @@ export interface DepthSprite {
 const OUTLINE_PAD = 4;
 
 /**
- * Cuts each occluder out of the finished drawing using the layout's region map: every
- * pixel belonging to the object's regions, plus a few pixels around them for the
- * outline. The rest of each cut-out is transparent.
+ * Cuts each occluder out of the finished drawing using the layout's region map: every pixel
+ * belonging to the object's regions, plus a few pixels around them for the outline.
  */
 export function cutDepthSprites(painting: HTMLCanvasElement, layout: Layout): DepthSprite[] {
   const { width: w, height: h } = painting;
@@ -41,10 +40,7 @@ export function cutDepthSprites(painting: HTMLCanvasElement, layout: Layout): De
     ids[p] = regionId(regions[k] ?? 0, regions[k + 1] ?? 0, regions[k + 2] ?? 0);
   }
 
-  // Per-pixel occluder index, and each occluder's bounding box. A pixel only counts if
-  // its four neighbours have the same id: real shapes are solid, while the stray blends
-  // left along antialiased edges are thin lines, and would otherwise turn specks of the
-  // drawing far away into part of some rock (drawn over the player).
+  // Per-pixel occluder index, and each occluder's bounding box.
   const groupAt = new Int32Array(w * h).fill(-1);
   const boxes = layout.occluders.map(() => ({ x0: w, y0: h, x1: -1, y1: -1 }));
   for (let y = 1; y < h - 1; y++) {

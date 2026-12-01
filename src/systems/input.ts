@@ -1,9 +1,16 @@
-import type { Action } from '../data/bindings';
+/** What the keyboard is used for: the game is played with the mouse. */
+export type Action = 'confirm' | 'skip' | 'pause';
 
-/**
- * Keyboard input mapped to actions. Presses and releases are latched between fixed
- * updates, so a tap shorter than one simulation step is never lost.
- */
+/** Keys are `KeyboardEvent.code` values, so they don't depend on the keyboard layout. */
+export const KEY_BINDINGS: Readonly<Record<string, Action>> = {
+  Enter: 'confirm',
+  NumpadEnter: 'confirm',
+  Space: 'skip',
+  Escape: 'pause',
+  KeyP: 'pause',
+};
+
+/** Keyboard input mapped to actions. */
 export class Input {
   private readonly held = new Set<Action>();
   private readonly heldCodes = new Set<string>();
@@ -43,7 +50,7 @@ export class Input {
       }
     } else {
       this.heldCodes.delete(code);
-      // Two keys can share an action (A and ArrowLeft); release only when neither is held.
+      // Two keys can share an action (Enter and NumpadEnter); release only when neither is held.
       const stillHeld = [...this.heldCodes].some((c) => this.bindings[c] === action);
       if (!stillHeld && this.held.has(action)) {
         this.held.delete(action);

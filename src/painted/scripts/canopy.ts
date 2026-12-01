@@ -5,10 +5,8 @@ import type { SceneApi } from '../scene-api';
 import { hop } from './moves';
 
 /**
- * Up the xylem at sunrise, after the night shift, to the very top of the leaf: the cuticle, clear wax, and right behind
- * it, the sun. He presses against it. It doesn't give. The glass ceiling. Then autumn
- * comes, the whole leaf goes orange and is "let go", and his day-off request comes back
- * PENDING. End of Tuesday.
+ * Up the xylem at sunrise, after the night shift, to the very top of the leaf: the cuticle, clear
+ * wax, and right behind it, the sun.
  */
 export async function canopyScript(api: SceneApi): Promise<void> {
   const { player } = api;

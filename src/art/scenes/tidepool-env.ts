@@ -1,10 +1,9 @@
 import { ellipsePath, lumpyPath, type Art } from './kit';
 
 /**
- * Painters for a rich, crowded tide pool (after real ones): jade giant anemones, sea stars
- * in orange, purple and maroon, blue-black mussel beds, magenta coralline crusts and pink
- * branching sprigs, white barnacles, and rounded slate cobbles. Everything is drawn in
- * painting pixels; `y` is where a thing meets the ground.
+ * Painters for a rich, crowded tide pool (after real ones): jade giant anemones, sea stars in
+ * orange, purple and maroon, blue-black mussel beds, magenta coralline crusts and pink branching
+ * sprigs, white barnacles, and rounded slate cobbles.
  */
 
 export type AnemoneKind = 'jade' | 'violet' | 'teal';
@@ -89,13 +88,10 @@ const STAR_COLORS = [
   ['#f080b0', '#ffd0e4'],
   ['#f0c040', '#fff0a0'],
 ] as const;
-export const STAR_TONES = STAR_COLORS.length;
 
 /**
- * An ochre sea star, lying the way real ones do: arms of different lengths, each bent
- * and curled a little its own way, the ones over an edge drooping down. Seen from above
- * on the floor (`squash` < 1) or face-on on a wall (`squash` 1). A soft shadow under it,
- * a lighter ridge down each arm, and rows of bumps.
+ * An ochre sea star, lying the way real ones do: arms of different lengths, each bent and curled a
+ * little its own way, the ones over an edge drooping down.
  */
 export function seaStar(
   art: Art,
@@ -202,26 +198,6 @@ export function mussels(art: Art, x: number, y: number, w: number, h: number, co
   }
 }
 
-/** Magenta coralline algae crusted over a patch of rock, flecked with pale pink. */
-export function corallineCrust(art: Art, x: number, y: number, rx: number, ry: number): void {
-  const { rand } = art;
-  art.solid(lumpyPath(x, y, rx, ry, rand, 10), rand() > 0.5 ? '#d860a0' : '#c84a90', 0);
-  for (let k = 0; k < (rx * ry) / 90; k++) {
-    const a = rand() * Math.PI * 2;
-    const d = Math.sqrt(rand());
-    art.solid(
-      ellipsePath(
-        x + Math.cos(a) * rx * d * 0.85,
-        y + Math.sin(a) * ry * d * 0.85,
-        2 + rand() * 3,
-        2 + rand() * 2,
-      ),
-      rand() > 0.5 ? '#f6a8cc' : '#ffd0e4',
-      0,
-    );
-  }
-}
-
 /** A sprig of branching coralline: stiff pink twigs, beaded at the joints. */
 export function corallineSprig(art: Art, x: number, y: number, h: number): void {
   const { fill: ctx, rand } = art;
@@ -249,8 +225,8 @@ export function corallineSprig(art: Art, x: number, y: number, h: number): void 
 }
 
 /**
- * A cluster of acorn barnacles: little volcano cones packed together, shell-coloured
- * (muted, so they sit into the rock), each with its dark slit of a door on top.
+ * A cluster of acorn barnacles: little volcano cones packed together, shell-coloured (muted, so
+ * they sit into the rock), each with its dark slit of a door on top.
  */
 export function barnacles(art: Art, x: number, y: number, spread: number, count: number): void {
   const { rand } = art;
@@ -323,10 +299,9 @@ export function surfgrass(art: Art, x: number, y: number, h: number): void {
 }
 
 /**
- * A really pretty sea shell, cartoon-style (a conch, after a reference): lying on its
- * side, a rounded ringed spire on the left, a big angular body whorl, the opening a long
- * dark cavity along the top right, and the lip tapering out to a point. Shapes are laid
- * out on the reference's own grid (about 960 × 480, resting at y = 440), then scaled.
+ * A really pretty sea shell, cartoon-style (a conch, after a reference): lying on its side, a
+ * rounded ringed spire on the left, a big angular body whorl, the opening a long dark cavity along
+ * the top right, and the lip tapering out to a point.
  */
 export function prettyShell(art: Art, x: number, y: number, s: number): void {
   const { fill: ctx } = art;
@@ -603,11 +578,9 @@ export function prettyShell(art: Art, x: number, y: number, s: number): void {
 export type PlantKind = 'grapes' | 'feather' | 'bubbles' | 'sprout';
 
 /**
- * A cute little sea plant, standing at (x, y), `s` times normal size:
- * - grapes: a stalk with clusters of round green beads (sea grapes);
- * - feather: frilly red fronds;
- * - bubbles: a huddle of shiny green spheres (bubble algae);
- * - sprout: two or three golden kelp blades.
+ * A cute little sea plant, standing at (x, y), `s` times normal size: - grapes: a stalk with
+ * clusters of round green beads (sea grapes); - feather: frilly red fronds; - bubbles: a huddle of
+ * shiny green spheres (bubble algae); - sprout: two or three golden kelp blades.
  */
 export function cutePlant(art: Art, x: number, y: number, s = 1, kind?: PlantKind): void {
   const { fill: ctx, rand } = art;

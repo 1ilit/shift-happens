@@ -11,12 +11,8 @@ import {
 import { lane, type Lane, type Vec } from './paths';
 
 /**
- * Inside the gills (side area of the bloodstream): walking along a gill arch, the blood
- * vessel that runs along its top. Rising off it all the way along, the filaments: tall
- * red strands, each fringed both sides with lamellae, thin plates where the blood is one
- * cell away from the sea. Behind them, the sea itself, cool and lit from above, water
- * drifting the other way from the blood (countercurrent). At the near end, the gill
- * rakers: a comb of pale spikes that keeps food out of the gills.
+ * Inside the gills (side area of the bloodstream): walking along a gill arch, the blood vessel that
+ * runs along its top.
  */
 
 export const GILLS_SIZE = { width: 2600, height: 1080 } as const;
@@ -127,8 +123,8 @@ function drawCurrent(art: Art): void {
 }
 
 /**
- * The filaments: tall red strands rising off the arch, leaning a little, each fringed
- * both sides with lamellae (thin pale plates, close together). Thickest in the middle.
+ * The filaments: tall red strands rising off the arch, leaning a little, each fringed both sides
+ * with lamellae (thin pale plates, close together).
  */
 function drawFilaments(art: Art): void {
   const { rand } = art;

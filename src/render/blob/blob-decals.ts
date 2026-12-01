@@ -3,10 +3,8 @@ import { CanvasTexture, SRGBColorSpace } from 'three';
 import { pencilDraw } from '../../art/pencil';
 
 /**
- * Flat pieces of a character (eyes, blush, antenna, glasses...) drawn on small canvases
- * by the same pencil renderer as the background, so they get the same strokes and
- * graphite lines. Each piece is a drawing function, so it can become a texture on a 3D
- * character or be drawn straight into a portrait.
+ * Flat pieces of a character (eyes, blush, antenna, glasses...) drawn on small canvases by the same
+ * pencil renderer as the background, so they get the same strokes and graphite lines.
  */
 
 /** Drawing resolution: canvas pixels per model unit, close to a character's on-screen size. */
@@ -30,8 +28,8 @@ export interface DecalPen {
     scale?: number | readonly [number, number],
   ): void;
   /**
-   * Hand-written graphite text, `size` model units tall, centred on (x, y), or starting
-   * at x with `align: 'left'`.
+   * Hand-written graphite text, `size` model units tall, centred on (x, y), or starting at x with
+   * `align.
    */
   /** Hand lettering; `fit` (model units) shrinks it until it's no wider than that. */
   text(
@@ -51,8 +49,8 @@ const HAND_FONT = "'Gaegu', 'Comic Sans MS', cursive";
 export type Drawing = (pen: DecalPen) => void;
 
 /**
- * Draws an area `size` model units across (a square, or [width, height]), centred on
- * (0, 0), and pencils it.
+ * Draws an area `size` model units across (a square, or [width, height]), centred on (0, 0), and
+ * pencils it.
  */
 export function decalCanvas(
   size: number | readonly [number, number],
@@ -195,8 +193,8 @@ export function blush(color: string): Drawing {
 }
 
 /**
- * The antenna, standing up from (0, -0.19): a slightly curvy stalk and a ring on top,
- * in the body's colour with the same graphite outline.
+ * The antenna, standing up from (0, -0.19): a slightly curvy stalk and a ring on top, in the body's
+ * colour with the same graphite outline.
  */
 export function antenna(body: string, ring: string): Drawing {
   return (pen) => {

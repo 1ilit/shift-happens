@@ -11,10 +11,7 @@ const wait = (s: number): Promise<void> => new Promise((r) => window.setTimeout(
 
 // ---- Pam's desk ----
 
-/**
- * Pam's desk, up close. Pam has it by day, Dennis by night; a strip of tape down the
- * middle. With Dennis's reply in hand, drag it onto Pam's mug to leave it for her.
- */
+/** Pam's desk, up close. */
 export function pamDeskCloseUp(
   api: SceneApi,
   withReply: boolean,

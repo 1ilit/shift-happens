@@ -7,15 +7,7 @@ import { cmailApp } from './cmail';
 import { button, clockText, h, type PcApp, type PcContext } from './dom';
 import { slimeApp } from './slime';
 
-/**
- * The computer on the blob's desk: a little office PC in a stone monitor, running Life
- * OS. Four apps (Cmail, Slime, Clade, Cellendar), a pictures folder and a recycling
- * bin, all clickable, all full of jokes. Everything is plain page elements over the
- * scene; Esc or the button under the monitor goes back to the desk.
- *
- * The apps keep their state (read mail, sent messages, declined meetings) for as long
- * as the game is running, so coming back to the desk finds them as they were left.
- */
+/** The computer on the blob's desk: a little office PC in a stone monitor, running Life OS. */
 
 export interface ComputerOptions {
   achieve(id: AchievementId): void;
@@ -306,7 +298,6 @@ export function openComputer(overlay: HTMLElement, options: ComputerOptions): Pr
   window.addEventListener('keydown', guard, true);
   window.addEventListener('keyup', guard, true);
   // Clicking the empty desktop closes the start menu.
-  // Reading mail or chat changes the unread counts on the icons: redraw them after.
   area.addEventListener('click', () => window.setTimeout(drawChrome, 0));
   desk.addEventListener('click', (e) => {
     if (e.target === desk || e.target === icons) startMenu.hidden = true;

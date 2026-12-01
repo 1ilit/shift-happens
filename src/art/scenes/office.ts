@@ -22,14 +22,7 @@ import {
 import { ellipse, type Drawing } from '../../render/blob/blob-decals';
 import { distanceOutsideLanes, lane, type Lane, type Vec } from './paths';
 
-/**
- * Scene 3, "First Shift": the office floor of Life, Inc. A busy, warm vent field, taller
- * than the screen: a main walkway runs left to right through the middle, with little
- * branches off it. North to the blob's desk nook (with its posters), north
- * to the break room door, south to the copy corner (the printer and the suggestion box).
- * Further along the walkway, the plaza with three hot vents where the Recruiter prowls,
- * guarding a small orange bean that's exactly the shape of the blob's empty spot.
- */
+/** Scene 3, "First Shift": the office floor of Life, Inc. */
 
 export const OFFICE_SIZE = { width: 4500, height: 1650 } as const;
 
@@ -91,9 +84,6 @@ export const OFFICE_LANES: readonly Lane[] = [
 ];
 
 export const OFFICE_ENTRY: { from: Vec; to: Vec } = { from: [-40, 1000], to: [240, 990] };
-
-/** The plaza where the Recruiter prowls: from here to there along the walkway. */
-export const PLAZA = { from: 2150, to: 3800 } as const;
 
 /** The three hot vents in the plaza floor, erupting in turn. */
 export const VENTS: readonly Vec[] = [
@@ -287,10 +277,7 @@ function drawDesk(art: Art): void {
   drawSign(art, x + 140, y - 20, 'YOUR DESK');
 }
 
-/**
- * Pam's desk, shared with Dennis: a slab on two stone legs, a strip of tape down the
- * middle. Her side: a pink mug, sticky notes, a pot of moss. His: one lamp. Tidy.
- */
+/** Pam's desk, shared with Dennis: a slab on two stone legs, a strip of tape down the middle. */
 function drawPamDesk(art: Art): void {
   const { fill: ctx, rand } = art;
   const [x, y] = PAM_DESK;
@@ -463,10 +450,7 @@ function rectPath(cx: number, cy: number, w: number, h: number): Path2D {
 /** Its box, in painting pixels: the puppet stands with its base centred under the whip. */
 export const FLAGELLUM_SIZE: readonly [number, number] = [220, 60];
 
-/**
- * A long, wiggly flagellum lying on the floor (flat: walked over, not around). Drawn as
- * its own piece, not into the floor, so it can go once it's picked up. Units: 100 px.
- */
+/** A long, wiggly flagellum lying on the floor (flat: walked over, not around). */
 export function flagellumDrawing(): Drawing {
   return (pen) => {
     const steps = 24;

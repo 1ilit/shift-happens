@@ -31,11 +31,7 @@ import {
 import { BLOB_DRAWINGS, CAST_DRAWINGS, DRAWN_FRAME, DRAWN_LIFT } from '../render/blob/drawn-cast';
 import { portrait } from '../render/blob/portrait';
 
-/**
- * `?cast`: a design sheet for the cast of Onboarding and the Office. Each character is
- * redrawn as a blob like the player (same gumdrop body and hem; Gary and Mito keep their
- * own shapes), next to how it looks in the game. The drawings themselves are in render/blob/drawn-cast.
- */
+/** `?cast`: a design sheet for the cast of Onboarding and the Office. */
 
 const FONT = "'Gaegu', 'Comic Sans MS', cursive";
 const FRAME = DRAWN_FRAME;

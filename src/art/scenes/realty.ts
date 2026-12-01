@@ -14,11 +14,8 @@ import { lane, type Lane, type Vec } from './paths';
 import { barnacles, corallineSprig, giantAnemone, mussels } from './tidepool-env';
 
 /**
- * Shell Realty (a side area of the tide pool, through the hollow behind the sea lettuce):
- * a cave office, lit green by daylight through the lettuce at the door. A listings board
- * of shells for lease, rock shelves of display shells, the realtor's desk, a queue of
- * hermit crabs, and in the far corner, under a shaft of light from a crack in the roof,
- * the corner unit.
+ * Shell Realty (a side area of the tide pool, through the hollow behind the sea lettuce): a cave
+ * office, lit green by daylight through the lettuce at the door.
  */
 
 export const REALTY_SIZE = { width: 2200, height: 1080 } as const;

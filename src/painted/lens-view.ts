@@ -2,15 +2,8 @@ import { circle, cristae, decalCanvas, type Drawing } from '../render/blob/blob-
 import { cursor } from '../ui/cursors';
 
 /**
- * Looking down the microscope: a big round lens filling the screen, showing the blob's
- * insides like a textbook amoeba, alive. The membrane wobbles, the cytoplasm streams,
- * food vacuoles and water globules drift, the specks jiggle, the nucleus bobs, and the
- * contractile vacuole slowly fills and then pumps. In the corner, an empty spot where
- * something should be (or, later, Mito).
- *
- * Everything is coloured in pencil once up front: big patches of crayon texture, and
- * each organelle on its own. Each frame, the cell's wobbling shape is cut out of the
- * textures and the organelles are placed on top, so it moves without being redrawn.
+ * Looking down the microscope: a big round lens filling the screen, showing the blob's insides like
+ * a textbook amoeba, alive.
  */
 
 /** Model units across the lens, and its drawing resolution. */
@@ -213,8 +206,8 @@ export class LensView {
   }
 
   /**
-   * The exam: the picture starts out of focus, with a knob beside it; resolves once
-   * it's been turned until it's sharp.
+   * The exam: the picture starts out of focus, with a knob beside it; resolves once it's been
+   * turned until it's sharp.
    */
   blurred(): Promise<void> {
     this.sharpAt = 0.18 + Math.random() * 0.25;

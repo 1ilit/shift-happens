@@ -16,14 +16,7 @@ import {
 } from './kit';
 import { distanceOutsideLanes, lane, type Lane, type Vec } from './paths';
 
-/**
- * Scene 7, "The Corner Office" (Act 4, Thursday): the very top. The shallows run up out of
- * the water onto a beach, and for the first time there is SKY: bright blue, puffy clouds,
- * and the sun stuck behind one big cloud bank on the right (it comes out on Friday). Left: Gary's rock and the wrack line (lost mail
- * washes up there). Middle: the time clock, HR's temporary desk up the back, and Tik at
- * the water's edge. Right, on dry land: the stromatolite, a tower of rock the Founder built
- * one layer at a time over three and a half billion years. The corner office.
- */
+/** Scene 7, "The Corner Office" (Act 4, Thursday): the very top. */
 
 export const BEACH_SIZE = { width: 4600, height: 1080 } as const;
 
@@ -172,8 +165,8 @@ export function drawBeachLayout(): Layout {
 
   drawSky(art);
 
-  // The sea: deep blue-teal at the horizon, brightening to clear turquoise over the
-  // sand in the shallows.
+  // The sea: deep blue-teal at the horizon, brightening to clear turquoise over the sand in the
+  // shallows.
   const sea = new Path2D();
   sea.moveTo(-20, HORIZON);
   sea.lineTo(WATERLINE + 300, HORIZON);
@@ -382,9 +375,9 @@ export function drawBeachLayout(): Layout {
 }
 
 /**
- * The sky, at last: bright blue overhead, warm at the horizon, big puffy clouds drifting
- * across, and on the right one great cloud bank parked right in front of the sun, its
- * edges lit gold and rays fanning out from behind.
+ * The sky, at last: bright blue overhead, warm at the horizon, big puffy clouds drifting across,
+ * and on the right one great cloud bank parked right in front of the sun, its edges lit gold and
+ * rays fanning out from behind.
  */
 function drawSky(art: Art): void {
   const { fill: ctx, rand } = art;
@@ -460,8 +453,8 @@ function drawCloud(art: Art, x: number, y: number, s: number, sunlit: boolean): 
   g.addColorStop(0, '#ffffff');
   g.addColorStop(0.55, sunlit ? '#fffaf0' : '#ffffff');
   g.addColorStop(1, sunlit ? '#f4d8dc' : '#d8e2f4');
-  // One outline round the whole heap: pencil it thick, then fill over the inside half
-  // (filling erases the lines under it), so the puffs inside don't show their seams.
+  // One outline round the whole heap: pencil it thick, then fill over the inside half (filling
+  // erases the lines under it), so the puffs inside don't show their seams.
   art.outline(body, 4.4, sunlit ? '#d89a3a' : '#7a8ab8');
   art.solid(body, g, 0);
   if (!sunlit) return;
@@ -741,12 +734,7 @@ function rectPath(x: number, y: number, w: number, h: number): Path2D {
   return p;
 }
 
-/**
- * HR's temporary desk: a pop-up office on a flat pink rock. A striped beach umbrella, a
- * nameplate, the stapler, the stamp and its ink pad, a mug with a sprig of weed in it,
- * sticky notes, and a take-a-number dispenser on a post. (The PENDING pile on the desk
- * is a puppet: it wobbles.)
- */
+/** HR's temporary desk: a pop-up office on a flat pink rock. */
 function drawHrDesk(art: Art): void {
   const { rand } = art;
   const [x, y] = HR_DESK;
@@ -850,10 +838,7 @@ function drawHrDesk(art: Art): void {
   sign(art, dx, dy - 191, 'NOW SERVING: 3', 11, 76);
 }
 
-/**
- * The stromatolite: a stubby tower of stripy rock, layer on layer on layer. A door, a
- * brass plate, and a big window... painted on.
- */
+/** The stromatolite: a stubby tower of stripy rock, layer on layer on layer. */
 function drawStromatolite(art: Art): void {
   const { fill: ctx, rand } = art;
   const [x, y] = STROMATOLITE;

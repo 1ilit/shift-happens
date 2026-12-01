@@ -9,12 +9,7 @@ import {
 } from 'three';
 import type { DepthSprite } from '../art/layers';
 
-/**
- * Standing objects cut out of the drawing, so characters can walk behind them. Everything
- * is drawn back to front by where it meets the ground: each object's draw order is its
- * base line, and characters use their feet (see `Actor`), so whoever is further forward
- * is drawn over whatever is further back.
- */
+/** Standing objects cut out of the drawing, so characters can walk behind them. */
 export class DepthLayers {
   private readonly disposables: { dispose(): void }[] = [];
   private readonly materials: MeshBasicMaterial[] = [];

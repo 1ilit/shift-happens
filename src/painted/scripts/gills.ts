@@ -1,11 +1,7 @@
 import { CURRENT, LAMELLAE, RAKERS } from '../../art/scenes/gills';
 import type { SceneApi } from '../scene-api';
 
-/**
- * Inside the gills: the sea is right there, one cell away. Ruby's oxygen gets picked up
- * here (from the lamellae), and there's the rakers (the spam filter) and the current to
- * look at. Back out the way in, to the vein.
- */
+/** Inside the gills: the sea is right there, one cell away. */
 let visited = false;
 
 export async function gillsScript(api: SceneApi): Promise<void> {

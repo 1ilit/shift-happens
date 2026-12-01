@@ -18,9 +18,8 @@ import { COUCH_FACE, COUCH_PORES, couchPaths } from '../couch';
 import { lane, type Lane, type Vec } from './paths';
 
 /**
- * The break room (a side area of Scene 3, through a doorway in the office's back wall):
- * a cosy little cave with all the break room things, rendered in rock and goo. A glowing
- * lamp of bacteria hangs from the ceiling; Steve has been on his break for a week.
+ * The break room (a side area of Scene 3, through a doorway in the office's back wall): a cosy
+ * little cave with all the break room things, rendered in rock and goo.
  */
 
 export const BREAKROOM_SIZE = { width: 2120, height: 1080 } as const;

@@ -7,10 +7,9 @@ import type { SceneApi } from '../scene-api';
 import { outbreak } from './outbreak';
 
 /**
- * Inside the fish's heart, free to wander: in at the top left, through the sinus venosus
- * and the atrium, down through the atrioventricular valve into the ventricle, up through
- * the bulboventricular valve into the bulbus, and out its far end to the gills. Or back
- * out the way you came, to the vein. The heartbeat thumps all round the whole time.
+ * Inside the fish's heart, free to wander: in at the top left, through the sinus venosus and the
+ * atrium, down through the atrioventricular valve into the ventricle, up through the
+ * bulboventricular valve into the bulbus, and out its far end to the gills.
  */
 
 /** The heart's rate: the same as the music (72 a minute). */
@@ -56,25 +55,58 @@ export async function heartScript(api: SceneApi): Promise<void> {
     standAt: readonly [number, number],
     lines: string[],
   ): void =>
-    api.addHotspot({ id, label, at: [...at], radius: [...radius], standAt: [...standAt], use: () => say(...lines) });
+    api.addHotspot({
+      id,
+      label,
+      at: [...at],
+      radius: [...radius],
+      standAt: [...standAt],
+      use: () => say(...lines),
+    });
 
   // Upper level, left: the sinus venosus.
-  spot('sinus', 'A quiet sac', S.sinus, [240, 200], [360, 720], [
-    'A thin, quiet sac. Every vein in the fish empties in here, eventually.',
-    'Everyone just... queues.',
-  ]);
-  spot('cuvier', 'Two big pipes', S.cuvier, [140, 80], [220, 720], [
-    'Two big veins pouring in, one from each side of the fish.',
-    'The ducts of Cuvier. Named after a man called Cuvier. Of course they are.',
-  ]);
-  spot('liver', 'A smaller pipe', S.liver, [60, 50], [250, 720], [
-    'This one comes straight from the liver. It smells faintly of lunch.',
-  ]);
+  spot(
+    'sinus',
+    'A quiet sac',
+    S.sinus,
+    [240, 200],
+    [360, 720],
+    [
+      'A thin, quiet sac. Every vein in the fish empties in here, eventually.',
+      'Everyone just... queues.',
+    ],
+  );
+  spot(
+    'cuvier',
+    'Two big pipes',
+    S.cuvier,
+    [140, 80],
+    [220, 720],
+    [
+      'Two big veins pouring in, one from each side of the fish.',
+      'The ducts of Cuvier. Named after a man called Cuvier. Of course they are.',
+    ],
+  );
+  spot(
+    'liver',
+    'A smaller pipe',
+    S.liver,
+    [60, 50],
+    [250, 720],
+    ['This one comes straight from the liver. It smells faintly of lunch.'],
+  );
   // Upper level, middle: the atrium.
-  spot('atrium', 'A bigger room', S.atrium, [300, 220], [1080, 715], [
-    'The waiting room. Thin walls, ridges of muscle running down them.',
-    'It fills up, then squeezes everyone on into the big room. All at once.',
-  ]);
+  spot(
+    'atrium',
+    'A bigger room',
+    S.atrium,
+    [300, 220],
+    [1080, 715],
+    [
+      'The waiting room. Thin walls, ridges of muscle running down them.',
+      'It fills up, then squeezes everyone on into the big room. All at once.',
+    ],
+  );
   // The cords from the big columns up to the rims: the heartstrings.
   let tugs = 0;
   api.addHotspot({
@@ -99,24 +131,52 @@ export async function heartScript(api: SceneApi): Promise<void> {
     },
   });
   // Lower level: the ventricle.
-  spot('ventricle', 'The big room', S.ventricle, [300, 160], [2000, 840], [
-    'The ventricle. Thick outer wall, all muscle. This room does the actual work.',
-    'Every beat, the whole room clenches and everything in it goes up and out.',
-  ]);
-  spot('sponge', 'A spongy wall', S.sponge, [170, 120], [1700, 735], [
-    'The inside of the wall is spongy: strands of muscle, blood soaking right through.',
-    'That is how a fish feeds its heart: from the blood going past. Free lunch.',
-  ]);
-  spot('columns', 'Big columns', S.columns, [320, 140], [1980, 730], [
-    'Two great columns of muscle, roof to floor. When the room squeezes, they pull.',
-    'Like the pillars in a lobby, if the lobby could punch.',
-  ]);
+  spot(
+    'ventricle',
+    'The big room',
+    S.ventricle,
+    [300, 160],
+    [2000, 840],
+    [
+      'The ventricle. Thick outer wall, all muscle. This room does the actual work.',
+      'Every beat, the whole room clenches and everything in it goes up and out.',
+    ],
+  );
+  spot(
+    'sponge',
+    'A spongy wall',
+    S.sponge,
+    [170, 120],
+    [1700, 735],
+    [
+      'The inside of the wall is spongy: strands of muscle, blood soaking right through.',
+      'That is how a fish feeds its heart: from the blood going past. Free lunch.',
+    ],
+  );
+  spot(
+    'columns',
+    'Big columns',
+    S.columns,
+    [320, 140],
+    [1980, 730],
+    [
+      'Two great columns of muscle, roof to floor. When the room squeezes, they pull.',
+      'Like the pillars in a lobby, if the lobby could punch.',
+    ],
+  );
 
   // Upper level, right: the bulbus.
-  spot('bulbus', 'A pale, stretchy room', S.bulbus, [240, 220], [2780, 720], [
-    'Pale and stretchy. Not muscle: elastic. It balloons with every beat and lets it out slowly.',
-    'A shock absorber, so the gills don\'t get a hammering. The way out is at the end.',
-  ]);
+  spot(
+    'bulbus',
+    'A pale, stretchy room',
+    S.bulbus,
+    [240, 220],
+    [2780, 720],
+    [
+      'Pale and stretchy. Not muscle: elastic. It balloons with every beat and lets it out slowly.',
+      "A shock absorber, so the gills don't get a hammering. The way out is at the end.",
+    ],
+  );
 
   // Development: straight into the hunt (?scene=heart&at=hunt).
   if (api.checkpoint === 'hunt') outbreak.stage = 'heart';
@@ -128,7 +188,9 @@ export async function heartScript(api: SceneApi): Promise<void> {
           'Somewhere in here: the intruder. Hiding, riding the beat.',
           'Somebody in here must have seen it go by.',
         ]
-      : ['You are inside the heart. Along, into the big room, out the other side. Have a look round.']),
+      : [
+          'You are inside the heart. Along, into the big room, out the other side. Have a look round.',
+        ]),
   );
 
   // Off the end of the bulbus: out to the gills, with the next beat.
@@ -144,10 +206,8 @@ export async function heartScript(api: SceneApi): Promise<void> {
 }
 
 /**
- * Pace, the pacemaker, a rock drummer: in a fish the beat starts right here in the sinus
- * venosus, in a patch of cells that fire all by themselves. Every heartbeat is his kick
- * drum. Walk up and the rest of the groove fades in (snare on the dum, hi-hats between);
- * click him and he plays a fill and smashes the crash. Rush him and the whole heart races.
+ * Pace, the pacemaker, a rock drummer: in a fish the beat starts right here in the sinus venosus,
+ * in a patch of cells that fire all by themselves.
  */
 function addPacemaker(
   api: SceneApi,
@@ -157,13 +217,13 @@ function addPacemaker(
   const { player } = api;
   // In his nook, on the stage, back off the path.
   const at: [number, number] = [HEART_SPOTS.nook[0], HEART_SPOTS.nook[1] - 14];
-  const big = (d: Drawing): Drawing => (pen) => pen.at(0, -0.1, () => d(pen), 0, 1.1);
+  const big =
+    (d: Drawing): Drawing =>
+    (pen) =>
+      pen.at(0, -0.1, () => d(pen), 0, 1.1);
   const poses = ['up', 'hit', 'crash'] as const;
   const kit = api.addPuppet(
-    [
-      ...poses.map((p) => big(drummer(p, false))),
-      ...poses.map((p) => big(drummer(p, true))),
-    ],
+    [...poses.map((p) => big(drummer(p, false))), ...poses.map((p) => big(drummer(p, true)))],
     at,
     [280, 260],
     at[1] - 40,
@@ -253,7 +313,10 @@ function addPacemaker(
       heart.rate = Math.min(2.4, heart.rate + 0.5);
       heart.racing = 6;
       if (heart.rate >= 2) {
-        await say('"YOU WANT FASTER? FASTER!" Ba-dum-ba-dum-ba-dum-ba-dum.', 'The whole fish breaks into a sprint.');
+        await say(
+          '"YOU WANT FASTER? FASTER!" Ba-dum-ba-dum-ba-dum-ba-dum.',
+          'The whole fish breaks into a sprint.',
+        );
         api.achieve('arrhythmia');
         return;
       }
@@ -263,11 +326,9 @@ function addPacemaker(
 }
 
 /**
- * Pace at his kit, three ways: sticks up (a fierce grin, brows down), sticks down on the
- * snare and tom (eyes squeezed, mouth open, yelling), or one arm flung up at the crash
- * (tongue out, rock face). A gumdrop body like everyone's, spiky hair, shades pushed up
- * on his head, a sweatband; sweat flying off when he's been rushed. The bass drum's
- * head says PACE.
+ * Pace at his kit, three ways: sticks up (a fierce grin, brows down), sticks down on the snare and
+ * tom (eyes squeezed, mouth open, yelling), or one arm flung up at the crash (tongue out, rock
+ * face).
  */
 function drummer(pose: 'up' | 'hit' | 'crash', sweaty: boolean): Drawing {
   return (pen) => {
@@ -283,7 +344,10 @@ function drummer(pose: 'up' | 'hit' | 'crash', sweaty: boolean): Drawing {
     pen.line(stand, 2.4);
     pen.solid(ellipse(-0.95, 0.24, 0.26, 0.05), BRASS);
     pen.solid(ellipse(-0.95, 0.18, 0.26, 0.05), BRASS);
-    pen.solid(ellipse(0.98, pose === 'crash' ? 0.6 : 0.54, 0.32, 0.07, pose === 'crash' ? -0.3 : -0.12), BRASS);
+    pen.solid(
+      ellipse(0.98, pose === 'crash' ? 0.6 : 0.54, 0.32, 0.07, pose === 'crash' ? -0.3 : -0.12),
+      BRASS,
+    );
     // His body: a gumdrop, rounded on top, a soft wavy hem.
     const body = new Path2D();
     body.moveTo(-0.4, -0.3);
@@ -349,7 +413,8 @@ function drummer(pose: 'up' | 'hit' | 'crash', sweaty: boolean): Drawing {
         pen.solid(grin, '#f6f1e6');
       }
     }
-    for (const side of [-1, 1]) pen.solid(ellipse(side * 0.26, fy - 0.06, 0.05, 0.03), '#e8808c', false);
+    for (const side of [-1, 1])
+      pen.solid(ellipse(side * 0.26, fy - 0.06, 0.05, 0.03), '#e8808c', false);
     // Sweat, flying off.
     if (sweaty) {
       for (const [dx, dy] of [
@@ -404,8 +469,8 @@ function drummer(pose: 'up' | 'hit' | 'crash', sweaty: boolean): Drawing {
 }
 
 /**
- * A red blood cell on its four-thousandth lap: rolling round and round the atrium's
- * floor, waiting for the next beat to take it on. It's been round the whole fish more times than it can say.
+ * A red blood cell on its four-thousandth lap: rolling round and round the atrium's floor, waiting
+ * for the next beat to take it on.
  */
 function addLapper(api: SceneApi, beat: () => number): void {
   const cell = api.addPuppet([lapCell()], [1080, 740], [90, 54]);
@@ -437,7 +502,9 @@ function addLapper(api: SceneApi, beat: () => number): void {
         '"I do not know what I am for. I just go round."',
         `"Oh. Hi again. Lap ${laps}."`,
       ];
-      return api.say([{ who: 'narrator', text: lines[Math.min(talks - 1, lines.length - 1)] ?? '' }]);
+      return api.say([
+        { who: 'narrator', text: lines[Math.min(talks - 1, lines.length - 1)] ?? '' },
+      ]);
     },
   });
 }
@@ -452,14 +519,16 @@ function lapCell(): Drawing {
 }
 
 /**
- * The intruder, dug in on the ventricle floor (only on the hunt): a red, swollen,
- * infected spot (inflammation), with the consultant peeking out of it. Go in and take
- * him out before he scales (the minigame).
+ * The intruder, dug in on the ventricle floor (only on the hunt): a red, swollen, infected spot
+ * (inflammation), with the consultant peeking out of it.
  */
 function addIntruder(api: SceneApi): void {
   const at: [number, number] = [2240, 930];
   // Drawn a size up (the frame's units are fixed), so it reads from across the room.
-  const big = (d: Drawing): Drawing => (pen) => pen.at(0, -0.2, () => d(pen), 0, 1.45);
+  const big =
+    (d: Drawing): Drawing =>
+    (pen) =>
+      pen.at(0, -0.2, () => d(pen), 0, 1.45);
   const spot = api.addPuppet([big(infectedSpot(0)), big(infectedSpot(1))], at, [400, 330]);
   let peek = 0;
   api.onStep((dt) => {
@@ -482,9 +551,18 @@ function addIntruder(api: SceneApi): void {
       tries++;
       if (tries === 1) {
         await api.say([
-          { who: 'narrator', text: 'A hot, red, puffy patch of floor. Inflamed. Something has moved in.' },
-          { who: 'bacterium', text: 'Oh! Hi! B. Acterium. Growth consultant. Here to help you scale.' },
-          { who: 'bacterium', text: 'Watch. I do it myself. Every few minutes. Two of me. Then four...' },
+          {
+            who: 'narrator',
+            text: 'A hot, red, puffy patch of floor. Inflamed. Something has moved in.',
+          },
+          {
+            who: 'bacterium',
+            text: 'Oh! Hi! B. Acterium. Growth consultant. Here to help you scale.',
+          },
+          {
+            who: 'bacterium',
+            text: 'Watch. I do it myself. Every few minutes. Two of me. Then four...',
+          },
           { who: 'you', text: '...', mood: 'determined' },
         ]);
       }
@@ -497,7 +575,10 @@ function addIntruder(api: SceneApi): void {
       outbreak.stage = 'flushed';
       api.checklist.tick('flush');
       await api.say([
-        { who: 'narrator', text: 'The last one pops. The swelling goes down, slowly. The floor stops being angry.' },
+        {
+          who: 'narrator',
+          text: 'The last one pops. The swelling goes down, slowly. The floor stops being angry.',
+        },
         { who: 'mac', text: '(on the radio) Heart says it is clear. Nice work, rookie.' },
         { who: 'mac', text: '(on the radio) Come on back. And wash your hands.' },
       ]);
@@ -506,15 +587,23 @@ function addIntruder(api: SceneApi): void {
 }
 
 /**
- * An infected spot: red and swollen (inflammation: the area flushes and puffs up),
- * flecked with pus, split on top, and the consultant in it, drawn just as he is
- * everywhere else, peeking out; frame 1 he bobs up a touch.
+ * An infected spot: red and swollen (inflammation: the area flushes and puffs up), flecked with
+ * pus, split on top, and the consultant in it, drawn just as he is everywhere else, peeking out;
+ * frame 1 he bobs up a touch.
  */
 function infectedSpot(frame: number): Drawing {
   return (pen) => {
     const SKIN = '#e66a76';
     const SPLIT = 0.0;
-    const dome = (cx: number, cy: number, rx: number, up: number, down: number, lumps: number, cap = Infinity): Path2D => {
+    const dome = (
+      cx: number,
+      cy: number,
+      rx: number,
+      up: number,
+      down: number,
+      lumps: number,
+      cap = Infinity,
+    ): Path2D => {
       const p = new Path2D();
       for (let k = 0; k <= 48; k++) {
         const t = (k / 48) * Math.PI * 2;
@@ -533,8 +622,8 @@ function infectedSpot(frame: number): Drawing {
     // The swelling, behind him; the split in its top.
     pen.solid(dome(0, -0.55, 0.92, 0.62, 0.3, 0.035), SKIN);
     pen.solid(ellipse(0, SPLIT, 0.4, 0.09), '#3a0e18');
-    // The consultant, the real one, down in the split: just his eyes and the top of his
-    // head peeking out over the lip (and a bit wider than usual: he's been eating well).
+    // The consultant, the real one, down in the split: just his eyes and the top of his head
+    // peeking out over the lip (and a bit wider than usual: he's been eating well).
     const s = 0.8;
     const feet = frame ? -0.27 : -0.31;
     pen.at(0, feet + 0.56 * s, () => BLOB_DRAWINGS.bacterium(pen), 0, [s * 1.3, s]);

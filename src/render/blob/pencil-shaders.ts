@@ -2,8 +2,8 @@ import { BackSide, Color, ShaderMaterial } from 'three';
 import { STROKE } from '../../art/pencil';
 
 /**
- * Shaders that colour a 3D character the way the background is drawn: crayon strokes
- * in the character's own space, and a rough graphite outline.
+ * Shaders that colour a 3D character the way the background is drawn: crayon strokes in the
+ * character's own space, and a rough graphite outline.
  */
 
 /** Paper showing through the gaps between strokes. */
@@ -22,10 +22,9 @@ const HASH = /* glsl */ `
 `;
 
 /**
- * The background's crayon treatment, so the blob looks drawn by the same hand: flat-ish
- * colour with gentle light, strokes the size of the background's, colour thinning
- * toward the edge and paper flecks in the gaps.
- * Strokes live in the body's own space, so they travel with it instead of sliding over it.
+ * The background's crayon treatment, so the blob looks drawn by the same hand: flat-ish colour with
+ * gentle light, strokes the size of the background's, colour thinning toward the edge and paper
+ * flecks in the gaps.
  */
 export function pencilMaterial(light: number, shade: number, seed: number): ShaderMaterial {
   return new ShaderMaterial({
@@ -54,7 +53,6 @@ export function pencilMaterial(light: number, shade: number, seed: number): Shad
       ${HASH}
 
       // One layer of crayon strokes, like crayonLayer() in art/pencil.ts.
-      // Returns (pressure, tone, grain).
       vec3 crayon(vec2 p, float seed) {
         float angle = -1.2 + (hash(vec2(uSeed, 1.0)) - 0.5) * 1.1;
         vec2 dir = vec2(cos(angle), sin(angle));
@@ -105,8 +103,8 @@ export function pencilMaterial(light: number, shade: number, seed: number): Shad
 }
 
 /**
- * A rough graphite outline: back faces pushed out along their normals by a width that
- * varies along the edge, with flecks where the pencil skipped over the paper.
+ * A rough graphite outline: back faces pushed out along their normals by a width that varies along
+ * the edge, with flecks where the pencil skipped over the paper.
  */
 export function sketchOutline(color: number, width: number): ShaderMaterial {
   return new ShaderMaterial({

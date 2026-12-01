@@ -11,9 +11,9 @@ export interface EndingSpec {
 export const ENDING_COUNT = 3;
 
 /**
- * An ending: the screen fades to warm paper, a snapshot of how it ended drops in like a
- * polaroid, then the ending's name and its last lines appear one by one, the row of
- * endings found so far (this one just stamped in), and a button to start over.
+ * An ending: the screen fades to warm paper, a snapshot of how it ended drops in like a polaroid,
+ * then the ending's name and its last lines appear one by one, the row of endings found so far
+ * (this one just stamped in), and a button to start over.
  */
 export function showEnding(
   overlay: HTMLElement,

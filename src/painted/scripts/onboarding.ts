@@ -9,15 +9,7 @@ import type { SceneApi } from '../scene-api';
 import type { Px } from '../walk';
 import { hop } from './moves';
 
-/**
- * Scene 2, "Onboarding": HR pops in, hires the blob on the spot and hands over a
- * checklist. Three errands (ID photo, medical, meet your mentor), then HR waits by the
- * exit to stamp him approved. (No shifts yet: those start with his first real shift.)
- *
- * - ID photo: the still pool.
- * - Medical: up through the crack to the microscope ledge (its own side area).
- * - Mentor: Gary, dried up on his rock. Carry him to the drip and he puffs back to life.
- */
+/** Scene 2, "Onboarding". */
 
 const HR_INTRO_SPOT: Px = [560, 765];
 const HR_EXIT_SPOT: Px = [3560, 742];
@@ -50,7 +42,6 @@ export async function onboardingScript(api: SceneApi): Promise<void> {
   });
 
   // HR pops in as soon as the blob has walked in.
-  // Development: skipping ahead (?at=errands: all three done, off to the sign-off).
   const skipErrands = api.checkpoint === 'errands';
 
   await api.arrived;
@@ -255,8 +246,8 @@ function addErrands(api: SceneApi): void {
 const SEEP_FOOT: Px = seepStream().line.at(-1) ?? [SEEP[0], SEEP[1] + 30];
 
 /**
- * The seep's water, running: a stream down the front of the rock with ripples of light
- * travelling down it, splashing white at each lip, rippling the pool where it lands.
+ * The seep's water, running: a stream down the front of the rock with ripples of light travelling
+ * down it, splashing white at each lip, rippling the pool where it lands.
  */
 function addSeepStream(api: SceneApi): void {
   const { line, lips } = seepStream();
@@ -482,9 +473,8 @@ function addGary(api: SceneApi): void {
 }
 
 /**
- * The secret ending: take Gary's advice ("just dry up and wait it out") and do exactly
- * that, on his rock. Billions of years later, he wakes up in the sun, without
- * having climbed a single rung.
+ * The secret ending: take Gary's advice ("just dry up and wait it out") and do exactly that, on his
+ * rock.
  */
 async function waitItOut(api: SceneApi, rock: Px, height: number): Promise<void> {
   const { player } = api;

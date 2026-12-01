@@ -19,10 +19,7 @@ const wait = (s: number): Promise<void> => new Promise((r) => window.setTimeout(
 
 // ---- Gary's shade ----
 
-/**
- * Gary wants shade. Hold the sea-lettuce parasol over him (press and drag) while he
- * wriggles about on his rock, until he's cooled right down.
- */
+/** Gary wants shade. */
 export function parasolCloseUp(): { spec: CloseUpSpec; done: () => boolean } {
   const gary = portrait(GARY_HAT_LOOK);
   const cool = portrait(GARY_SUN_LOOK);
@@ -206,11 +203,7 @@ export function badgeCloseUp(api: SceneApi, name: string): CloseUpSpec {
 
 // ---- Boarding the shuttle ----
 
-/**
- * The shuttle bobs up and down at the stop, its tentacles trailing underneath. Hop when
- * its float comes level with the dock: too early and you bonk off the bottom, too late
- * and you land in the tentacles.
- */
+/** The shuttle bobs up and down at the stop, its tentacles trailing underneath. */
 export function shuttleHopCloseUp(api: SceneApi): { spec: CloseUpSpec; aboard: () => boolean } {
   const blob = portrait(PLAYER_LOOK);
   const shuttle = portrait(VELELLA_LOOK);

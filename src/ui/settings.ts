@@ -3,9 +3,7 @@ import type { Achievements } from '../painted/achievements';
 import { decalCanvas, type Drawing } from '../render/blob/blob-decals';
 
 /**
- * Settings: one round crayon gear button in the corner (it replaced the trophy and the
- * speaker). It opens a paper card with the sound (music, and sound effects, each on or
- * off, remembered between visits) and the achievements found so far.
+ * Settings: one round crayon gear button in the corner (it replaced the trophy and the speaker).
  */
 export class Settings {
   private readonly button: HTMLButtonElement;

@@ -11,7 +11,7 @@ import {
 } from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { damp, lerp } from '../../core/math';
-import type { Mood } from '../../story/cutscene';
+import type { Mood } from './mood';
 import { decalTexture, type Drawing } from './blob-decals';
 import {
   antennaDrawing,
@@ -47,10 +47,8 @@ const EYE: Record<Mood, [number, number]> = {
 };
 
 /**
- * A cell character: a squishy 3D body crayoned like the background, with a flat pencil
- * face (eyes, blush, extras) drawn by the background's own renderer. It hops when it
- * walks, blinks, follows what it looks at, and boings when it stops. What it looks like
- * comes from a `CellLook`: the player and HR are both one of these.
+ * A cell character: a squishy 3D body crayoned like the background, with a flat pencil face (eyes,
+ * blush, extras) drawn by the background's own renderer.
  */
 export class CellCharacter {
   readonly root = new Group();
@@ -258,11 +256,7 @@ export class CellCharacter {
     }
   }
 
-  /**
-   * A stalk with a ring on top, springing around as it moves. It stands a little behind
-   * the body's centre, so the head always covers the stalk's base (the camera's tilt
-   * would otherwise let the base poke through the top of the dome).
-   */
+  /** A stalk with a ring on top, springing around as it moves. */
   private addAntenna(): void {
     const drawing = antennaDrawing(this.lookSpec);
     if (!drawing) return;
@@ -288,8 +282,8 @@ export class CellCharacter {
       ctx.fillRect(0, 0, size, size);
     }
     const texture = new CanvasTexture(canvas);
-    // Multiplied onto the ground rather than see-through, so it's drawn in depth order
-    // with everything else (objects in front of the character cover its shadow too).
+    // Multiplied onto the ground rather than see-through, so it's drawn in depth order with
+    // everything else (objects in front of the character cover its shadow too).
     const mat = new MeshBasicMaterial({
       map: texture,
       blending: MultiplyBlending,
@@ -324,8 +318,8 @@ export class CellCharacter {
     const blink = this.blinkTimer > 0 ? 0.08 : 1;
     const [open, size] = this.eyeShape;
     this.eyes.scale.set(size, size * Math.max(0.08, open * blink), 1);
-    // The eyes roll toward what they look at; the glints stay put against the light,
-    // which is what makes them read as round, turning eyeballs.
+    // The eyes roll toward what they look at; the glints stay put against the light, which is what
+    // makes them read as round, turning eyeballs.
     const [lx, ly] = this.look;
     this.eyes.position.x = lx * eyes.travel[0];
     this.eyes.position.y = height * eyes.y + ly * eyes.travel[1];

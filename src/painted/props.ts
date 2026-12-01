@@ -1,16 +1,13 @@
 import { circle, type Drawing } from '../render/blob/blob-decals';
 
-/**
- * Things that stand in scenes (see `SceneApi.addProp`). Drawn in units of 100 painting
- * pixels, centred on (0, 0), y up.
- */
+/** Things that stand in scenes (see `SceneApi.addProp`). */
 
 /** Size of the time clock, in painting pixels. */
 export const TIME_CLOCK_SIZE: readonly [number, number] = [130, 210];
 
 /**
- * The time clock: a brass box on a little rock, a clock face stuck at nine, a punch card
- * poking out of the slot, and the end-of-shift bell on top.
+ * The time clock: a brass box on a little rock, a clock face stuck at nine, a punch card poking out
+ * of the slot, and the end-of-shift bell on top.
  */
 export function timeClock(): Drawing {
   return (pen) => {

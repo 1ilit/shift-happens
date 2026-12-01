@@ -18,11 +18,7 @@ import {
 } from './kit';
 import { distanceOutsideLanes, lane, type Lane, type Vec } from './paths';
 
-/**
- * Scene 1, "The Vent": the layout the pencil renderer draws from. Seen from a high
- * angle, the seafloor fills the frame, a sandy path winds from the birth rock (left)
- * toward the exit (right), and a few crusty mineral chimneys glow warm in the dark.
- */
+/** Scene 1, "The Vent": the layout the pencil renderer draws from. */
 
 export const VENT_SIZE = { width: 3200, height: 1080 } as const;
 

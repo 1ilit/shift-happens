@@ -1,9 +1,8 @@
 import type { SceneApi } from '../scene-api';
 
 /**
- * Clocking in without stopping: the time clock stands by the path like a turnstile, and
- * walking past it punches him in on the way (*ka-CHUNK*). There's no going further
- * into the level without being on the clock, and no extra errand on the list either.
+ * Clocking in without stopping: the time clock stands by the path like a turnstile, and walking
+ * past it punches him in on the way (*ka-CHUNK*).
  */
 export function clockInGate(
   api: SceneApi,

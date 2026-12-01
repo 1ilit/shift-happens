@@ -13,19 +13,7 @@ import {
 } from './kit';
 import { distanceOutsideLanes, lane, type Lane, type Vec } from './paths';
 
-/**
- * Act 2, Tuesday: Facilities' head office, which is a leaf. Two scenes.
- *
- * The lobby, out on the leaf's underside in the water: the shuttle drop-off, leaf hairs,
- * a giant dewdrop, a lookout over the edge, and at the far end the stoma, the way in,
- * where the two guard cells (security, and also the door) stand across the path.
- *
- * Inside the leaf: everything flooded with green-gold light. Along the back wall stand
- * the palisade cells, tall and neat as a row of cubicles (the Green Energy team works in
- * there); the floor is the spongy layer, loose round cells like beanbags with air pockets
- * between. You come in at the left, past the guard cells, and at the right the xylem
- * runs up the wall: the elevator, which only goes up.
- */
+/** Act 2, Tuesday. */
 
 export const LEAF_SIZE = { width: 3600, height: 1080 } as const;
 export const LOBBY_SIZE = { width: 2600, height: 1080 } as const;
@@ -83,10 +71,7 @@ export const LEAF_LANES: readonly Lane[] = [MAIN_LANE, GREEN_LANE, AIR_LANE, XYL
 export const LEAF_ENTRY: { from: Vec; to: Vec } = { from: [-40, 830], to: [330, 830] };
 /** Just inside the stoma: where the guard cells stand, either side of the way in. */
 export const STOMA: Vec = [130, 830];
-/**
- * The veins under the palisade: where each runs from and to, and its height. They work
- * like conveyor belts: water in, sugar out (see the leaf script).
- */
+/** The veins under the palisade: where each runs from and to, and its height. */
 export const VEINS: readonly (readonly [number, number])[] = [
   [260, 1270],
   [1790, 2900],
@@ -218,10 +203,10 @@ export function drawLeafLayout(): Layout {
 }
 
 /**
- * The top of the leaf, like a textbook cross-section: the waxy cuticle (a thin bright
- * green skin: the glass ceiling), a row of tan upper-epidermis cells under it, and the
- * palisade layer, tall capsule cells packed side by side like cubicles, speckled with
- * chloroplasts, each with its nucleus.
+ * The top of the leaf, like a textbook cross-section: the waxy cuticle (a thin bright green skin:
+ * the glass ceiling), a row of tan upper-epidermis cells under it, and the palisade layer, tall
+ * capsule cells packed side by side like cubicles, speckled with chloroplasts, each with its
+ * nucleus.
  */
 function drawPalisade(art: Art): void {
   const { fill: ctx, rand } = art;
@@ -229,8 +214,8 @@ function drawPalisade(art: Art): void {
   const back = new Path2D();
   back.rect(-20, -20, art.width + 40, 560);
   art.solid(back, '#5f8f50', 0);
-  // The palisade cells: tall capsules, every one a little different (width, height,
-  // a slight lean, a lumpy outline).
+  // The palisade cells: tall capsules, every one a little different (width, height, a slight lean,
+  // a lumpy outline).
   let px = 4;
   while (px < art.width + 40) {
     const x = px;
@@ -286,8 +271,8 @@ function drawPalisade(art: Art): void {
 }
 
 /**
- * The spongy layer, which is the floor: the air spaces between its cells, a warm khaki
- * with darker hollows (fill only; the cells are drawn as things on top).
+ * The spongy layer, which is the floor: the air spaces between its cells, a warm khaki with darker
+ * hollows (fill only; the cells are drawn as things on top).
  */
 function drawSpongyFloor(art: Art): void {
   const { fill: ctx, rand } = art;
@@ -307,8 +292,8 @@ function drawSpongyFloor(art: Art): void {
 }
 
 /**
- * A vein (a vascular bundle) running along under the palisade: a lilac sheath round a
- * bundle of tan tubes, cut open at its ends to show the rings of xylem inside.
+ * A vein (a vascular bundle) running along under the palisade: a lilac sheath round a bundle of tan
+ * tubes, cut open at its ends to show the rings of xylem inside.
  */
 function drawVein(art: Art, x0: number, x1: number): void {
   const y = VEIN_Y;
@@ -349,8 +334,8 @@ function drawLowerEpidermis(art: Art): void {
 }
 
 /**
- * A palisade cell's outline: a tall capsule with a domed top and a rounder foot, its
- * sides gently wobbling, leaning `lean` pixels over its height.
+ * A palisade cell's outline: a tall capsule with a domed top and a rounder foot, its sides gently
+ * wobbling, leaning `lean` pixels over its height.
  */
 function organicCell(
   cx: number,
@@ -585,8 +570,8 @@ function drawStomaSign(art: Art): void {
 }
 
 /**
- * The lobby, out on the leaf's underside: open water behind (sunlit, rays slanting down),
- * and the leaf's pale skin underfoot.
+ * The lobby, out on the leaf's underside: open water behind (sunlit, rays slanting down), and the
+ * leaf's pale skin underfoot.
  */
 function drawLobbyBackdrop(art: Art): void {
   const { fill: ctx } = art;

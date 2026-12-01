@@ -1,12 +1,7 @@
-import type { Mood } from '../../story/cutscene';
+import type { Mood } from './mood';
 import { circle, decalCanvas, ellipse, type DecalPen, type Drawing } from './blob-decals';
 
-/**
- * The cast, drawn: each character as its real species, in the backgrounds' coloured
- * pencil. Used by the game (as sprite characters and dialogue portraits) and by the
- * `?cast` design sheet. Drawings are in drawing units, y up, standing on the ground at
- * y = GROUND.
- */
+/** The cast, drawn: each character as its real species, in the backgrounds' coloured pencil. */
 
 const GROUND = -0.56;
 const INK = '#1c1b22';
@@ -18,11 +13,8 @@ let MOOD: Mood = 'neutral';
 let BLINK = false;
 let SHADOW = true;
 
-// ---- The house style ----
-//
-// Every character is one soft blob: a single smooth outline, its species in the shape
-// itself, with at most a faint marking inside. Same face for everyone: small dot eyes,
-// a tiny mouth, blush in a deeper shade of the body. A clear pastel each.
+// ---- The house style ---- Every character is one soft blob: a single smooth outline, its species
+// in the shape itself, with at most a faint marking inside.
 
 /** A smooth closed outline through the points (a closed Catmull-Rom spline). */
 function blob(points: readonly Vec[]): Path2D {
@@ -128,8 +120,8 @@ interface Face {
 /** The house face: dot eyes, a tiny mouth, two blush ovals. Centred on (x, y). */
 function face(pen: DecalPen, x: number, y: number, f: Face): void {
   const apart = (f.apart ?? 0.075) * 1.15;
-  // The mood being drawn bends the face: it changes mouth and brows, and the eyes only
-  // where it must (so sleepy characters stay sleepy-eyed when sad, say).
+  // The mood being drawn bends the face: it changes mouth and brows, and the eyes only where it
+  // must (so sleepy characters stay sleepy-eyed when sad, say).
   let eyes = f.eyes ?? 'dot';
   let mouth = f.mouth ?? 'smile';
   let brows = f.brows;
@@ -246,9 +238,8 @@ function line3(a: Vec, b: Vec, c: Vec): Path2D {
 }
 
 /**
- * A faint marking inside a body (a groove, a stripe, a pattern): a soft line of the
- * points, in a tint of the body's colour, with no pencil edge. Drawn as a chain of
- * small dots so it's coloured in with the same crayon as the rest.
+ * A faint marking inside a body (a groove, a stripe, a pattern): a soft line of the points, in a
+ * tint of the body's colour, with no pencil edge.
  */
 function mark(pen: DecalPen, points: readonly Vec[], color: string, width: number): void {
   const p = new Path2D();
@@ -310,9 +301,9 @@ function bounds(path: Path2D): { x0: number; x1: number; y0: number; y1: number 
 }
 
 /**
- * A body with form, lit from the top-left like the backgrounds: drawn whole in a
- * shaded tone, then a smaller copy shifted up-left in the base colour (leaving a soft
- * crescent of shade along the bottom-right), then a glossy highlight top-left.
+ * A body with form, lit from the top-left like the backgrounds: drawn whole in a shaded tone, then
+ * a smaller copy shifted up-left in the base colour (leaving a soft crescent of shade along the
+ * bottom-right), then a glossy highlight top-left.
  */
 function shaded(pen: DecalPen, path: Path2D, base: string): void {
   const { x0, x1, y0, y1 } = bounds(path);
@@ -421,9 +412,8 @@ function gary(kind: 'awake' | 'dry' | 'shades' | 'hat'): Drawing {
         pen.solid(circle(x + dx, y + dy, 0.007), SPECK, false);
     };
     const FOLD = '#dcb084';
-    // One chunky body, head and all, with some shape to it: a wide round head, then
-    // three rolls bulging out down his sides, each smaller than the last, to a soft
-    // little bottom. Right side from the top down; the left mirrors it.
+    // One chunky body, head and all, with some shape to it: a wide round head, then three rolls
+    // bulging out down his sides, each smaller than the last, to a soft little bottom.
     const right: Vec[] = [
       [0.11, 0.075],
       [0.21, 0.03],
@@ -583,11 +573,10 @@ const drawMito: Drawing = (pen) => {
   face(pen, 0, cy + 0.055, { mouth: 'frown', brows: 'grumpy', blush: '#e6804a', apart: 0.07 });
 };
 
-// ---- Everyone else: blobs like him ----
-//
-// Everyone built like him: the same gumdrop body with its soft, uneven hem, in their own
-// colour and proportions, with their species worn as a few small details (cilia, a cap,
-// a bud, a flagellum) and the house face of two dot eyes (the big eye stays his).
+// ---- Everyone else: blobs like him ---- Everyone built like him: the same gumdrop body with its
+// soft, uneven hem, in their own colour and proportions, with their species worn as a few small
+// details (cilia, a cap, a bud, a flagellum) and the house face of two dot eyes (the big eye stays
+// his).
 
 /** His body outline, in his units (with his soft, uneven hem). */
 const GUMDROP: readonly Vec[] = [
@@ -720,10 +709,7 @@ const blobHr: Drawing = (pen) => {
   );
 };
 
-/**
- * The Recruiter: an amoeba. Big, lilac, reaching out with pseudopods; with Mito inside,
- * swallowed whole and still "in onboarding" (until it hiccups him out).
- */
+/** The Recruiter: an amoeba. */
 function recruiter(withMito: boolean): Drawing {
   return (pen) => {
     const [w, h] = [1.2, 1.12];
@@ -1078,10 +1064,7 @@ const blobLumi: Drawing = (pen) => {
   face(pen, 0, up(-0.16, h), { blush: '#7cc8bc', apart: 0.075 });
 };
 
-/**
- * Barb, reception: a barnacle. Her whole self is her shell: a soft coral dome of plates
- * fanning out from the bottom, with her face right on it. Reading glasses, on a chain.
- */
+/** Barb, reception: a barnacle. */
 const blobBarb: Drawing = (pen) => {
   shadow(pen, 0.36);
   const SHELL = '#ee8e72';
@@ -1093,8 +1076,7 @@ const blobBarb: Drawing = (pen) => {
   const LOBES = 5;
   /** Lobe centres: a fan across the top, from one side round to the other. */
   const lobeAt = (k: number): number => Math.PI * (0.06 + (0.88 * (k + 0.5)) / LOBES);
-  // The shell: a wide dome, its top edge in soft lobes (one per plate), its bottom
-  // nearly flat.
+  // The shell: a wide dome, its top edge in soft lobes (one per plate), its bottom nearly flat.
   const r = (a: number): number => {
     const up = Math.sin(a) > 0;
     let lobes = 0;
@@ -1102,8 +1084,8 @@ const blobBarb: Drawing = (pen) => {
     return oval(rx, up ? ry : ry * 0.82)(a) + lobes;
   };
   shaded(pen, blob(ring(0, cy, r, 60)), SHELL);
-  // The plates: grooves fanning out from the bottom between the lobes, and a glossy
-  // highlight on each.
+  // The plates: grooves fanning out from the bottom between the lobes, and a glossy highlight on
+  // each.
   const hinge: Vec = [0, cy - ry * 0.8];
   for (let k = 1; k < LOBES; k++) {
     const a = Math.PI * (0.06 + (0.88 * k) / LOBES);
@@ -1140,11 +1122,7 @@ const blobBarb: Drawing = (pen) => {
   );
 };
 
-/**
- * The leaf shuttle: a by-the-wind sailor (Velella). A round blue jelly of a bell with a
- * wavy, flared rim, freckles, long wavy tentacles hanging underneath, and (being a
- * sailor) a little white sailor's cap.
- */
+/** The leaf shuttle: a by-the-wind sailor (Velella). */
 const blobVelella: Drawing = (pen) => {
   const BODY = '#7ea8ec';
   const DEEP = '#4a72c0';
@@ -1153,7 +1131,6 @@ const blobVelella: Drawing = (pen) => {
   const [rx, ry] = [0.36, 0.3];
   const rim = -0.215;
   // No ground shadow: it floats.
-  // A little smaller than the frame, so the cap fits.
   pen.at(
     0,
     -0.07,
@@ -1257,11 +1234,8 @@ const blobVelella: Drawing = (pen) => {
 };
 
 /**
- * A guard cell (stoma security): tall and leafy green, with the thick inner wall guard
- * cells really have (the side that faces the pore) as a darker curve, a peaked security
- * cap and a badge. The night pair are the same job, slumped: at night guard cells lose
- * water and go limp (that's how a stoma shuts), so they're squat and droopy, a dusky
- * green, with a moon on the cap and a thermos of coffee.
+ * A guard cell (stoma security): tall and leafy green, with the thick inner wall guard cells really
+ * have (the side that faces the pore) as a darker curve, a peaked security cap and a badge.
  */
 function guardCell(night: boolean): Drawing {
   return (pen) => {
@@ -1382,11 +1356,7 @@ function chloroplast(lead: boolean): Drawing {
 const blobChlo = chloroplast(true);
 const blobChloro = chloroplast(false);
 
-/**
- * Euglena: green like a plant (it photosynthesises) but it swims and eats like an
- * animal. Slender, bright green, a red eyespot up top, little chloroplast specks, and a
- * long wavy flagellum.
- */
+/** Euglena: green like a plant (it photosynthesises) but it swims and eats like an animal. */
 const blobEuglena: Drawing = (pen) => {
   const [w, h] = [0.78, 1.12];
   shadow(pen, 0.28);
@@ -1493,9 +1463,7 @@ function nameBadge(pen: DecalPen, x: number, y: number, word?: string, tilt = 0)
   );
 }
 
-/**
- * Mac, Head of Security: a macrophage. Big, pale lilac (he engulfs people), sunglasses on indoors, a headset, a badge.
- */
+/** Mac, Head of Security: a macrophage. */
 const blobMac: Drawing = (pen) => {
   const [w, h] = [1.16, 0.98];
   shadow(pen, 0.42);
@@ -1531,8 +1499,8 @@ const blobMac: Drawing = (pen) => {
 };
 
 /**
- * Ruby, courier: a fish's red blood cell, so an oval with a nucleus in the middle (fish
- * keep theirs). Plump, red, out of breath, a courier bag across her front.
+ * Ruby, courier: a fish's red blood cell, so an oval with a nucleus in the middle (fish keep
+ * theirs).
  */
 const blobRuby: Drawing = (pen) => {
   const [w, h] = [1.06, 0.72];
@@ -1583,10 +1551,7 @@ const blobPlatelet: Drawing = (pen) => {
   pen.solid(ellipse(0, top - 0.05, 0.22, 0.03), '#d88820');
 };
 
-/**
- * The consultant in the line-up: a bacterium. Rod-shaped (tall and narrow), yellow-green,
- * a little whip of a flagellum, a tie, and a hand-written badge that says SELF. Too keen.
- */
+/** The consultant in the line-up: a bacterium. */
 const blobBacterium: Drawing = (pen) => {
   const [w, h] = [0.66, 1.2];
   shadow(pen, 0.26);
@@ -1603,10 +1568,7 @@ const blobBacterium: Drawing = (pen) => {
   nameBadge(pen, 0.12, up(-0.42, h), 'SELF', -0.2);
 };
 
-/**
- * The night intruder: a virus, here to "help you scale". Not really a cell at all: a
- * purple capsule bristling with little knobbed spikes, sunglasses, a tie, a clipboard.
- */
+/** The night intruder: a virus, here to "help you scale". */
 const blobVirus: Drawing = (pen) => {
   const [w, h] = [0.92, 0.94];
   shadow(pen, 0.34);
@@ -1647,10 +1609,7 @@ const blobVirus: Drawing = (pen) => {
   );
 };
 
-/**
- * Sales: a muscle cell. Long, pink, striped across (that's what muscle looks like up
- * close), a tie loosened, worn out by mid-afternoon.
- */
+/** Sales: a muscle cell. */
 const blobSales: Drawing = (pen) => {
   const [w, h] = [1.28, 0.8];
   shadow(pen, 0.44);
@@ -1676,8 +1635,8 @@ const blobSales: Drawing = (pen) => {
 };
 
 /**
- * A white blood cell (a neutrophil): pale lilac, its nucleus showing through in three
- * lobes, and fine specks (granules) all over. Security, like Mac, but junior.
+ * A white blood cell (a neutrophil): pale lilac, its nucleus showing through in three lobes, and
+ * fine specks (granules) all over.
  */
 const blobNeutrophil: Drawing = (pen) => {
   const [w, h] = [0.98, 0.96];
@@ -1697,8 +1656,8 @@ const blobNeutrophil: Drawing = (pen) => {
 };
 
 /**
- * A nerve cell: cream, a few branching dendrites reaching up off its head like antlers,
- * and its long axon trailing off behind. IT, basically.
+ * A nerve cell: cream, a few branching dendrites reaching up off its head like antlers, and its
+ * long axon trailing off behind.
  */
 const blobNerve: Drawing = (pen) => {
   const [w, h] = [0.9, 0.92];
@@ -1736,12 +1695,7 @@ const blobNerve: Drawing = (pen) => {
   face(pen, 0, up(-0.16, h), { blush: '#e8a888', apart: 0.07 });
 };
 
-/**
- * Tik, Head of Expansion: Tiktaalik, a lobe-finned fish, side on and facing right. A long
- * flat head with its eyes up on top, a wide grin, a cream belly and jaw, a salmon body
- * with gill marks on the neck, two pink lobed fins planted on the sand like feet (very
- * nearly legs), and a long tail tapering off behind with a pink fin along it.
- */
+/** Tik, Head of Expansion. */
 const blobTik: Drawing = (pen) => {
   shadow(pen, 0.46, 0.02);
   const BODY = '#ee8a62';
@@ -1750,8 +1704,8 @@ const blobTik: Drawing = (pen) => {
   const FIN = '#f08aa0';
   const FIN_DEEP = '#c05a78';
   /**
-   * A lobe fin (not a leg, yet): a fleshy lobe propping him up, ending in a fan of pink
-   * fin rays swept back along the sand. No toes.
+   * A lobe fin (not a leg, yet): a fleshy lobe propping him up, ending in a fan of pink fin rays
+   * swept back along the sand.
    */
   const limb = (x: number, color: string, ray: string, far: boolean): void => {
     // The lobe, lying back from his body; the fan opens out from its tip.
@@ -1835,11 +1789,7 @@ const blobTik: Drawing = (pen) => {
   else pen.line(curve([0.495, -0.33], [0.42, -0.355 - grin], [0.32, -0.32 + grin]), 2.6);
 };
 
-/**
- * The Founder, the CEO: a cyanobacterium, three and a half billion years old. Small and
- * teal, the stacked thylakoids (its solar panels) showing through, white bushy brows and
- * a white moustache, round spectacles, a gold tie, and a walking stick.
- */
+/** The Founder, the CEO: a cyanobacterium, three and a half billion years old. */
 const blobFounder: Drawing = (pen) => {
   const [w, h] = [0.98, 0.86];
   shadow(pen, 0.36);
@@ -1944,8 +1894,10 @@ export interface Drawn {
   scale: number;
   /** Mirror it to face the way it's going (false if it has writing on it). */
   flip?: boolean;
-  /** Framing for its dialogue portrait: zoom, the height to centre on, and (for a long
-   * side-on character) the x to centre on. */
+  /**
+   * Framing for its dialogue portrait: zoom, the height to centre on, and (for a long side-on
+   * character) the x to centre on.
+   */
   portrait?: readonly [zoom: number, centreY: number, centreX?: number];
 }
 
@@ -1964,10 +1916,8 @@ const D1_SIZE: Vec = [0.85, 0.95];
 const d1Color = (fresh: boolean): string => (fresh ? '#8fdcc0' : '#eda27e');
 
 /**
- * A D1 (the protein at the heart of photosystem II), as a coworker in the house style:
- * one soft gumdrop, standing in its hole (its bottom stays down there). Worn ones have had a day in the
- * sun: scorched orange, sleepy eyes and grumpy brows. Fresh ones are mint and
- * grinning. Whacked, either one sees stars (squeezed-shut eyes, an "o").
+ * A D1 (the protein at the heart of photosystem II), as a coworker in the house style: one soft
+ * gumdrop, standing in its hole (its bottom stays down there).
  */
 export function d1Drawing(fresh: boolean, whacked: boolean): Drawing {
   return withFace(

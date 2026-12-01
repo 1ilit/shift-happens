@@ -1,9 +1,7 @@
 import type { SceneApi } from '../scene-api';
 import { dayCard } from '../shift';
 
-/**
- * Scene 1, the Vent: the blob is born, alone in the dark.
- */
+/** Scene 1, the Vent: the blob is born, alone in the dark. */
 export async function ventScript(api: SceneApi): Promise<void> {
   await api.arrived;
   api.achieve('born');
@@ -15,8 +13,8 @@ export async function ventScript(api: SceneApi): Promise<void> {
 const LIGHT: [number, number] = [600, 560];
 
 /**
- * The first thing he ever wants: just after he's born, a faint warm light shimmers far
- * above, for a moment. He doesn't know what it is. He wants to see it.
+ * The first thing he ever wants: just after he's born, a faint warm light shimmers far above, for a
+ * moment.
  */
 async function glimpseTheLight(api: SceneApi): Promise<void> {
   const { player } = api;

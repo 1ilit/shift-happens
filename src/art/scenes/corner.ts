@@ -11,12 +11,8 @@ import {
 import { lane, type Lane, type Vec } from './paths';
 
 /**
- * Inside the corner office (a side area of Scene 7, through the stromatolite's door): a
- * snug round room, its walls three and a half billion years of stripes, one layer a year.
- * The only real light comes down through the top, green-gold, through the living mat of
- * cyanobacteria still building the place. The Founder's big stone desk, its tall layered
- * chair, shelves of quarterly reports going back to the Archean, a little potted plant.
- * And on the back wall: the window. Blue sky, a big yellow sun. Painted on.
+ * Inside the corner office (a side area of Scene 7, through the stromatolite's door): a snug round
+ * room, its walls three and a half billion years of stripes, one layer a year.
  */
 
 export const CORNER_SIZE = { width: 2240, height: 1080 } as const;
@@ -93,8 +89,8 @@ export function drawCornerLayout(): Layout {
   ctx.fillStyle = 'rgba(220, 255, 220, 0.12)';
   ctx.fill(beam);
 
-  // The doorway, in the wall at the back left: an arch with a glimpse of sand and sky
-  // outside, a step down into the room.
+  // The doorway, in the wall at the back left: an arch with a glimpse of sand and sky outside, a
+  // step down into the room.
   const [dx, dw] = [DOOR[0], 90];
   const frame = new Path2D();
   frame.moveTo(dx - dw - 18, DOOR[1] + 10);
@@ -153,11 +149,7 @@ export function drawCornerLayout(): Layout {
   return art.layout;
 }
 
-/**
- * The window: a big one, in a proper frame with curtains. A blue sky, fluffy clouds, a
- * huge yellow sun with a smiley face. Painted straight onto the rock. (Look closely and
- * there are brush marks.)
- */
+/** The window: a big one, in a proper frame with curtains. */
 function drawWindow(art: Art): void {
   const [x, y] = WINDOW;
   const [ww, wh] = [360, 300];

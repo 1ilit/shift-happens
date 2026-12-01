@@ -10,12 +10,7 @@ import {
 } from './kit';
 import { lane, type Lane, type Vec } from './paths';
 
-/**
- * Up the xylem: the very top of the leaf, just under its skin. The back wall is the
- * cuticle, a sheet of clear wax, and right through it, huge and blurry and gold, is the
- * sun. You can see it. You can press right up against it. You can't get out. The glass
- * ceiling. (Side area of the leaf; the phloem chute back down is at the left.)
- */
+/** Up the xylem: the very top of the leaf, just under its skin. */
 
 export const CANOPY_SIZE = { width: 2200, height: 1080 } as const;
 
@@ -84,8 +79,8 @@ export function drawCanopyLayout(): Layout {
 }
 
 /**
- * The cuticle: clear wax across the whole back, faintly streaked and bubbled, so the sun
- * behind it is a soft gold blur. A pencil line marks where it meets the floor.
+ * The cuticle: clear wax across the whole back, faintly streaked and bubbled, so the sun behind it
+ * is a soft gold blur.
  */
 function drawWaxWall(art: Art): void {
   const { fill: ctx, rand } = art;
@@ -148,11 +143,7 @@ function boardText(
   ctx.restore();
 }
 
-/**
- * EXECUTIVES ONLY: a proper signpost, planted at (x, groundY). A wooden post with a gold
- * knob, a gold arrow board pointing on (to the sun), a cream board under it, a star
- * sticker, and a little red velvet rope on brass posts. Very exclusive. Goes nowhere.
- */
+/** EXECUTIVES ONLY: a proper signpost, planted at (x, groundY). */
 function drawExecSign(art: Art, x: number, groundY: number): void {
   art.group(groundY, () => {
     // The velvet rope first, so the post covers its end.

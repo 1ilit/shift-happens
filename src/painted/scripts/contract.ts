@@ -36,9 +36,8 @@ const CLAUSE_GAP = 0.12;
 const CLAUSE_LEFT = -0.8;
 
 /**
- * The labor contract: a scroll of clauses (each worth reading), some very fine print, and
- * a line to sign, which the blob does with a wobbly pseudopod print. Resolves the
- * close-up once signed; `isSigned` says whether it was.
+ * The labor contract: a scroll of clauses (each worth reading), some very fine print, and a line to
+ * sign, which the blob does with a wobbly pseudopod print.
  */
 export function contractCloseUp(api: SceneApi): { spec: CloseUpSpec; isSigned: () => boolean } {
   let signed = false;

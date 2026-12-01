@@ -1,12 +1,6 @@
 import { hz, noise, tone } from './synth';
 
-/**
- * Background music, played live by a little step sequencer. Each scene has its own band:
- * a pad, a lead instrument, a bass line and some percussion, picked to fit the place
- * (lonely sonar in the vent, cheery hold music at onboarding, lo-fi jazz in the
- * office...). On the night shift the same chords play muffled, with a music box for a
- * lead and no drums.
- */
+/** Background music, played live by a little step sequencer. */
 
 /** How the lead plays a note. */
 type Lead = 'pluck' | 'marimba' | 'rhodes' | 'bell' | 'glide' | 'steel' | 'kalimba';

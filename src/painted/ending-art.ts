@@ -1,9 +1,8 @@
 import { decalCanvas, type DecalPen, type Drawing } from '../render/blob/blob-decals';
 
 /**
- * Little pencil pictures for the ending screen: one snapshot per ending (the painted
- * window, the real sunrise, waking on the sand), and a tiny badge for each ending in the
- * "found" row.
+ * Little pencil pictures for the ending screen: one snapshot per ending (the painted window, the
+ * real sunrise, waking on the sand), and a tiny badge for each ending in the "found" row.
  */
 
 export type EndingId = 'endgary' | 'enddayoff' | 'endoffice';

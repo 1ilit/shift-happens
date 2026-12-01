@@ -24,9 +24,8 @@ const FADE_OUT = 1.2;
 type Phase = 'typing' | 'holding' | 'leaving' | 'fading';
 
 /**
- * The game's opening: on black, each sentence types itself out on its own screen,
- * holds, and fades before the next. Click, Space or Enter hurries things along (finish
- * the line, then move on); Esc skips the whole intro. Calls `onComplete` once.
+ * The game's opening: on black, each sentence types itself out on its own screen, holds, and fades
+ * before the next.
  */
 export class IntroCrawl implements Scene {
   private readonly element: HTMLElement;
@@ -53,8 +52,8 @@ export class IntroCrawl implements Scene {
     this.line = document.createElement('p');
     this.line.className = 'crawl-line';
     this.caret.className = 'crawl-caret';
-    // The rest of the sentence is laid out but invisible, so the text never shifts
-    // around as it types.
+    // The rest of the sentence is laid out but invisible, so the text never shifts around as it
+    // types.
     this.untyped.style.visibility = 'hidden';
     this.line.append(this.typed, this.caret, this.untyped);
     this.element.append(this.line);
@@ -76,7 +75,7 @@ export class IntroCrawl implements Scene {
       this.finish();
       return;
     }
-    const hurry = this.clicked || input.wasPressed('confirm') || input.wasPressed('ability');
+    const hurry = this.clicked || input.wasPressed('confirm') || input.wasPressed('skip');
     this.clicked = false;
     this.clock += dt;
 

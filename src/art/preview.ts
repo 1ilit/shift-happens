@@ -4,10 +4,7 @@ import { seeded } from './rng';
 import { drawOnboardingLayout } from './scenes/onboarding';
 import { drawVentLayout } from './scenes/vent';
 
-/**
- * Background preview (`?paint`, or `?paint&layout` for the unpainted shapes).
- * Draws a scene's background (1 = the Vent, 2 = Onboarding) fitted to the window.
- */
+/** Background preview (`?paint`, or `?paint&layout` for the unpainted shapes). */
 export function showPaintingPreview(scene: number, showLayout: boolean, brush = false): void {
   document.body.replaceChildren();
   document.body.style.margin = '0';

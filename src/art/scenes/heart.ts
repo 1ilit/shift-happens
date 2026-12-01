@@ -11,22 +11,7 @@ import {
 } from './kit';
 import { lane, type Lane, type Vec } from './paths';
 
-/**
- * Inside the fish's heart (side area of the bloodstream). A fish heart is one tube folded
- * into an S, four chambers in a row, so it's laid out on two levels:
- *
- * - Upper level, at the back, on the left: the sinus venosus, a thin-walled sac the big
- *   veins open into (the two ducts of Cuvier, and one from the liver); through the little
- *   sinoatrial valve, the atrium, a bigger thin chamber with ridges of muscle inside.
- * - Down a ramp through the atrioventricular valve, the lower level at the front: the
- *   ventricle, the big pump. A compact outer wall, and inside all spongy muscle, threaded
- *   with blood (in fish that's how the heart wall is fed).
- * - Up a ramp through the bulboventricular valve, the upper level again, on the right:
- *   the bulbus arteriosus, pale and elastic, a shock absorber for each beat, and at its
- *   end the way out to the gills.
- *
- * No signs: the rooms say what they are.
- */
+/** Inside the fish's heart (side area of the bloodstream). */
 
 export const HEART_SIZE = { width: 3000, height: 1080 } as const;
 
@@ -41,15 +26,43 @@ const UPPER_LEFT = lane(
   88,
 );
 /**
- * The ventricle is a room: its floor opens out wide, front to back, so you can walk all
- * round it. Three paths across and three down tie it together; the corridors either side
- * join it at the back.
+ * The ventricle is a room: its floor opens out wide, front to back, so you can walk all round it.
  */
 const VENTRICLE_ROOM: Lane[] = [
-  lane([[1380, 735], [1520, 720], [2440, 720], [2620, 738]], 80),
-  lane([[1540, 830], [2000, 845], [2440, 830]], 90),
-  lane([[1580, 940], [2000, 955], [2400, 940]], 80),
-  ...[1580, 2000, 2400].map((x) => lane([[x, 715], [x, 950]], 90)),
+  lane(
+    [
+      [1380, 735],
+      [1520, 720],
+      [2440, 720],
+      [2620, 738],
+    ],
+    80,
+  ),
+  lane(
+    [
+      [1540, 830],
+      [2000, 845],
+      [2440, 830],
+    ],
+    90,
+  ),
+  lane(
+    [
+      [1580, 940],
+      [2000, 955],
+      [2400, 940],
+    ],
+    80,
+  ),
+  ...[1580, 2000, 2400].map((x) =>
+    lane(
+      [
+        [x, 715],
+        [x, 950],
+      ],
+      90,
+    ),
+  ),
 ];
 const UPPER_RIGHT = lane(
   [
@@ -60,11 +73,7 @@ const UPPER_RIGHT = lane(
   88,
 );
 
-export const HEART_LANES: readonly Lane[] = [
-  UPPER_LEFT,
-  ...VENTRICLE_ROOM,
-  UPPER_RIGHT,
-];
+export const HEART_LANES: readonly Lane[] = [UPPER_LEFT, ...VENTRICLE_ROOM, UPPER_RIGHT];
 
 /** In from the vein, at the top left (and back out that way). */
 export const HEART_ENTRY: { from: Vec; to: Vec } = { from: [-60, 735], to: [220, 718] };
@@ -166,8 +175,8 @@ function floorAt(x: number): number {
 }
 
 /**
- * The inside's roof at x: a dome over each chamber, pinched in to a waist (a passage)
- * where one chamber gives onto the next, at the valves.
+ * The inside's roof at x: a dome over each chamber, pinched in to a waist (a passage) where one
+ * chamber gives onto the next, at the valves.
  */
 export function roofAt(x: number): number {
   let top = floorAt(x) - 210;
@@ -182,10 +191,8 @@ export function roofAt(x: number): number {
 }
 
 /**
- * The inside of the heart: one continuous tube from end to end, the way a fish heart is
- * one tube folded into an S. Its roof domes up over each chamber and pinches in at each
- * valve; its floor steps down into the ventricle and back up. A thick wall of muscle all
- * round; dark blood inside, going pale where it turns into the elastic bulbus.
+ * The inside of the heart: one continuous tube from end to end, the way a fish heart is one tube
+ * folded into an S.
  */
 function drawLumen(art: Art): void {
   const { fill: ctx } = art;
@@ -207,10 +214,7 @@ function drawLumen(art: Art): void {
   art.solid(tube, blood, 4);
 }
 
-/**
- * The sinus venosus: a thin-walled sac, dark and quiet. Big veins open into its back:
- * the two ducts of Cuvier, high up, and the hepatic vein from the liver, low down.
- */
+/** The sinus venosus: a thin-walled sac, dark and quiet. */
 function drawSinus(art: Art): void {
   // Thin wall: you can see faint blood vessels through it.
   for (let i = 0; i < 6; i++) {
@@ -233,8 +237,8 @@ function drawSinus(art: Art): void {
 }
 
 /**
- * Pace's nook: an alcove hollowed into the sinus wall, a low stage at its foot (a lip of
- * muscle), and a speaker stack either side. His kit sits in it, back off the path.
+ * Pace's nook: an alcove hollowed into the sinus wall, a low stage at its foot (a lip of muscle),
+ * and a speaker stack either side.
  */
 function drawNook(art: Art): void {
   const [x, foot] = HEART_SPOTS.nook;
@@ -284,12 +288,7 @@ function drawAtrium(art: Art): void {
   }
 }
 
-/**
- * The ventricle: the big pump, down at the front. Its wall is spongy all round the roof
- * and down the sides: a thick band of muscle riddled with small pockets of blood, like a
- * honeycomb (in fish that's how the heart muscle gets fed, from the blood soaking
- * through). The open space in the middle is where the blood gets squeezed.
- */
+/** The ventricle: the big pump, down at the front. */
 function drawVentricle(art: Art): void {
   const { rand } = art;
   const x0 = 1480;
@@ -302,7 +301,8 @@ function drawVentricle(art: Art): void {
   const sponge = new Path2D();
   sponge.moveTo(x0, roofAt(x0));
   for (let x = x0; x <= x1; x += 12) sponge.lineTo(x, roofAt(x));
-  for (let x = x1; x >= x0; x -= 12) sponge.lineTo(x, Math.min(LOWER_FOOT - 4, roofAt(x) + depth(x)));
+  for (let x = x1; x >= x0; x -= 12)
+    sponge.lineTo(x, Math.min(LOWER_FOOT - 4, roofAt(x) + depth(x)));
   sponge.closePath();
   art.solid(sponge, '#a42c42', 2);
   // The pockets: many small hollows, packed in, biggest towards the open middle.
@@ -325,8 +325,8 @@ function drawVentricle(art: Art): void {
 }
 
 /**
- * The bulbus arteriosus: pale and elastic (mostly stretchy fibres, not muscle), ridged
- * along its length, its far end opening onto the way out to the gills.
+ * The bulbus arteriosus: pale and elastic (mostly stretchy fibres, not muscle), ridged along its
+ * length, its far end opening onto the way out to the gills.
  */
 function drawBulbus(art: Art): void {
   const { fill: ctx } = art;
@@ -370,8 +370,8 @@ function drawLedges(art: Art): void {
 }
 
 /**
- * The heartstrings: thin cords from the top of each big column up to the rim where the
- * ventricle meets the next chamber (in a heart, cords like these hold the valves).
+ * The heartstrings: thin cords from the top of each big column up to the rim where the ventricle
+ * meets the next chamber (in a heart, cords like these hold the valves).
  */
 function drawCords(art: Art): void {
   for (const [cx, rimX] of [
@@ -388,4 +388,3 @@ function drawCords(art: Art): void {
     }
   }
 }
-

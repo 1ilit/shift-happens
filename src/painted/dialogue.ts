@@ -42,9 +42,8 @@ const VOICES: Record<SpeakerId, number | null> = {
 };
 
 /**
- * The bottom dialogue box: a paper card with the speaker's pencil portrait and name,
- * typing each line out. Click (the box or the scene), Space or Enter finishes the line,
- * then moves on. `say` resolves when the last line has been read.
+ * The bottom dialogue box: a paper card with the speaker's pencil portrait and name, typing each
+ * line out.
  */
 export class DialogueBox {
   private readonly element: HTMLElement;
@@ -116,8 +115,8 @@ export class DialogueBox {
   }
 
   /**
-   * A line with a choice under it; resolves with the picked option's index (buttons, or
-   * the number keys).
+   * A line with a choice under it; resolves with the picked option's index (buttons, or the number
+   * keys).
    */
   choose(line: Line, options: readonly string[]): Promise<number> {
     this.finish?.();

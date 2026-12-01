@@ -21,10 +21,9 @@ import type { Actor } from './actor';
 import type { Px } from './walk';
 
 /**
- * Water you can see things in: pools that mirror whoever stands at their edge, round
- * drops that show the world upside down (like a real lens), ripples when something
- * touches them, and rocks that drip. All of it lives on top of the painted backdrop, so
- * the drawing underneath stays the pool's colour and the water adds the life.
+ * Water you can see things in: pools that mirror whoever stands at their edge, round drops that
+ * show the world upside down (like a real lens), ripples when something touches them, and rocks
+ * that drip.
  */
 
 export interface WaterSpec {
@@ -40,10 +39,7 @@ export interface WaterSpec {
   reflect?: boolean;
   /** Little ripples popping up by themselves each second (a fizzing pool). */
   fizz?: number;
-  /**
-   * Pools: the line things are mirrored across (painting y), usually the back rim. How
-   * much taller a stretch above it is squeezed into the pool (a pool seen at a slant).
-   */
+  /** Pools: the line things are mirrored across (painting y), usually the back rim. */
   mirrorY?: number;
   squash?: number;
 }
@@ -94,9 +90,8 @@ class Surface {
     const mirrorY = spec.mirrorY ?? at[1] - ry;
     const line = (mirrorY - (at[1] - ry)) / (2 * ry);
     this.material = new ShaderMaterial({
-      // Blended, but not "transparent": three.js draws transparent things after
-      // everything else, which put the water over anyone standing in front of its rim.
-      // Like the characters' shadows, it's drawn in depth order with the rest instead.
+      // Blended, but not "transparent": three.js draws transparent things after everything else,
+      // which put the water over anyone standing in front of its rim.
       transparent: false,
       blending: CustomBlending,
       blendSrc: SrcAlphaFactor,
@@ -166,8 +161,6 @@ class Surface {
             }
           } else {
             // A drop: the whole world squeezed in, upside down, brighter in the middle.
-            // The round drop holds the whole square picture (corners and all), bulging
-            // out the middle like a lens.
             float rr = min(1.0, length(q));
             vec2 fe = q * (rr / max(max(abs(q.x), abs(q.y)), 0.0001)) * (0.7 + 0.3 * rr);
             if (uHasMirror > 0.5) {
@@ -383,8 +376,8 @@ class Drip {
   ) {
     const material = new MeshBasicMaterial({
       map: texture,
-      // Blended but drawn in depth order (see the water above), so a drop falls behind
-      // anyone standing in front of it rather than over them.
+      // Blended but drawn in depth order (see the water above), so a drop falls behind anyone
+      // standing in front of it rather than over them.
       transparent: false,
       blending: CustomBlending,
       blendSrc: SrcAlphaFactor,

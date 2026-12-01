@@ -24,8 +24,8 @@ export interface Animated {
 }
 
 /**
- * A scene's light and air: the lights on the characters, soft pulsing glows (some with
- * rising bubbles), and specks drifting down through the water.
+ * A scene's light and air: the lights on the characters, soft pulsing glows (some with rising
+ * bubbles), and specks drifting down through the water.
  */
 export class Atmosphere {
   private readonly animated: Animated[] = [];
@@ -42,10 +42,7 @@ export class Atmosphere {
     this.addMarineSnow();
   }
 
-  /**
-   * A glow a script turns up and down (0 = off, 1 = full): for a vent erupting, say.
-   * Taller than wide, rising up from `at`.
-   */
+  /** A glow a script turns up and down (0 = off, 1 = full): for a vent erupting, say. */
   addControlledGlow(
     at: readonly [number, number],
     size: readonly [number, number],
@@ -79,8 +76,8 @@ export class Atmosphere {
   }
 
   /**
-   * How far into the night shift the light is (0 day .. 1 night): the characters' sky and
-   * ground light shift toward the night colours, and the key light dims.
+   * How far into the night shift the light is (0 day .. 1 night): the characters' sky and ground
+   * light shift toward the night colours, and the key light dims.
    */
   setNight(amount: number, night: { sky: number; ground: number }): void {
     const { sky, ground } = this.spec.ambient;

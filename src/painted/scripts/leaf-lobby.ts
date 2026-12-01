@@ -6,11 +6,8 @@ import type { SceneApi } from '../scene-api';
 import { hop } from './moves';
 
 /**
- * Scene 5, the leaf's lobby (Act 2, Tuesday, 11:00): off the shuttle onto the leaf's
- * underside, out in the water. Leaf hairs, a giant dewdrop, a lookout over the edge (the
- * tide pool, far below), and at the far end, across the path, the two guard cells of the
- * stoma: security, and also the door. They're too dry to open; bring them dew, they swell
- * up and swing apart, and the way into the leaf is open.
+ * Scene 5, the leaf's lobby (Act 2, Tuesday, 11:00): off the shuttle onto the leaf's underside, out
+ * in the water.
  */
 
 const ENERGISED_SPEED = 1.15;
@@ -54,9 +51,8 @@ export async function leafLobbyScript(api: SceneApi): Promise<void> {
 }
 
 /**
- * The guard cells: the two kidney-shaped cells of the stoma, standing across the path
- * at the lobby's far end. They're security, and also the door. They only open when
- * they're swollen with water ("turgid"; please don't say turgid).
+ * The guard cells: the two kidney-shaped cells of the stoma, standing across the path at the
+ * lobby's far end.
  */
 function addGuards(api: SceneApi, open: () => boolean, onOpen: () => void): void {
   const { player } = api;
@@ -277,9 +273,8 @@ function addLobby(api: SceneApi, open: () => boolean): void {
 }
 
 /**
- * Euglena, waiting for an interview: she photosynthesises, but she also swims and eats
- * things, so HR can't decide if she's a plant or an animal, and she's in no department
- * at all. Tell her she can be both.
+ * Euglena, waiting for an interview: she photosynthesises, but she also swims and eats things, so
+ * HR can't decide if she's a plant or an animal, and she's in no department at all.
  */
 function addEuglena(api: SceneApi): void {
   const { player } = api;

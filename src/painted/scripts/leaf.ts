@@ -26,20 +26,7 @@ import { hop } from './moves';
 import { co2CloseUp, xylemTapCloseUp } from '../minigames/leaf';
 import { guttationCloseUp, repairCloseUp, starchCloseUp } from '../minigames/leaf-night';
 
-/**
- * Scene 6, "Inside the Leaf" (Act 2, Tuesday, from 11:00): Facilities' head office. In
- * past the guard cells (see the lobby, leaf-lobby.ts), help Chlo's Green Energy team hit
- * the quarterly sugar target (photosynthesis: light, water and CO₂; they have all the
- * light they could want), and Chlo moves in with you.
- * Five o'clock: Green Energy goes home (no light, no work), but a leaf never closes.
- * He's on the night shift. Security changes shift too: the day guards go home and
- * the night pair (limp, which is how a stoma shuts) take the door. The night crew's jobs
- * are the ones plants really do in the dark: ration the day's starch down the phloem so
- * it lasts till dawn, let off the water pressure the roots keep pumping up (guttation),
- * and repair the parts the sun wore out in the sleeping chloroplasts (D1).
- * Five AM. At sunrise, someone upstairs wants a word: up the xylem to the
- * glass ceiling (the canopy side area).
- */
+/** Scene 6, "Inside the Leaf" (Act 2, Tuesday, from 11:00). */
 
 const ENERGISED_SPEED = 1.15;
 /** Where HR pops up. */
@@ -269,12 +256,7 @@ async function nightfall(api: SceneApi): Promise<void> {
   });
 }
 
-/**
- * Stoma security, just inside the stoma (they let him in out in the lobby). By day, the
- * day pair: swollen and standing apart, the door open between them. At night they go
- * home and the night pair take over: limp, slumped together, door shut (stomata close in
- * the dark to save water; guard cells shut by going floppy).
- */
+/** Stoma security, just inside the stoma (they let him in out in the lobby). */
 function addGuards(api: SceneApi): void {
   const { player } = api;
   const pair = (look: typeof GUARD_LOOK, spots: [Px, Px], shift: 'day' | 'night'): void => {
@@ -527,8 +509,8 @@ function addTeam(api: SceneApi): void {
       active: () => !api.checklist.isDone('repair'),
       use: () => repair(api),
     });
-    // A pulsing glow and a bobbing warning tag over the sleeping desks while their
-    // machines need fixing.
+    // A pulsing glow and a bobbing warning tag over the sleeping desks while their machines need
+    // fixing.
     const glow = api.addGlow([at[0], at[1] - 40], [170, 150], 0xffc86a);
     const tagAt: Px = [at[0], at[1] - 70];
     const tag = api.addPuppet([warningTag()], tagAt, [44, 56], at[1] + 200);
@@ -739,11 +721,7 @@ function addXylem(api: SceneApi, state: LeafState): void {
   });
 }
 
-/**
- * The starch basket in the Green Energy nook. By day the team makes more sugar than it
- * can ship, so it packs the rest as starch; at night someone has to unpack it and post
- * it down the phloem. (Leaves really do this.) That someone is the night shift.
- */
+/** The starch basket in the Green Energy nook. */
 function addStarch(api: SceneApi): void {
   api.addProp(starchBasket(), STARCH, [110, 90]);
   api.addHotspot({
@@ -823,12 +801,7 @@ function starchBasket(): Drawing {
   };
 }
 
-/**
- * The veins, working like conveyor belts. They're always running (little slats going
- * by), but empty until there's something to carry: once the xylem tap's on, water
- * drops ride along the bottom towards Green Energy; once Green Energy has water and
- * CO₂, sugar cubes ride along the top, away from it, out to the rest of the plant.
- */
+/** The veins, working like conveyor belts. */
 function addVeinFlow(api: SceneApi, state: LeafState): void {
   const SPEED = 70;
   const GAP = 150;
@@ -901,8 +874,8 @@ function addVeinFlow(api: SceneApi, state: LeafState): void {
       if (it.x < lo) it.x = hi - (lo - it.x);
       it.puppet.moveTo([it.x, it.y]);
       if (it.on()) it.since += dt;
-      // Only what's come off the source end since it was turned on (so the belt fills up
-      // from there), and tucked out of sight at the cut ends.
+      // Only what's come off the source end since it was turned on (so the belt fills up from
+      // there), and tucked out of sight at the cut ends.
       const fromSource = it.dir > 0 ? it.x - lo : hi - it.x;
       it.puppet.visible =
         it.on() && fromSource <= it.since * SPEED && it.x > lo + 6 && it.x < hi - 6;
@@ -947,9 +920,9 @@ const TAP: Px = [XYLEM[0] - 128, 420];
 const DRIP_X = (VEINS[VEINS.length - 1]?.[1] ?? XYLEM[0]) - 62;
 
 /**
- * The xylem and phloem, working: bubbles of water rising up the xylem (it only goes
- * up), sugar cubes sliding down the phloem, and a brass tap on the xylem's side that
- * drips, and glows while Green Energy is waiting on water.
+ * The xylem and phloem, working: bubbles of water rising up the xylem (it only goes up), sugar
+ * cubes sliding down the phloem, and a brass tap on the xylem's side that drips, and glows while
+ * Green Energy is waiting on water.
  */
 function addTubeFlow(api: SceneApi, state: LeafState): void {
   const [tx] = [XYLEM[0] - 60];

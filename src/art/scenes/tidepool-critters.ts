@@ -1,9 +1,8 @@
 import { circle, ellipse, type DecalPen, type Drawing } from '../../render/blob/blob-decals';
 
 /**
- * The tide pool's little residents, as puppet drawings (units of 100 painting pixels,
- * centred, y up; each puppet's base is the bottom of its box). Every one is a real
- * tide-pool habit dressed up as office life.
+ * The tide pool's little residents, as puppet drawings (units of 100 painting pixels, centred, y
+ * up; each puppet's base is the bottom of its box).
  */
 
 /** A small face: two dot eyes with shines, and an optional mouth. */
@@ -161,10 +160,7 @@ export function musselsDrawing(open: boolean): Drawing {
 
 export const STELLA_BOX = [170, 150] as const;
 
-/**
- * A sea star with reading glasses and a lanyard. Sea stars eat by pushing their own
- * stomach out of their body and onto lunch; she does it in meetings.
- */
+/** A sea star with reading glasses and a lanyard. */
 export function stellaDrawing(stomach: boolean): Drawing {
   const base = -STELLA_BOX[1] / 200;
   return (pen) => {
@@ -218,10 +214,7 @@ export function stellaDrawing(stomach: boolean): Drawing {
 
 export const CUKE_BOX = [180, 110] as const;
 
-/**
- * A sea cucumber, the unpaid intern. When too stressed, sea cucumbers shoot out their own
- * insides (sticky white threads) and grow them back later. It has quit. Dramatically.
- */
+/** A sea cucumber, the unpaid intern. */
 export function cucumberDrawing(quit: boolean): Drawing {
   const base = -CUKE_BOX[1] / 200;
   return (pen) => {
@@ -310,8 +303,8 @@ export function shrimpDrawing(snap: boolean): Drawing {
 export const LIMPET_BOX = [110, 90] as const;
 
 /**
- * A limpet: it grazes about, then always comes back to the exact same spot, worn to fit
- * its shell (a "home scar"). Assigned parking. Poked, it clamps down flat.
+ * A limpet: it grazes about, then always comes back to the exact same spot, worn to fit its shell
+ * (a "home scar").
  */
 export function limpetDrawing(clamped: boolean): Drawing {
   const base = -LIMPET_BOX[1] / 200;

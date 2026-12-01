@@ -1,33 +1,53 @@
 # Shift Happens
 
-A point-and-click adventure about a shape-shifting microbe climbing the corporate ladder of
-life. Entry for GitHub Game Off 2026 (theme: **SHIFT**).
+A very long first week at work. You're a brand-new microbe hired at the oldest company on
+Earth, Life, and all you want is one day off to see the sun. A pencil-drawn point-and-click
+made for GitHub Game Off 2026 (theme: **SHIFT**).
 
-## Run it
+## Running it
+
+Needs Node 20.19 or newer.
 
 ```sh
 npm install
-npm run dev      # dev server with hot reload
-npm run build    # production build into dist/
-npm run check    # typecheck + lint + format check
+npm run dev      # local dev server
+npm run build    # production build in dist/
+npm run check    # typecheck, lint and format check
 ```
 
-Requires Node 20.19+.
+## How the code is laid out
 
-| URL                       | Opens                                                                                                            |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `/`                       | The opening crawl, then the game from the start                                                                  |
-| `/?scene=4`               | Straight into scene N (1 Vent, 2 Onboarding, 3 First Shift, 4 Tide Pool, 5 Leaf, 6 Bloodstream, 7 Beach)         |
-| `/?scene=office`          | Or by name: `vent`, `onboarding`, `ledge`, `office`, `breakroom`, `tidepool`, `leaf`, `canopy`, `blood`, `beach` |
-| `/?scene=office&at=night` | …skipping ahead inside the scene to a checkpoint (see below)                                                     |
-| `/?map`                   | Map of all scenes, paths and key spots                                                                           |
+| Folder                      | What's in it                                                              |
+| --------------------------- | ------------------------------------------------------------------------- |
+| `src/painted/`              | The game: scenes, walking, dialogue, minigames, endings, the title screen |
+| `src/painted/scripts/`      | One script per scene: who's there, what you can click, what happens       |
+| `src/painted/minigames/`    | The arcade close-ups (one verb each)                                      |
+| `src/art/scenes/`           | The background paintings, drawn in code, plus their walkable paths        |
+| `src/render/blob/`          | The characters: pencil drawings on soft 3D blobs                          |
+| `src/audio/`                | All sound and music, synthesized with Web Audio (no audio files)          |
+| `src/ui/`                   | Settings, cursors and the stylesheet                                      |
+| `src/core/`, `src/systems/` | The game loop, scene switching, mouse and keyboard                        |
 
-Checkpoints (`&at=`), for testing late parts of a scene without replaying it:
+Everything you see is drawn by code at load time; there are no image assets.
 
-- `onboarding`: `errands` (all three done; walk to the exit for HR's sign-off)
-- `office`: `clocked`, `interns` (Mito found, hired), `five` (5 PM bell), `night`, `dawn`
-- `tidepool`: `clocked`, `shuttle` (11:00, the shuttle pulls in)
-- `leaf`: `inside` (past the guard cells), `five` (5 PM; the xylem elevator is open)
-- `blood`: `clocked`, `five` (5 PM, punch in for overtime), `night`, `dawn` (5 AM, punch out)
-- `beach`: `clocked`, `five` (5 PM, the final review is open)
+## Dev shortcuts
 
+These only work under `npm run dev`. The published build ignores them.
+
+| URL                           | Opens                                                    |
+| ----------------------------- | -------------------------------------------------------- |
+| `/?scene=beach`               | Straight into a scene, by name or number (1 is the vent) |
+| `/?scene=beach&at=five`       | ...skipping ahead to a checkpoint inside it (list below) |
+| `/?scene=blood&game=outbreak` | ...and opening a minigame (`main.ts` lists them)         |
+| `/?map`                       | Every scene's paths and key spots                        |
+| `/?cast`                      | The character design sheet                               |
+| `/?banner`                    | The title screen without buttons, for store art          |
+
+Checkpoints (`&at=`):
+
+- `onboarding`: `errands`
+- `office`: `clocked`, `interns`, `five`, `night`, `dawn`
+- `tidepool`: `clocked`, `shuttle`
+- `leaf`: `inside`, `five`
+- `blood`: `clocked`, `five`, `night`, `dawn`
+- `beach`: `clocked`, `five`

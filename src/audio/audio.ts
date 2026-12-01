@@ -13,10 +13,8 @@ const DAY_CUTOFF = 9000;
 const NIGHT_CUTOFF = 1300;
 
 /**
- * The game's sound: one Web Audio context, an effects bus and a music bus (the music
- * runs through a filter that muffles it on the night shift). Browsers only allow sound
- * after the player interacts, so it starts on the first click or key press; until then,
- * sounds are skipped and the music waits.
+ * The game's sound: one Web Audio context, an effects bus and a music bus (the music runs through a
+ * filter that muffles it on the night shift).
  */
 class AudioEngine {
   private ctx: AudioContext | null = null;
@@ -55,8 +53,7 @@ class AudioEngine {
     this.musicOff = !on;
     saveFlag(MUSIC_OFF_KEY, this.musicOff);
     const { ctx, musicBus } = this;
-    if (ctx && musicBus)
-      musicBus.gain.setTargetAtTime(on ? MUSIC_LEVEL : 0, ctx.currentTime, 0.05);
+    if (ctx && musicBus) musicBus.gain.setTargetAtTime(on ? MUSIC_LEVEL : 0, ctx.currentTime, 0.05);
   }
 
   /** Sound effects on or off (settings). */

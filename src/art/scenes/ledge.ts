@@ -19,9 +19,9 @@ import {
 import { distanceOutsideLanes, lane, type Lane, type Vec } from './paths';
 
 /**
- * The Microscope Ledge (a side area of Scene 2, up through the crack): a small cave
- * chamber high in the rock, lit by a cold shaft of light from above, where a giant brass
- * microscope has stood for longer than anyone remembers. One screen wide.
+ * The Microscope Ledge (a side area of Scene 2, up through the crack): a small cave chamber high in
+ * the rock, lit by a cold shaft of light from above, where a giant brass microscope has stood for
+ * longer than anyone remembers.
  */
 
 export const LEDGE_SIZE = { width: 2120, height: 1080 } as const;
@@ -174,8 +174,8 @@ function drawCaveWalls(art: Art): void {
 }
 
 /**
- * The microscope: a heavy horseshoe foot, a curved arm, a tilted tube with an eyepiece
- * at the top, and the stage (a flat plate with two clips) the blob hops onto.
+ * The microscope: a heavy horseshoe foot, a curved arm, a tilted tube with an eyepiece at the top,
+ * and the stage (a flat plate with two clips) the blob hops onto.
  */
 function drawMicroscope(art: Art): void {
   const { rand } = art;
@@ -300,8 +300,7 @@ function drawMicroscope(art: Art): void {
     art.solid(clip, '#c4c8ce', 2);
   }
 
-  // The tube, tilted: objective down over the stage, eyepiece up and to the right. Each
-  // part is a cylinder: a lit stripe down one side, a shaded one down the other.
+  // The tube, tilted: objective down over the stage, eyepiece up and to the right.
   const [ox, oy] = MICROSCOPE_OBJECTIVE;
   const [ex, ey] = MICROSCOPE_EYEPIECE;
   const len = Math.hypot(ex - ox, ey - oy);
@@ -343,10 +342,7 @@ function drawMicroscope(art: Art): void {
   art.solid(ellipsePath(joint[0] - 9, joint[1] - 9, 9, 7), 'rgba(255, 255, 255, 0.5)', 0);
 }
 
-/**
- * A thick curved band along a cubic curve (a microscope arm): `w0` wide at the start,
- * `w1` at the end, as one closed shape so it outlines cleanly.
- */
+/** A thick curved band along a cubic curve (a microscope arm). */
 function band(a: Vec, c1: Vec, c2: Vec, b: Vec, w0: number, w1: number): Path2D {
   const steps = 32;
   const left: Vec[] = [];

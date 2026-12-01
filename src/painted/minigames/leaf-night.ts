@@ -6,9 +6,9 @@ import { decalCanvas } from '../../render/blob/blob-decals';
 import { plate, rect, write } from './draw';
 
 /**
- * The leaf's night shift, three jobs plants really do in the dark: break the day's
- * starch back down into sugar, let off the water pressure the roots keep pumping up
- * (guttation), and fix the light-damaged parts of the sleeping chloroplasts (D1 repair).
+ * The leaf's night shift, three jobs plants really do in the dark: break the day's starch back down
+ * into sugar, let off the water pressure the roots keep pumping up (guttation), and fix the
+ * light-damaged parts of the sleeping chloroplasts (D1 repair).
  */
 
 const SIZE = [2.0, 1.36] as const;
@@ -122,11 +122,8 @@ function segDist(px: number, py: number, ax: number, ay: number, bx: number, by:
 }
 
 /**
- * Making sugar from the starch, arcade style: starch can't travel, so at night the leaf
- * chops it back into sugar. Chains of glucose get tossed up out of the granule; swipe
- * through them to slice them into sugar, which flies into the sack. Slice a few in one
- * swipe for a combo. Don't slice the green cellulose rods: that's the cell wall. Fill the
- * sack before the moon gets to 5 AM; it gets busier as the night goes on.
+ * Making sugar from the starch, arcade style: starch can't travel, so at night the leaf chops it
+ * back into sugar.
  */
 export function starchCloseUp(): { spec: CloseUpSpec; done: () => boolean } {
   let thrown: Thrown[] = [];
@@ -161,10 +158,7 @@ export function starchCloseUp(): { spec: CloseUpSpec; done: () => boolean } {
     result = null;
   };
 
-  /**
-   * Throws something up from below. Cellulose rods from the start, more of them as the
-   * night goes on (a third, rising to over half), and the longer ones get in the way.
-   */
+  /** Throws something up from below. */
   const toss = (kind?: Thrown['kind'], near?: number): void => {
     const busy = Math.min(1, t / (HOUR * HOURS));
     const wall = kind ? kind === 'wall' : Math.random() < 0.33 + busy * 0.22;
@@ -213,8 +207,8 @@ export function starchCloseUp(): { spec: CloseUpSpec; done: () => boolean } {
       }
       combo++;
       const bonus = combo >= 2 ? combo : 0;
-      // It counts the moment it's sliced (a slice just before dawn still makes it); the
-      // sparks flying into the sack are just for show.
+      // It counts the moment it's sliced (a slice just before dawn still makes it); the sparks
+      // flying into the sack are just for show.
       sugar += o.n + bonus;
       for (let i = 0; i < o.n + bonus; i++) {
         const [px, py] = beadPos(o, Math.min(i, o.n - 1));
@@ -238,8 +232,7 @@ export function starchCloseUp(): { spec: CloseUpSpec; done: () => boolean } {
         nextToss -= dt;
         if (nextToss <= 0) {
           toss();
-          // Busier as the night goes on, and the odd volley. Starch often comes up with a
-          // rod of cell wall right beside it, so a lazy swipe catches both.
+          // Busier as the night goes on, and the odd volley.
           const busy = Math.min(1, t / (HOUR * HOURS));
           const first = thrown[thrown.length - 1];
           if (first?.kind === 'starch' && Math.random() < 0.35 + busy * 0.3) toss('wall', first.x);
@@ -444,8 +437,8 @@ function drawGlucose(
 }
 
 /**
- * A thrown thing: a starch chain (glucose hexagons, bonded), or a cellulose rod (green,
- * stiff, striped: the cell wall's bricks). Sliced ones fly apart and fade.
+ * A thrown thing: a starch chain (glucose hexagons, bonded), or a cellulose rod (green, stiff,
+ * striped: the cell wall's bricks).
  */
 function drawThrown(ctx: CanvasRenderingContext2D, o: Thrown): void {
   const fade = o.cut >= 0 ? 1 - o.cut / 0.35 : 1;
@@ -548,12 +541,8 @@ interface Falling {
 }
 
 /**
- * Letting off the pressure: at night the stomata are shut, so no water evaporates out,
- * but the roots keep pumping it up. It builds up in the veins until it pushes out as
- * droplets through pores on the leaf's edge (hydathodes). That's guttation: a lot of
- * "morning dew" on leaf tips is really this. Four veins, each filling at its own pace:
- * open a pore when its gauge is in the green. Too soon and it's a dribble (wasted); too
- * late and the vein goes SPLURT.
+ * Letting off the pressure: at night the stomata are shut, so no water evaporates out, but the
+ * roots keep pumping it up.
  */
 export function guttationCloseUp(): { spec: CloseUpSpec; done: () => boolean } {
   let veins: Vein[] = [];
@@ -808,10 +797,8 @@ function holeLift(h: Hole): number {
 }
 
 /**
- * Overnight maintenance, as whack-a-mole: sunlight wears out a protein at the heart of
- * photosystem II (D1) all day, and plants pull the broken ones out and put new ones in
- * all night. Cracked D1s pop up out of the board; whack them before they duck back down.
- * Brand-new ones pop up too: leave those alone. Whack enough by sunrise.
+ * Overnight maintenance, as whack-a-mole: sunlight wears out a protein at the heart of photosystem
+ * II (D1) all day, and plants pull the broken ones out and put new ones in all night.
  */
 export function repairCloseUp(): { spec: CloseUpSpec; done: () => boolean } {
   let holes: Hole[] = [];
@@ -855,8 +842,7 @@ export function repairCloseUp(): { spec: CloseUpSpec; done: () => boolean } {
     h.kind = t > 2 && Math.random() < 0.22 + busy * 0.1 ? 'new' : 'cracked';
     h.age = 0;
     h.hit = -1;
-    // They duck back down quicker as the night goes on. (Before the first whack, the
-    // first one waits.)
+    // They duck back down quicker as the night goes on.
     h.stay = started ? 1.15 - busy * 0.5 + Math.random() * 0.25 : 999;
   };
 
@@ -1085,9 +1071,8 @@ function repairSprites(): RepairSprites {
 }
 
 /**
- * Draws a pencilled sprite (made `pxPerUnit` pixels per its own unit, centred on its
- * origin) with that origin at (x, y), `scale` close-up units per its unit, in this y-up
- * card. Images are y-down, so it's flipped back.
+ * Draws a pencilled sprite (made `pxPerUnit` pixels per its own unit, centred on its origin) with
+ * that origin at (x, y), `scale` close-up units per its unit, in this y-up card.
  */
 function blit(
   ctx: CanvasRenderingContext2D,

@@ -19,11 +19,8 @@ import {
 import { distanceOutsideLanes, lane, type Lane, type Vec } from './paths';
 
 /**
- * Scene 2, "Onboarding": out of the dark vent into a warmer basin, where Life, Inc. hires
- * the blob on the spot. A long sandy path runs left to right past two mineral hot pools
- * (one fizzing, one still), with a branch up to a crack in the back wall (the way to the
- * microscope ledge) and Gary's rock by a seep near the exit. Stromatolite mounds and
- * green microbial mats are the first signs that other life is around.
+ * Scene 2, "Onboarding": out of the dark vent into a warmer basin, where Life, Inc. hires the blob
+ * on the spot.
  */
 
 export const ONBOARDING_SIZE = { width: 3800, height: 1080 } as const;
@@ -95,9 +92,8 @@ function seepTiers(): [number, number][] {
 }
 
 /**
- * Where the seep's water runs: from the spring in its top, over the lip of every tier,
- * down to the pool. A smooth line of points (painting pixels), and the lips it spills
- * over (for little splashes). The stream itself is animated by the scene's script.
+ * Where the seep's water runs: from the spring in its top, over the lip of every tier, down to the
+ * pool.
  */
 export function seepStream(): { line: [number, number][]; lips: [number, number][] } {
   const [x] = SEEP;
@@ -185,8 +181,8 @@ export function drawOnboardingLayout(): Layout {
   const things: { y: number; draw: () => void }[] = [
     ...POOLS.map((p) => ({ y: p.y - p.ry, draw: () => drawPool(art, p) })),
     { y: GARY_ROCK[1] + 20, draw: () => drawGaryRock(art) },
-    // Sorted by the middle of its base, not the front edge: the path rises past its
-    // right side, and anyone there is beside it, not behind it.
+    // Sorted by the middle of its base, not the front edge: the path rises past its right side, and
+    // anyone there is beside it, not behind it.
     { y: SEEP[1], draw: () => drawSeep(art) },
   ];
   // Stromatolites: big layered mounds, the pillars he walks behind.
@@ -287,8 +283,8 @@ function drawPoolGlow(ctx: CanvasRenderingContext2D): void {
 }
 
 /**
- * The back wall: a long cliff of layered rock across the top, its foot ragged, with a
- * dark crack opening where the branch path ends.
+ * The back wall: a long cliff of layered rock across the top, its foot ragged, with a dark crack
+ * opening where the branch path ends.
  */
 function drawBackWall(art: Art): void {
   const { fill: ctx, rand } = art;
@@ -316,8 +312,8 @@ function drawBackWall(art: Art): void {
     if (Math.abs(x - CRACK[0]) < 140) continue;
     drawRock(art, x, 470 + rand() * 25, 40 + rand() * 50, ROCKS);
   }
-  // The crack: a jagged split running up the cliff face, opening into a low dark cave
-  // mouth at its foot where the branch path ends, with a faint cool light deep inside.
+  // The crack: a jagged split running up the cliff face, opening into a low dark cave mouth at its
+  // foot where the branch path ends, with a faint cool light deep inside.
   const [cx, cy] = CRACK;
   const crack = new Path2D();
   crack.moveTo(cx - 78, cy + 22);
@@ -346,8 +342,8 @@ function drawBackWall(art: Art): void {
 }
 
 /**
- * A hot spring pool: a cream-and-ochre mineral crust rim (travertine), steaming water
- * with a warm centre, and for the fizzing one, bubbles all over its surface.
+ * A hot spring pool: a cream-and-ochre mineral crust rim (travertine), steaming water with a warm
+ * centre, and for the fizzing one, bubbles all over its surface.
  */
 function drawPool(art: Art, p: Pool): void {
   const { fill: ctx, rand } = art;
@@ -385,10 +381,7 @@ function drawPool(art: Art, p: Pool): void {
   }
 }
 
-/**
- * Stromatolites: rounded mounds built up in layers by microbe colonies. Drawn as a few
- * stacked domes, each with a band of lighter growth lines.
- */
+/** Stromatolites: rounded mounds built up in layers by microbe colonies. */
 function drawStromatolite(art: Art, x: number, y: number, r: number): void {
   const { fill: ctx, rand } = art;
   art.solid(ellipsePath(x + r * 0.3, y + r * 0.25, r * 1.3, r * 0.4), 'rgba(10, 6, 18, 0.45)', 0);
@@ -453,8 +446,8 @@ function drawGaryRock(art: Art): void {
 }
 
 /**
- * The seep: a tall spire of rock with a thin trickle of water running down it, dripping
- * into a little puddle at its foot (the drip that revives Gary).
+ * The seep: a tall spire of rock with a thin trickle of water running down it, dripping into a
+ * little puddle at its foot (the drip that revives Gary).
  */
 /** The pool the seep stands in: a ring of dark wet sand, clear teal water, a few pebbles. */
 function drawSeepPool(art: Art): void {
@@ -478,9 +471,8 @@ function drawSeepPool(art: Art): void {
 }
 
 /**
- * The seep: a tall stromatolite, stacked in tiers like the mounds around it, with a
- * spring in its mossy top. The water spills over the lip of every tier on its way down
- * into the pool, and moss hangs off the ledges where it's always wet.
+ * The seep: a tall stromatolite, stacked in tiers like the mounds around it, with a spring in its
+ * mossy top.
  */
 function drawSeep(art: Art): void {
   const { fill: ctx, rand } = art;
