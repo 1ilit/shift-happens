@@ -3285,6 +3285,28 @@ html {
   animation: start-sub-in 0.6s ease 1.7s both;
 }
 
+.title-screen.banner .start-buttons {
+  display: none;
+}
+
+/* Store art: everything frozen mid-scene (sun up, whale surfaced and spouting). */
+.title-screen.banner,
+.title-screen.banner * {
+  animation-delay: -4.5s !important;
+  animation-play-state: paused !important;
+}
+
+/* A short, wide banner: a smaller title, up top. */
+@media (min-aspect-ratio: 5/2) {
+  .title-screen.banner .start-card {
+    top: 2%;
+  }
+
+  .title-screen.banner .start-title {
+    width: min(760px, 52vw);
+  }
+}
+
 .title-button {
   width: 210px;
   height: 73px;

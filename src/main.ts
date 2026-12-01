@@ -54,7 +54,9 @@ async function loadFonts(): Promise<void> {
 
 function boot(): void {
   installCursors();
-  const params = new URLSearchParams(window.location.search);
+  // The dev links (?scene, ?game, ?map, ?cast, ?paint, ?old...) only work in development.
+  // A published build ignores the address bar and always plays from the start.
+  const params = new URLSearchParams(import.meta.env.DEV ? window.location.search : '');
   if (params.has('map')) {
     // Map of the scenes so far; doesn't start the game.
     void import('./art/map').then((m) => m.showSceneMap());

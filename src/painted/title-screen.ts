@@ -36,6 +36,8 @@ export function showTitleScreen(
 
   const screen = document.createElement('div');
   screen.className = 'title-screen';
+  // ?banner: no buttons, for store art.
+  if (new URLSearchParams(window.location.search).has('banner')) screen.classList.add('banner');
   const stage = document.createElement('div');
   stage.className = 'title-stage';
   screen.append(stage);
