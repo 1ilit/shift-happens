@@ -38,3 +38,7 @@ Checkpoints (`&at=`):
 - `leaf`: `inside`, `five`
 - `blood`: `clocked`, `five`, `night`, `dawn`
 - `beach`: `clocked`, `five`
+
+## License
+
+[MIT](LICENSE)
